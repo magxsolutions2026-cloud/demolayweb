@@ -87,7 +87,18 @@ export async function POST(request: Request) {
     await uploadToStorage(supabase, fileName, fileBuffer, file.type);
   } catch (err) {
     console.error('[api/admin/upload] Supabase Storage upload failed:', err);
-    return NextResponse.json({ error: 'Could not upload file to storage.' }, { status: 500 });
+    const reason = err instanceof Error ? err.message : String((err as { message?: unknown })?.message ?? err);
+    let hint = '';
+    if (/row-level security|unauthorized|jwt|signature|invalid compact|403/i.test(reason)) {
+      hint = ' Check that SUPABASE_SERVICE_ROLE_KEY is the service_role key (not the anon key) for this project.';
+    } else if (/mime|content type/i.test(reason)) {
+      hint = ' The "uploads" bucket only allows some file types; allow image/* in Supabase Storage settings.';
+    } else if (/size|too large|payload/i.test(reason)) {
+      hint = ' The "uploads" bucket has a smaller file size limit; raise it in Supabase Storage settings.';
+    } else if (/fetch failed|ENOTFOUND|getaddrinfo|network/i.test(reason)) {
+      hint = ' Check that SUPABASE_URL is correct and reachable from the server.';
+    }
+    return NextResponse.json({ error: `Storage upload failed: ${reason}.${hint}` }, { status: 500 });
   }
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(fileName);

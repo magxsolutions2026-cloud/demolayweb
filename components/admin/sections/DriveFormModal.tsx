@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Gift, HandHeart, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Gift, HandHeart, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { sendJson } from '@/components/admin/AdminDataProvider';
@@ -69,7 +69,7 @@ function fromCampaign(c: CampaignItem | null) {
       summary: '',
       description: '',
       image_urls: [] as string[],
-      products: [emptyProduct()],
+      product: emptyProduct(),
     };
   }
   return {
@@ -83,7 +83,7 @@ function fromCampaign(c: CampaignItem | null) {
     summary: c.summary ?? '',
     description: c.description ?? '',
     image_urls: c.image_urls ?? [],
-    products: c.products.map<ProductDraft>((p) => ({
+    product: ((p) => (p ? {
       key: newKey(),
       id: p.id,
       name: p.name,
@@ -94,9 +94,9 @@ function fromCampaign(c: CampaignItem | null) {
       option_label: p.option_label ?? 'Size',
       options: p.options,
       stock_limit: p.stock_limit == null ? '' : String(p.stock_limit),
-      is_active: p.is_active,
+      is_active: true,
       sold: p.sold,
-    })),
+    } : emptyProduct()))(c.products.find((x) => x.is_active) ?? c.products[0]),
   };
 }
 
@@ -148,59 +148,26 @@ function ChipInput({ value, onChange, placeholder }: { value: string[]; onChange
 
 function ProductCard({
   product,
-  index,
-  total,
   onChange,
-  onMove,
-  onDuplicate,
-  onRemove,
   onBusyChange,
 }: {
   product: ProductDraft;
-  index: number;
-  total: number;
   onChange: (patch: Partial<ProductDraft>) => void;
-  onMove: (dir: -1 | 1) => void;
-  onDuplicate: () => void;
-  onRemove: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
   const id = product.key;
   return (
-    <div className={`rounded-2xl bg-black/25 p-4 shadow-[inset_0_0_0_1px_var(--cs-line)] ${product.is_active ? '' : 'opacity-60'}`}>
-      <div className="mb-3 flex items-center gap-2">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-gold/15 font-mono text-xs text-gold">{index + 1}</span>
-        <span className="truncate text-sm font-semibold text-white/85">{product.name || 'New product'}</span>
-        {product.sold > 0 ? <span className="cs-chip">{product.sold} sold</span> : null}
-        {!product.is_active ? <span className="cs-chip" data-tone="muted">Hidden</span> : null}
-        <div className="ml-auto flex gap-1">
-          <button type="button" className="cs-icon-btn !h-8 !w-8" title="Move up" disabled={index === 0} onClick={() => onMove(-1)}>
-            <ArrowUp />
-          </button>
-          <button type="button" className="cs-icon-btn !h-8 !w-8" title="Move down" disabled={index === total - 1} onClick={() => onMove(1)}>
-            <ArrowDown />
-          </button>
-          <button
-            type="button"
-            className="cs-icon-btn !h-8 !w-8"
-            title={product.is_active ? 'Hide from buyers' : 'Show to buyers'}
-            onClick={() => onChange({ is_active: !product.is_active })}
-          >
-            {product.is_active ? <Eye /> : <EyeOff />}
-          </button>
-          <button type="button" className="cs-icon-btn !h-8 !w-8" title="Duplicate" onClick={onDuplicate}>
-            <Copy />
-          </button>
-          <button type="button" className="cs-icon-btn !h-8 !w-8 hover:!text-[var(--cs-red)]" title="Remove" onClick={onRemove}>
-            <Trash2 />
-          </button>
-        </div>
-      </div>
-
+    <div className="rounded-2xl bg-black/25 p-4 shadow-[inset_0_0_0_1px_var(--cs-line)]">
+      {product.sold > 0 ? (
+        <p className="mb-3 text-xs text-white/50">
+          <span className="cs-chip mr-2">{product.sold} sold</span>
+          Price and options changes apply to new orders only.
+        </p>
+      ) : null}
       <div className="grid gap-3 md:grid-cols-[1fr_1.4fr]">
         <PhotoPicker
-          compact
           max={4}
+          label="Product photos"
           value={product.image_urls}
           onChange={(next) => onChange({ image_urls: typeof next === 'function' ? next(product.image_urls) : next })}
           onBusyChange={onBusyChange}
@@ -321,8 +288,7 @@ export function DriveFormModal({
   const isSale = form.campaign_type === 'sale';
 
   const setBusy = (busy: boolean) => setBusyUploads((n) => Math.max(0, n + (busy ? 1 : -1)));
-  const patchProduct = (key: string, patch: Partial<ProductDraft>) =>
-    setForm((f) => ({ ...f, products: f.products.map((p) => (p.key === key ? { ...p, ...patch } : p)) }));
+  const patchProduct = (patch: Partial<ProductDraft>) => setForm((f) => ({ ...f, product: { ...f.product, ...patch } }));
 
   const submit = async (statusOverride?: CampaignItem['status']) => {
     if (uploading) return;
@@ -339,17 +305,19 @@ export function DriveFormModal({
       description: form.description,
       image_urls: form.image_urls,
       products: isSale
-        ? form.products.map((p) => ({
-            id: p.id,
-            name: p.name,
-            description: p.description,
-            price: p.price,
-            image_urls: p.image_urls,
-            option_label: p.hasChoice ? p.option_label : null,
-            options: p.hasChoice ? p.options : [],
-            stock_limit: p.stock_limit,
-            is_active: p.is_active,
-          }))
+        ? [
+            {
+              id: form.product.id,
+              name: form.product.name,
+              description: form.product.description,
+              price: form.product.price,
+              image_urls: form.product.image_urls,
+              option_label: form.product.hasChoice ? form.product.option_label : null,
+              options: form.product.hasChoice ? form.product.options : [],
+              stock_limit: form.product.stock_limit,
+              is_active: true,
+            },
+          ]
         : [],
     };
     setSaving(true);
@@ -373,7 +341,7 @@ export function DriveFormModal({
       open
       onClose={() => !saving && !uploading && onClose()}
       title={campaign ? 'Edit drive' : 'New fundraising drive'}
-      description={isSale ? 'A sale shows on the home page with its products while it is Active.' : 'A donation drive tracks money toward a goal.'}
+      description={isSale ? 'One product per drive. It shows on the home page while the drive is Active.' : 'A donation drive tracks money toward a goal.'}
       size="xl"
       footer={
         <>
@@ -521,49 +489,10 @@ export function DriveFormModal({
           <section className="grid gap-3">
             <div className="flex items-center gap-2">
               <Gift className="h-4 w-4 text-gold" />
-              <span className="cs-tile-title">Products</span>
-              <span className="text-xs text-white/45">{form.products.length} item{form.products.length === 1 ? '' : 's'}</span>
+              <span className="cs-tile-title">Product</span>
+              <span className="text-xs text-white/45">What this drive sells</span>
             </div>
-            {form.products.map((p, index) => (
-              <ProductCard
-                key={p.key}
-                product={p}
-                index={index}
-                total={form.products.length}
-                onChange={(patch) => patchProduct(p.key, patch)}
-                onBusyChange={setBusy}
-                onMove={(dir) =>
-                  setForm((f) => {
-                    const list = [...f.products];
-                    const [moved] = list.splice(index, 1);
-                    list.splice(index + dir, 0, moved);
-                    return { ...f, products: list };
-                  })
-                }
-                onDuplicate={() =>
-                  setForm((f) => {
-                    const list = [...f.products];
-                    list.splice(index + 1, 0, { ...p, key: newKey(), id: null, sold: 0, name: `${p.name} (copy)` });
-                    return { ...f, products: list };
-                  })
-                }
-                onRemove={() => {
-                  if (p.sold > 0) {
-                    patchProduct(p.key, { is_active: false });
-                    toast('error', `${p.name} already has orders, so it was hidden instead of removed.`);
-                    return;
-                  }
-                  setForm((f) => ({ ...f, products: f.products.filter((x) => x.key !== p.key) }));
-                }}
-              />
-            ))}
-            <button
-              type="button"
-              className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-gold/30 py-4 text-sm text-gold/80 transition hover:border-gold/60 hover:bg-gold/[0.05]"
-              onClick={() => setForm((f) => ({ ...f, products: [...f.products, emptyProduct()] }))}
-            >
-              <Plus className="h-4 w-4" /> Add product
-            </button>
+            <ProductCard product={form.product} onChange={patchProduct} onBusyChange={setBusy} />
           </section>
         ) : null}
         <button type="submit" hidden />

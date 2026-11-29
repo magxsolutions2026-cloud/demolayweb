@@ -17,6 +17,7 @@ export default function HomeFundraiser({ campaigns }: { campaigns: PublicCampaig
   const href = `/fundraising/${featured.slug}`;
   const banner = featured.image_urls[0];
   const shown = featured.products.slice(0, 4);
+  const single = featured.products.length === 1 ? featured.products[0] : null;
 
   return (
     <section id="shop" className="home-section scroll-mt-24" aria-labelledby="shop-heading">
@@ -29,7 +30,7 @@ export default function HomeFundraiser({ campaigns }: { campaigns: PublicCampaig
             subtitle="Every purchase funds our chapter's service projects and activities."
           />
           <Link href={href} className="inline-flex items-center gap-1.5 text-sm text-gold transition hover:text-amber-200">
-            See all items <ArrowUpRight className="h-4 w-4" aria-hidden />
+            {single ? 'View item' : 'See all items'} <ArrowUpRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
 
@@ -59,8 +60,19 @@ export default function HomeFundraiser({ campaigns }: { campaigns: PublicCampaig
               <ul className="mt-6 grid grid-cols-2 gap-3 text-sm">
                 <li className="rounded-2xl border border-white/10 bg-black/30 p-3">
                   <ShoppingBag className="h-4 w-4 text-gold/80" aria-hidden />
-                  <span className="mt-2 block font-serif text-lg font-bold text-foreground">{featured.products.length}</span>
-                  <span className="text-xs text-foreground/50">item{featured.products.length === 1 ? '' : 's'} to choose from</span>
+                  {single ? (
+                    <>
+                      <span className="mt-2 block font-serif text-lg font-bold text-foreground">
+                        ₱{single.price.toLocaleString('en-PH', { maximumFractionDigits: 2 })}
+                      </span>
+                      <span className="block truncate text-xs text-foreground/50">{single.name}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="mt-2 block font-serif text-lg font-bold text-foreground">{featured.products.length}</span>
+                      <span className="text-xs text-foreground/50">items to choose from</span>
+                    </>
+                  )}
                 </li>
                 <li className="rounded-2xl border border-white/10 bg-black/30 p-3">
                   <CalendarClock className="h-4 w-4 text-gold/80" aria-hidden />
@@ -79,7 +91,7 @@ export default function HomeFundraiser({ campaigns }: { campaigns: PublicCampaig
             </div>
           </article>
 
-          <div className={`grid gap-4 ${shown.length === 1 ? 'grid-cols-1 sm:max-w-sm' : 'grid-cols-2'} content-start`}>
+          <div className={`grid content-start gap-4 ${single ? 'w-full max-w-md grid-cols-1 justify-self-center lg:self-center' : 'grid-cols-2'}`}>
             {shown.map((product) => (
               <ProductTile key={product.id} product={product} href={`${href}#item-${product.id}`} />
             ))}

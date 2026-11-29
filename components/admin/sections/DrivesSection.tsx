@@ -97,7 +97,10 @@ export function DrivesSection() {
               <span className="block truncate font-medium">{c.name}</span>
               <span className="block truncate text-xs text-white/45">
                 {c.campaign_type === 'sale'
-                  ? `${c.products.filter((p) => p.is_active).length} product${c.products.length === 1 ? '' : 's'} · ${c.items_sold} sold`
+                  ? (() => {
+                      const p = c.products.find((x) => x.is_active) ?? c.products[0];
+                      return p ? `${p.name} · ${peso(p.price)} · ${c.items_sold} sold` : 'No product yet';
+                    })()
                   : 'Donation drive'}
               </span>
             </span>
@@ -155,8 +158,8 @@ export function DrivesSection() {
     <>
       <PageHeader
         kicker="Fundraising"
-        title="Drives & products"
-        lead="Set up what the chapter is selling. Active sales appear on the home page automatically."
+        title="Drives"
+        lead="One drive, one product. Active sales appear on the home page automatically."
         meta={
           <>
             <StatusChip tone="green">{counts.active} active</StatusChip>

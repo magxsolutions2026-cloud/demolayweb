@@ -94,12 +94,12 @@ export function parseCampaignBody(body: Record<string, unknown>): CampaignInput 
   const imageUrls = parseCampaignImageUrls(body.image_urls, body.cover_image_url);
 
   const products: ProductInput[] = [];
-  const rawProducts = Array.isArray(body.products) ? body.products.slice(0, 40) : [];
+  // One product per drive.
+  const rawProducts = Array.isArray(body.products) ? body.products.slice(0, 1) : [];
   if (campaignType === 'sale') {
-    for (const [index, raw] of (rawProducts as Record<string, unknown>[]).entries()) {
-      const label = `Product ${index + 1}`;
+    for (const raw of rawProducts as Record<string, unknown>[]) {
       const pName = sanitizeTitle(raw.name);
-      if (!pName) return `${label} needs a name.`;
+      if (!pName) return 'Give the product a name.';
       const price = parseAmount(raw.price);
       if (price === null || price <= 0) return `Enter a price for ${pName}.`;
       const optionLabel = sanitizeTitle(raw.option_label).slice(0, 64) || null;
@@ -121,7 +121,7 @@ export function parseCampaignBody(body: Record<string, unknown>): CampaignInput 
       });
     }
     if (!products.some((p) => p.is_active) && parseCampaignStatus(body.status) === 'active') {
-      return 'Add at least one active product before opening the sale.';
+      return 'Add the product before opening the sale.';
     }
   }
 
