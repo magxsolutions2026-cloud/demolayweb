@@ -12,7 +12,7 @@ export async function GET(request: Request) {
       'SELECT COALESCE(SUM(amount),0) as s FROM fund_sources',
     )) as Row[];
     const [orderRows] = (await query(
-      'SELECT COALESCE(SUM(total_amount),0) as s FROM campaign_orders',
+      "SELECT COALESCE(SUM(total_amount),0) as s FROM campaign_orders WHERE status IN ('paid', 'claimed')",
     )) as Row[];
     const [outRows] = (await query(
       'SELECT COALESCE(SUM(amount),0) as s FROM disbursements',
@@ -39,7 +39,8 @@ export async function GET(request: Request) {
     const orderByMonth = (await query(
       `SELECT to_char(created_at, 'YYYY-MM') as ym, COALESCE(SUM(total_amount),0) as total
        FROM campaign_orders
-       WHERE created_at >= CURRENT_DATE - INTERVAL '14 months'
+       WHERE status IN ('paid', 'claimed')
+         AND created_at >= CURRENT_DATE - INTERVAL '14 months'
        GROUP BY ym ORDER BY ym`,
     )) as Array<{ ym: string; total: number }>;
 
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
   } catch (e) {
     console.error(e);
     return NextResponse.json(
-      { error: 'Funds tables may be missing. Run db-migration-funds.sql and db-migration-tshirt-campaign-orders.sql on your database.' },
+      { error: 'Funds tables may be missing. Run db-init.sql and db-migration-campaign-products.sql on your database.' },
       { status: 500 },
     );
   }

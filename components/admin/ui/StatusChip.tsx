@@ -21,6 +21,10 @@ const statusTones: Record<string, ChipTone> = {
   important: 'red',
   formal: 'maroon',
   activity: 'amber',
+  paid: 'green',
+  claimed: 'gold',
+  cancelled: 'muted',
+  completed: 'muted',
 };
 
 export function toneFor(status: string | undefined | null): ChipTone {

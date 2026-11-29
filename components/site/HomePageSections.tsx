@@ -3,6 +3,7 @@ import { Orbitron } from 'next/font/google';
 import HomeHeroVideoDynamic from '@/components/site/HomeHeroVideoDynamic';
 import InteractiveHeroHUD from '@/components/site/InteractiveHeroHUD';
 import HomeConnect from '@/components/site/home/HomeConnect';
+import HomeFundraiser from '@/components/site/home/HomeFundraiser';
 import HomeGlobe from '@/components/site/home/HomeGlobe';
 import HomeHappenings from '@/components/site/home/HomeHappenings';
 import HomeJoinBand from '@/components/site/home/HomeJoinBand';
@@ -33,6 +34,7 @@ export default function HomePageSections({ data }: { data: HomeData }) {
       <div className="relative z-10 w-full">
         <HomeVirtues />
         <HomeHappenings events={data.events} news={data.news} />
+        <HomeFundraiser campaigns={data.campaigns} />
         <HomeGlobe />
         <HomeOfficers officers={data.officers} />
         <HomeJoinBand />

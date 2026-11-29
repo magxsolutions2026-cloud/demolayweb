@@ -53,20 +53,71 @@ export interface SubscriberItem {
   date_subscribed: string;
 }
 
+export type OrderStatus = 'pending' | 'paid' | 'claimed' | 'cancelled';
+
+export interface OrderLineItem {
+  id: number;
+  product_id: number;
+  product_name: string;
+  option_label: string | null;
+  option_value: string | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+}
+
 export interface CampaignOrderItem {
   id: number;
-  campaign_id?: number;
-  campaign_name?: string;
-  campaign_slug?: string | null;
+  campaign_id: number;
+  campaign_name: string;
+  campaign_slug: string | null;
+  reference_code: string | null;
+  status: OrderStatus;
   brother_name: string;
   email: string;
-  phone?: string | null;
-  shirt_size: string;
-  quantity: number | string;
-  unit_price?: number | string;
-  total_amount?: number | string;
-  notes?: string | null;
+  phone: string | null;
+  total_amount: number;
+  notes: string | null;
+  admin_note: string | null;
   created_at: string;
+  paid_at: string | null;
+  claimed_at: string | null;
+  items: OrderLineItem[];
+}
+
+export interface CampaignProductItem {
+  id: number;
+  campaign_id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  image_urls: string[];
+  option_label: string | null;
+  options: string[];
+  stock_limit: number | null;
+  sold: number;
+  remaining: number | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface CampaignItem {
+  id: number;
+  name: string;
+  slug: string | null;
+  goal_amount: number;
+  start_date: string;
+  end_date: string;
+  status: 'draft' | 'active' | 'completed';
+  campaign_type: 'general' | 'sale';
+  summary: string | null;
+  description: string | null;
+  image_urls: string[];
+  raised: number;
+  order_count: number;
+  pending_count: number;
+  items_sold: number;
+  products: CampaignProductItem[];
 }
 
 export interface AdminUserItem {

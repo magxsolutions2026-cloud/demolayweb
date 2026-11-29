@@ -3,8 +3,10 @@ import {
   LayoutDashboard,
   Mail,
   Newspaper,
+  ReceiptText,
   Settings2,
   ShieldCheck,
+  ShoppingBag,
   UserRoundCog,
   UsersRound,
   Wallet,
@@ -40,7 +42,14 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
       { href: `${ADMIN_BASE}/news`, label: 'News', icon: Newspaper },
     ],
   },
-  { title: 'Finance', items: [{ href: `${ADMIN_BASE}/funds`, label: 'Chapter funds', icon: Wallet, badge: 'orders' }] },
+  {
+    title: 'Fundraising',
+    items: [
+      { href: `${ADMIN_BASE}/orders`, label: 'Orders', icon: ReceiptText, badge: 'orders' },
+      { href: `${ADMIN_BASE}/drives`, label: 'Drives & products', icon: ShoppingBag },
+      { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
+    ],
+  },
   { title: 'Audience', items: [{ href: `${ADMIN_BASE}/subscribers`, label: 'Subscribers', icon: Mail, badge: 'subscribers' }] },
   {
     title: 'System',

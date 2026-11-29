@@ -96,3 +96,34 @@ export async function execute(sql: string, params: QueryValue[] = []): Promise<E
     rowCount: result.rowCount ?? 0,
   };
 }
+
+export interface TxClient {
+  query<T = Record<string, unknown>>(sql: string, params?: QueryValue[]): Promise<T[]>;
+  execute(sql: string, params?: QueryValue[]): Promise<ExecuteResult>;
+}
+
+/** Run several statements atomically. Rolls back if `fn` throws. */
+export async function withTransaction<T>(fn: (tx: TxClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  const tx: TxClient = {
+    async query<R = Record<string, unknown>>(sql: string, params: QueryValue[] = []) {
+      const result = await client.query(toPostgresSql(sql), params);
+      return result.rows as R[];
+    },
+    async execute(sql: string, params: QueryValue[] = []) {
+      const result = await client.query(toPostgresSql(sql), params);
+      return { rows: result.rows as Record<string, unknown>[], rowCount: result.rowCount ?? 0 };
+    },
+  };
+  try {
+    await client.query('BEGIN');
+    const value = await fn(tx);
+    await client.query('COMMIT');
+    return value;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}

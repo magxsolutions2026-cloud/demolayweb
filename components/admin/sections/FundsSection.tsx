@@ -5,7 +5,7 @@ import { FundsWorkspace, type FundsTabId } from '@/components/admin/funds/FundsW
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 
-const TABS: FundsTabId[] = ['dashboard', 'sources', 'disbursements', 'campaigns', 'orders', 'reports'];
+const TABS: FundsTabId[] = ['dashboard', 'sources', 'disbursements', 'reports'];
 
 /** Funds keeps its own data and tabs; the active tab lives in `?tab=` so links can open it directly. */
 export function FundsSection() {
@@ -19,7 +19,6 @@ export function FundsSection() {
     <FundsWorkspace
       toast={toast}
       chapterName={landing.hero?.title || null}
-      logoUrl={landing.hero?.logo_url || null}
       activeTab={tab}
       onTabChange={(next) => set({ tab: next === 'dashboard' ? null : next })}
       refreshSignal={fundsRefreshSignal}

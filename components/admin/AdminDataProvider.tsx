@@ -6,6 +6,7 @@ import { useAdminToast } from '@/components/admin/ToastContext';
 import type {
   AdminUserItem,
   CampaignOrderItem,
+  OrderStatus,
   EventItem,
   LandingData,
   NewsItem,
@@ -23,8 +24,9 @@ export type OrderNotifPreview = {
   id: number;
   brotherName: string;
   campaignName: string;
-  shirtSize: string;
-  quantity: number;
+  referenceCode: string;
+  total: number;
+  itemCount: number;
   createdAt: string;
   read: boolean;
 };
@@ -45,7 +47,7 @@ async function readJson(response: Response, fallback: string) {
   return payload;
 }
 
-async function sendJson(url: string, method: 'POST' | 'PUT', body: unknown, fallback: string) {
+export async function sendJson(url: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body: unknown, fallback: string) {
   const response = await fetch(url, {
     method,
     credentials: 'include',
@@ -247,6 +249,33 @@ function useAdminDataState(username: string) {
     [fetchAll, petitioners, toast],
   );
 
+  /** Optimistic status/note change for one or many orders. */
+  const updateOrders = useCallback(
+    async (ids: number[], patch: { status?: OrderStatus; admin_note?: string }) => {
+      const before = orders;
+      const now = new Date().toISOString();
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (!ids.includes(o.id)) return o;
+          const next = { ...o, ...patch };
+          if (patch.status === 'paid' || patch.status === 'claimed') next.paid_at = o.paid_at ?? now;
+          if (patch.status === 'claimed') next.claimed_at = o.claimed_at ?? now;
+          if (patch.status === 'pending') next.paid_at = null;
+          if (patch.status === 'pending' || patch.status === 'paid') next.claimed_at = null;
+          return next;
+        }),
+      );
+      try {
+        await sendJson('/api/admin/funds/orders', 'PATCH', { ids, ...patch }, 'Could not update the order.');
+        setFundsRefreshSignal((value) => value + 1);
+      } catch (err) {
+        setOrders(before);
+        throw err;
+      }
+    },
+    [orders],
+  );
+
   const notifications = useMemo(() => {
     const weekAgo = Date.now() - 7 * DAY_MS;
     const byNewest = (a?: string, b?: string) =>
@@ -275,9 +304,10 @@ function useAdminDataState(username: string) {
     const orderPreviews: OrderNotifPreview[] = sortedOrders.slice(0, NOTIF_PREVIEW_LIMIT).map((o) => ({
       id: o.id,
       brotherName: o.brother_name,
-      campaignName: o.campaign_name || 'T-shirt campaign',
-      shirtSize: o.shirt_size,
-      quantity: Number(o.quantity ?? 0),
+      campaignName: o.campaign_name || 'Fundraiser',
+      referenceCode: o.reference_code || `#${o.id}`,
+      total: Number(o.total_amount ?? 0),
+      itemCount: (o.items ?? []).reduce((n, i) => n + Number(i.quantity || 0), 0),
       createdAt: o.created_at,
       read: notificationEventTimeOrMin(o.created_at) <= lastReadAt,
     }));
@@ -285,6 +315,7 @@ function useAdminDataState(username: string) {
     const unreadPetitions = pending.filter((p) => notificationEventTimeOrMin(p.submitted_at) > lastReadAt).length;
     const unreadSubscribers = recentSubs.filter((s) => notificationEventTimeOrMin(s.date_subscribed) > lastReadAt).length;
     const unreadOrders = orders.filter((o) => notificationEventTimeOrMin(o.created_at) > lastReadAt).length;
+    const pendingOrders = orders.filter((o) => o.status === 'pending').length;
 
     return {
       petitionerPreviews,
@@ -293,6 +324,7 @@ function useAdminDataState(username: string) {
       unreadPetitions,
       unreadSubscribers,
       unreadOrders,
+      pendingOrders,
       unreadTotal: unreadPetitions + unreadSubscribers + unreadOrders,
       markAllRead,
     };
@@ -310,6 +342,7 @@ function useAdminDataState(username: string) {
     petitioners,
     subscribers,
     orders,
+    updateOrders,
     admins,
     notifications,
     fetchAll,

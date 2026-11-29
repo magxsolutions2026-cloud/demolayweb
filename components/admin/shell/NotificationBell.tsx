@@ -28,7 +28,7 @@ function Section({ icon: Icon, title, children }: { icon: typeof Bell; title: st
 
 const rowClass = 'flex w-full gap-3 px-4 py-2.5 text-left transition hover:bg-white/[0.05]';
 
-/** Bell with an unread badge; the popover lists pending petitions, new subscribers and campaign orders. */
+/** Bell with an unread badge; the popover lists pending petitions, new subscribers and fundraiser orders. */
 export function NotificationBell() {
   const { notifications: n } = useAdminData();
   const [open, setOpen] = useState(false);
@@ -69,7 +69,7 @@ export function NotificationBell() {
           <div className="flex shrink-0 items-start justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
             <div>
               <p className="cs-tile-title">Notifications</p>
-              <p className="cs-tile-sub">Petitions, subscribers and campaign orders</p>
+              <p className="cs-tile-sub">Petitions, subscribers and orders</p>
             </div>
             {n.unreadTotal > 0 ? (
               <button type="button" onClick={n.markAllRead} className="cs-btn cs-btn-ghost cs-btn-sm">
@@ -131,14 +131,14 @@ export function NotificationBell() {
               )}
             </Section>
 
-            <Section icon={HandCoins} title="Campaign orders">
+            <Section icon={HandCoins} title="Fundraiser orders">
               {n.orderPreviews.length === 0 ? (
-                <p className="px-4 py-3 text-xs text-white/40">No recent campaign orders.</p>
+                <p className="px-4 py-3 text-xs text-white/40">No recent orders.</p>
               ) : (
                 n.orderPreviews.map((item) => (
                   <Link
                     key={item.id}
-                    href={`${ADMIN_BASE}/funds?tab=orders`}
+                    href={`${ADMIN_BASE}/orders?order=${item.id}`}
                     onClick={close}
                     className={`${rowClass} ${item.read ? 'opacity-60' : ''}`}
                   >
@@ -149,7 +149,7 @@ export function NotificationBell() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-white/85">{item.brotherName}</span>
                       <span className="block truncate text-xs text-white/40">
-                        {item.campaignName} · Qty {item.quantity} · {item.shirtSize}
+                        {item.referenceCode} · {item.itemCount} item{item.itemCount === 1 ? '' : 's'} · ₱{item.total.toLocaleString('en-PH')}
                       </span>
                     </span>
                     <time className="shrink-0 pt-0.5 text-[11px] tabular-nums text-white/35">

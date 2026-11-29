@@ -26,6 +26,7 @@ const EVENTS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'View even
 const NEWS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Read news', href: '/news' };
 const OFFICERS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Meet the officers', href: '/officers' };
 const CONTACT_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Contact the chapter', href: '/contact' };
+const SHOP_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'See fundraisers', href: '/#shop' };
 const FEED_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'See the chapter feed', href: '/#feed' };
 const NEWSLETTER_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Go to newsletter', href: '/#newsletter' };
 const MAPS_ACTION: SiteAssistantAction = { kind: 'external', label: 'Open Google Maps', href: googleMapsLodgeUrl };
@@ -162,13 +163,13 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
   },
   {
     id: 'campaigns',
-    title: 'Fundraising campaigns',
-    keywords: ['campaign', 'campaigns', 'fundraiser', 'fundraising', 'support', 'donate', 'shirt', 'tshirt', 'order now'],
+    title: 'Fundraisers and merch',
+    keywords: ['campaign', 'campaigns', 'fundraiser', 'fundraising', 'support', 'donate', 'shirt', 'tshirt', 'merch', 'buy', 'order', 'order now', 'product', 'shop'],
     paragraphs: [
-      'The chapter feed also features active fundraising campaigns, including campaign cards that help supporters understand current public fundraising efforts.',
-      'If a supporter wants to help, the campaign area of the chapter feed is the most relevant place to start on the public site.',
+      'When the chapter runs a fundraiser, it appears in the "Support the chapter" section of the home page with every item for sale, such as shirts, food or other merch.',
+      'Open the drive, pick your items and options, and place an order. You get a reference code by email; pay any chapter officer in cash or GCash and show the code to claim your items.',
     ],
-    actions: [FEED_ACTION, NEWS_ACTION, CONTACT_ACTION],
+    actions: [SHOP_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['What events do you have?', 'How can supporters help?', 'Where is the lodge?', 'How do I contact the chapter?'],
   },
   {

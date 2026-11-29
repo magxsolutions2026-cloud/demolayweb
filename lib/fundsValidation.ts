@@ -36,12 +36,22 @@ export function parseCampaignStatus(v: unknown): CampaignStatus | null {
   return CAMPAIGN_STATUSES.includes(s as CampaignStatus) ? (s as CampaignStatus) : null;
 }
 
-export const CAMPAIGN_TYPES = ['general', 'tshirt'] as const;
+/** `general` = donation drive, `sale` = drive that sells products. */
+export const CAMPAIGN_TYPES = ['general', 'sale'] as const;
 export type CampaignType = (typeof CAMPAIGN_TYPES)[number];
 
 export function parseCampaignType(v: unknown): CampaignType | null {
   const s = String(v ?? '').toLowerCase();
+  if (s === 'tshirt') return 'sale';
   return CAMPAIGN_TYPES.includes(s as CampaignType) ? (s as CampaignType) : null;
+}
+
+export const ORDER_STATUSES = ['pending', 'paid', 'claimed', 'cancelled'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export function parseOrderStatus(v: unknown): OrderStatus | null {
+  const s = String(v ?? '').toLowerCase();
+  return ORDER_STATUSES.includes(s as OrderStatus) ? (s as OrderStatus) : null;
 }
 
 export function parseDateOnly(v: unknown): string | null {
@@ -66,49 +76,39 @@ export function sanitizeSlug(v: unknown): string {
   return s.slice(0, MAX_TITLE);
 }
 
-export const DEFAULT_TSHIRT_SIZES = ['S', 'M', 'L', 'XL'] as const;
-
-export function parseCampaignSizeOptions(
-  value: unknown,
-  fallback: readonly string[] = DEFAULT_TSHIRT_SIZES,
-): string[] {
+/**
+ * Choices a buyer picks for a product (sizes, flavors, colors...).
+ * Accepts an array, a JSON array string or a comma list. Keeps the admin's casing.
+ */
+export function parseProductOptions(value: unknown): string[] {
   let raw: unknown[] = [];
-
   if (Array.isArray(value)) {
     raw = value;
   } else if (typeof value === 'string') {
     const trimmed = value.trim();
-    if (!trimmed) {
-      raw = [];
-    } else if (trimmed.startsWith('[')) {
+    if (trimmed.startsWith('[')) {
       try {
         const parsed = JSON.parse(trimmed);
         raw = Array.isArray(parsed) ? parsed : [];
       } catch {
         raw = trimmed.split(',');
       }
-    } else {
+    } else if (trimmed) {
       raw = trimmed.split(',');
     }
   }
 
-  const sizes = raw
-    .map((entry) =>
-      String(entry ?? '')
-        .toUpperCase()
-        .trim()
-        .replace(/[^A-Z0-9+ -]/g, '')
-        .replace(/\s+/g, ''),
-    )
-    .filter(Boolean)
-    .map((entry) => entry.slice(0, 12));
-
-  const unique = [...new Set(sizes)];
-  return unique.length > 0 ? unique : [...fallback];
-}
-
-export function serializeCampaignSizeOptions(value: unknown): string {
-  return JSON.stringify(parseCampaignSizeOptions(value));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of raw) {
+    const clean = String(entry ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= 30) break;
+  }
+  return out;
 }
 
 export function parsePositiveInt(value: unknown, max = 999): number | null {

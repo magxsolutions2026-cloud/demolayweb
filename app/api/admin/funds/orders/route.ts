@@ -1,60 +1,108 @@
 import { NextResponse } from 'next/server';
+import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { requireAdmin } from '@/lib/auth';
-import { query } from '@/lib/db';
+import { execute, query } from '@/lib/db';
+import { logFundActivity } from '@/lib/fundActivityLog';
+import { parseOrderStatus, sanitizeText } from '@/lib/fundsValidation';
 
-type OrderRow = {
+type OrderRow = Record<string, unknown> & { id: number };
+type ItemRow = {
   id: number;
-  campaign_id: number;
-  campaign_name: string;
-  campaign_slug: string | null;
-  brother_name: string;
-  email: string;
-  phone: string | null;
-  shirt_size: string;
+  order_id: number;
+  product_id: number;
+  product_name: string;
+  option_label: string | null;
+  option_value: string | null;
   quantity: number;
-  unit_price: number | string;
-  total_amount: number | string;
-  notes: string | null;
-  created_at: string;
+  unit_price: string;
+  line_total: string;
 };
 
 export async function GET(request: Request) {
   await requireAdmin(request);
 
   const orders = await query<OrderRow>(
-    `SELECT o.id, o.campaign_id, c.name AS campaign_name, c.slug AS campaign_slug,
-            o.brother_name, o.email, o.phone, o.shirt_size, o.quantity, o.unit_price, o.total_amount, o.notes, o.created_at
+    `SELECT o.id, o.campaign_id, c.name AS campaign_name, c.slug AS campaign_slug, o.reference_code, o.status,
+            o.brother_name, o.email, o.phone, o.total_amount, o.notes, o.admin_note,
+            o.created_at, o.paid_at, o.claimed_at, o.updated_at
      FROM campaign_orders o
      INNER JOIN campaigns c ON c.id = o.campaign_id
      ORDER BY o.created_at DESC, o.id DESC`,
   );
 
-  const totals = await query<{ total_orders: number; total_shirts: number | string; total_collected: number | string }>(
-    `SELECT COUNT(*) AS total_orders,
-            COALESCE(SUM(quantity), 0) AS total_shirts,
-            COALESCE(SUM(total_amount), 0) AS total_collected
-     FROM campaign_orders`,
+  const items = await query<ItemRow>(
+    `SELECT i.id, i.order_id, i.product_id, i.product_name, p.option_label, i.option_value, i.quantity, i.unit_price, i.line_total
+     FROM campaign_order_items i
+     LEFT JOIN campaign_products p ON p.id = i.product_id
+     ORDER BY i.id ASC`,
   );
-
-  const sizes = await query<{ shirt_size: string; quantity: number | string }>(
-    `SELECT shirt_size, COALESCE(SUM(quantity), 0) AS quantity
-     FROM campaign_orders
-     GROUP BY shirt_size
-     ORDER BY shirt_size ASC`,
-  );
-
-  const summary = Array.isArray(totals) && totals.length > 0 ? totals[0] : null;
+  const byOrder = new Map<number, ItemRow[]>();
+  for (const item of items) {
+    const list = byOrder.get(Number(item.order_id)) ?? [];
+    list.push({
+      ...item,
+      quantity: Number(item.quantity),
+      unit_price: item.unit_price,
+      line_total: item.line_total,
+    });
+    byOrder.set(Number(item.order_id), list);
+  }
 
   return NextResponse.json({
-    orders,
-    summary: {
-      totalOrders: Number(summary?.total_orders ?? 0),
-      totalShirts: Number(summary?.total_shirts ?? 0),
-      totalCollected: Number(summary?.total_collected ?? 0),
-      sizeBreakdown: sizes.map((row) => ({
-        size: row.shirt_size,
-        quantity: Number(row.quantity ?? 0),
+    orders: orders.map((o) => ({
+      ...o,
+      total_amount: Number(o.total_amount ?? 0),
+      items: (byOrder.get(Number(o.id)) ?? []).map((i) => ({
+        ...i,
+        unit_price: Number(i.unit_price),
+        line_total: Number(i.line_total),
       })),
-    },
+    })),
   });
+}
+
+/** Change status (one or many orders) and/or the admin note. */
+export async function PATCH(request: Request) {
+  await requireAdmin(request);
+  const body = (await request.json()) as Record<string, unknown>;
+
+  const ids = (Array.isArray(body.ids) ? body.ids : [body.id])
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 500);
+  if (ids.length === 0) return NextResponse.json({ error: 'No orders selected.' }, { status: 400 });
+
+  const placeholders = ids.map(() => '?').join(', ');
+  let changed = 0;
+
+  if (body.status !== undefined) {
+    const status = parseOrderStatus(body.status);
+    if (!status) return NextResponse.json({ error: 'Unknown status.' }, { status: 400 });
+
+    const { rowCount } = await execute(
+      `UPDATE campaign_orders
+       SET status = ?,
+           paid_at = CASE WHEN ? IN ('paid', 'claimed') THEN COALESCE(paid_at, CURRENT_TIMESTAMP)
+                          WHEN ? = 'pending' THEN NULL ELSE paid_at END,
+           claimed_at = CASE WHEN ? = 'claimed' THEN COALESCE(claimed_at, CURRENT_TIMESTAMP)
+                             WHEN ? IN ('pending', 'paid') THEN NULL ELSE claimed_at END,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id IN (${placeholders})`,
+      [status, status, status, status, status, ...ids],
+    );
+    changed = rowCount;
+    await logFundActivity('order', `Marked ${rowCount} order(s) as ${status}`);
+  }
+
+  if (typeof body.admin_note === 'string' && ids.length === 1) {
+    const note = sanitizeText(body.admin_note).slice(0, 1000) || null;
+    const { rowCount } = await execute(
+      'UPDATE campaign_orders SET admin_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [note, ids[0]],
+    );
+    changed = Math.max(changed, rowCount);
+  }
+
+  publishAdminRealtime('orders');
+  return NextResponse.json({ ok: true, changed });
 }

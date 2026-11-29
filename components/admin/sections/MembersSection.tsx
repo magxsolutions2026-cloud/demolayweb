@@ -3,6 +3,7 @@
 import { Check, Undo2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAdminData, type PetitionerStatus } from '@/components/admin/AdminDataProvider';
+import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import type { PetitionerItem } from '@/components/admin/types';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
 import { DetailsDrawer } from '@/components/admin/ui/DetailsDrawer';
@@ -56,6 +57,7 @@ export function MembersSection() {
   const { petitioners, setPetitionerStatus } = useAdminData();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
+  const [confirm, setConfirm] = useState<{ ids: number[]; status: PetitionerStatus } | null>(null);
 
   const counts = useMemo(() => {
     const c: Record<Tab, number> = { pending: 0, approved: 0, declined: 0, all: petitioners.length };
@@ -80,9 +82,14 @@ export function MembersSection() {
   const open = openId ? petitioners.find((p) => p.id === openId) ?? null : null;
   const visibleSelection = selected.filter((id) => rows.some((r) => r.id === id));
 
-  const decide = (ids: number[], status: PetitionerStatus) => {
+  const apply = (ids: number[], status: PetitionerStatus) => {
     setSelected([]);
     void setPetitionerStatus(ids, status);
+  };
+  /** Declines and bulk approvals ask first; approving one petition (which emails the parent) is a single clear click. */
+  const decide = (ids: number[], status: PetitionerStatus) => {
+    if (status === 'Declined' || (status === 'Approved' && ids.length > 1)) setConfirm({ ids, status });
+    else apply(ids, status);
   };
 
   const columns: DataColumn<PetitionerItem>[] = [
@@ -172,7 +179,7 @@ export function MembersSection() {
         subtitle={open ? `Petition #${open.id} · submitted ${formatDate(open.submitted_at)}` : ''}
         avatar={open ? <span className="cs-avatar-sm !h-12 !w-12 !text-base">{initialOf(open.name)}</span> : null}
         chip={open ? <StatusChip tone={toneFor(open.status)}>{open.status}</StatusChip> : null}
-        footer={open ? <StatusActions member={open} size="md" onSet={(s) => void setPetitionerStatus([open.id], s)} /> : null}
+        footer={open ? <StatusActions member={open} size="md" onSet={(s) => decide([open.id], s)} /> : null}
       >
         {open ? (
           <dl className="cs-dl">
@@ -215,6 +222,25 @@ export function MembersSection() {
           </dl>
         ) : null}
       </DetailsDrawer>
+
+      <ConfirmModal
+        open={!!confirm}
+        onClose={() => setConfirm(null)}
+        title={confirm?.status === 'Declined' ? 'Decline petition?' : 'Approve petitions?'}
+        message={
+          confirm
+            ? confirm.status === 'Declined'
+              ? `Decline ${confirm.ids.length === 1 ? 'this petition' : `${confirm.ids.length} petitions`}? You can move it back to pending later.`
+              : `Approve ${confirm.ids.length} petitions? Each petitioner will be emailed the parent consent form.`
+            : ''
+        }
+        confirmLabel={confirm?.status === 'Declined' ? 'Decline' : 'Approve all'}
+        danger={confirm?.status === 'Declined'}
+        onConfirm={() => {
+          if (confirm) apply(confirm.ids, confirm.status);
+          setConfirm(null);
+        }}
+      />
     </>
   );
 }
