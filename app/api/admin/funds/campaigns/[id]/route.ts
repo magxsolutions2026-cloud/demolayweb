@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { loadAdminCampaigns, parseCampaignBody, saveCampaign } from '@/lib/campaignAdmin';
@@ -43,6 +44,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
     throw error;
   }
   await logFundActivity('campaign', `Updated drive: ${input.name}`);
+  revalidatePath('/');
   return NextResponse.json({ ok: true });
 }
 
@@ -67,5 +69,6 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   await logFundActivity('campaign', `Removed drive: ${prev[0]?.name ?? id}`);
+  revalidatePath('/');
   return NextResponse.json({ ok: true });
 }

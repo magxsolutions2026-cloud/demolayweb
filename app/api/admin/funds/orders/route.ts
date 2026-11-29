@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { requireAdmin } from '@/lib/auth';
@@ -110,5 +111,6 @@ export async function PATCH(request: Request) {
   }
 
   publishAdminRealtime('orders');
+  revalidatePath('/');
   return NextResponse.json({ ok: true, changed });
 }

@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { generateReferenceCode, parsePaymentMethods, todayIsoDate } from '@/lib/campaigns';
@@ -193,6 +194,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
     const itemCount = result.lines.reduce((n, l) => n + l.quantity, 0);
     await logFundActivity('order', `New order ${result.referenceCode} for ${campaign.name}: ${buyerName}, ${itemCount} item(s)`);
     publishAdminRealtime('orders');
+    revalidatePath('/');
+    const paymentMethods = parsePaymentMethods(campaign.payment_methods);
 
     const emailed = await sendOrderConfirmationEmail({
       to: email,
@@ -203,7 +206,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
       referenceCode: result.referenceCode,
       items: result.lines,
       total: result.total,
-      paymentMethods: parsePaymentMethods(campaign.payment_methods),
+      paymentMethods,
     });
 
     return NextResponse.json({
@@ -212,6 +215,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
       referenceCode: result.referenceCode,
       totalAmount: result.total,
       items: result.lines,
+      paymentMethods,
       emailed,
     });
   } catch (error) {

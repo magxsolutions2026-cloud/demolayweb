@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { loadAdminCampaigns, parseCampaignBody, saveCampaign } from '@/lib/campaignAdmin';
@@ -16,5 +17,6 @@ export async function POST(request: Request) {
 
   const id = await withTransaction((tx) => saveCampaign(tx, input));
   await logFundActivity('campaign', `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation drive'}: ${input.name}`);
+  revalidatePath('/');
   return NextResponse.json({ ok: true, id });
 }

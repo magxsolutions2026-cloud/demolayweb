@@ -15,6 +15,8 @@ type Placed = {
   referenceCode: string;
   totalAmount: number;
   emailed: boolean;
+  /** Fresh from the server, so a QR added after the page loaded still shows. */
+  paymentMethods?: PaymentMethod[];
 };
 
 type Selection = { option: string | null; quantity: number };
@@ -391,7 +393,7 @@ function OrderModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {placed ? (
-            <PaymentView placed={placed} methods={campaign.payment_methods} onDone={onClose} />
+            <PaymentView placed={placed} methods={placed.paymentMethods ?? campaign.payment_methods} onDone={onClose} />
           ) : (
             <form id="quick-order-form" onSubmit={submit} className="grid gap-3">
               <label className={labelClass}>
