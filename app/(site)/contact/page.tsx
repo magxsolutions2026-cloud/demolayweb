@@ -1,51 +1,97 @@
+import { ArrowUpRight, Mail, MapPin, UserPlus } from 'lucide-react';
+
 import LodgeMap from '@/components/LodgeMap';
+import Eyebrow from '@/components/site/Eyebrow';
+import JoinButton from '@/components/site/home/JoinButton';
 import { LODGE_ADDRESS, googleMapsLodgeUrl, googleStreetViewOpenUrl } from '@/lib/lodgeLocation';
+
+const CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
+
+const linkClass = 'inline-flex items-center gap-1 text-sm font-medium text-gold transition hover:text-amber-200';
 
 export default function ContactPage() {
   return (
-    <main className="px-6 py-28 md:px-10 md:py-32">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 lg:flex-row lg:items-stretch">
-        <div className="rounded-3xl border border-gold/35 bg-[rgba(10,10,10,0.55)] p-8 backdrop-blur-xl lg:min-h-0 lg:min-w-0 lg:flex-1">
-          <p className="text-gold mb-3 text-xs font-semibold uppercase tracking-[0.22em]">Contact</p>
-          <h1 className="font-serif mb-6 text-4xl font-bold text-gold md:text-5xl">Reach the chapter</h1>
-          <p className="mb-6 text-foreground/80">Membership inquiries, visit requests, and event questions.</p>
-          <div className="space-y-3 text-foreground/85">
-            <p>
-              <span className="text-gold">Email:</span> tdeleonchapter47@gmail.com
-            </p>
-            <p>
-              <span className="text-gold">Address:</span>{' '}
-              <span className="block sm:inline sm:pl-1">{LODGE_ADDRESS}</span>
-            </p>
-            <p className="space-y-1 pt-1">
-              <a
-                href={googleMapsLodgeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-gold/90 underline decoration-gold/40 underline-offset-2 hover:text-gold"
-              >
-                Open lodge location in Google Maps
-              </a>
-              <a
-                href={googleStreetViewOpenUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-gold/90 underline decoration-gold/40 underline-offset-2 hover:text-gold"
-              >
-                Open Street View (360° on Rizal St)
-              </a>
-            </p>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a href="https://facebook.com" className="cta-ghost">
-              Facebook
+    <main className="relative overflow-hidden pb-24 pt-28 md:pt-36">
+      <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-maroon/30 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-40 top-[32rem] h-96 w-96 rounded-full bg-gold/10 blur-3xl" aria-hidden />
+
+      <div className="home-container relative">
+        <header className="reveal max-w-3xl">
+          <Eyebrow>Contact</Eyebrow>
+          <h1 className="font-serif mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl">Reach the chapter.</h1>
+          <p className="mt-4 text-lg leading-relaxed text-foreground/65">
+            Membership questions, visit requests and event inquiries. We reply by email.
+          </p>
+        </header>
+
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          <ContactCard icon={Mail} title="Email us">
+            <p className="break-all text-foreground/80">{CHAPTER_EMAIL}</p>
+            <a href={`mailto:${CHAPTER_EMAIL}`} className={linkClass}>
+              Send an email <ArrowUpRight className="h-4 w-4" aria-hidden />
             </a>
+          </ContactCard>
+
+          <ContactCard icon={MapPin} title="Visit the lodge">
+            <p className="text-foreground/80">{LODGE_ADDRESS}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <a href={googleMapsLodgeUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                Google Maps <ArrowUpRight className="h-4 w-4" aria-hidden />
+              </a>
+              <a href={googleStreetViewOpenUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                Street View <ArrowUpRight className="h-4 w-4" aria-hidden />
+              </a>
+            </div>
+          </ContactCard>
+
+          <ContactCard icon={UserPlus} title="Join DeMolay">
+            <p className="text-foreground/80">Open to young men ages 12 to 21. Send your petition online.</p>
+            <div>
+              <JoinButton />
+            </div>
+          </ContactCard>
+        </div>
+
+        <section className="reveal mt-12 overflow-hidden rounded-3xl border border-gold/30 bg-[rgba(10,10,10,0.6)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]" aria-label="Map to the lodge">
+          <div className="flex items-center justify-between gap-4 border-b border-gold/20 px-5 py-4 md:px-6">
+            <div>
+              <p className="font-serif text-lg font-bold">Isabela Masonic Lodge No. 60</p>
+              <p className="text-sm text-foreground/55">Rizal St, Ilagan City, Isabela · where the chapter meets</p>
+            </div>
+            <MapPin className="hidden h-6 w-6 shrink-0 text-gold sm:block" aria-hidden />
           </div>
-        </div>
-        <div className="flex min-h-[360px] w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-gold/35 bg-[rgba(10,10,10,0.55)] p-2 backdrop-blur-xl lg:min-h-0 lg:flex-1">
-          <LodgeMap />
-        </div>
+          <div className="flex h-[26rem] p-2 md:h-[30rem]">
+            <LodgeMap />
+          </div>
+        </section>
+
+        <section className="reveal mt-12 rounded-3xl border border-gold/25 bg-gradient-to-br from-maroon/60 via-[rgba(10,10,10,0.9)] to-[rgba(10,10,10,0.9)] px-8 py-10 text-center md:px-12">
+          <h2 className="font-serif text-2xl font-bold md:text-3xl">Parents and guardians are welcome.</h2>
+          <p className="mx-auto mt-3 max-w-xl text-foreground/70">
+            Have questions before your son petitions? Email us and a chapter advisor will get back to you.
+          </p>
+        </section>
       </div>
     </main>
+  );
+}
+
+function ContactCard({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <article className="reveal glass flex flex-col gap-4 rounded-3xl p-6 transition duration-300 hover:-translate-y-1 md:p-7">
+      <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold">
+        <Icon className="h-6 w-6" aria-hidden />
+      </span>
+      <h2 className="font-serif text-xl font-bold">{title}</h2>
+      {children}
+    </article>
   );
 }

@@ -1,6 +1,9 @@
+import { Clock3, MapPin } from 'lucide-react';
+
 import EventsCalendarSection from '@/components/EventsCalendarSection';
+import Eyebrow from '@/components/site/Eyebrow';
 import { query } from '@/lib/db';
-import { normalizeEventCategory } from '@/lib/eventCategory';
+import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_STYLES, normalizeEventCategory, type EventCategory } from '@/lib/eventCategory';
 import { formatSqlDate } from '@/lib/formatDb';
 
 /** Cached and refreshed in the background at most once a minute, so navigation is instant. */
@@ -34,112 +37,116 @@ export default async function EventsPage() {
   }));
   const todayKey = formatSqlDate(new Date());
   const upcomingEvents = events.filter((event) => event.event_date >= todayKey);
-  const visibleUpcoming = upcomingEvents.length ? upcomingEvents : events;
-  const nextEvent = visibleUpcoming[0] ?? null;
-
-  const categoryCounts = events.reduce(
-    (acc, event) => {
-      const category = normalizeEventCategory(event.category);
-      acc[category] += 1;
-      return acc;
-    },
-    { important: 0, formal: 0, activity: 0 },
-  );
+  const nextEvent = upcomingEvents[0] ?? null;
+  const monthPrefix = todayKey.slice(0, 7);
+  const thisMonthCount = upcomingEvents.filter((event) => event.event_date.startsWith(monthPrefix)).length;
 
   return (
-    <main className="relative overflow-hidden pb-20 pt-20 sm:pb-24 sm:pt-24 md:pb-28 md:pt-28">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[30rem]" aria-hidden>
-        <div className="absolute inset-x-0 top-0 h-full bg-[radial-gradient(circle_at_top_left,rgba(115,14,27,0.26),transparent_44%),radial-gradient(circle_at_top_right,rgba(212,175,55,0.12),transparent_36%),linear-gradient(180deg,rgba(8,7,10,0.1),transparent_74%)]" />
+    <main className="relative overflow-hidden pb-20 pt-28 md:pt-36">
+      <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-maroon/30 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-40 top-[28rem] h-96 w-96 rounded-full bg-gold/10 blur-3xl" aria-hidden />
+
+      <div className="home-container relative">
+        <header className="reveal flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <Eyebrow>Chapter calendar</Eyebrow>
+            <h1 className="font-serif mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl">Events</h1>
+            <p className="mt-4 text-lg leading-relaxed text-foreground/65">
+              Meetings, ceremonies and service projects of T. De Leon Chapter.
+            </p>
+          </div>
+          <ul className="flex flex-wrap gap-2" aria-label="Event categories">
+            {(Object.keys(EVENT_CATEGORY_LABELS) as EventCategory[]).map((category) => (
+              <li
+                key={category}
+                className="inline-flex items-center gap-2 rounded-full border border-gold/25 bg-black/30 px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-foreground/75"
+              >
+                <span className={`h-2 w-2 rounded-full ${EVENT_CATEGORY_STYLES[category].dot} ${EVENT_CATEGORY_STYLES[category].glow}`} />
+                {EVENT_CATEGORY_LABELS[category]}
+              </li>
+            ))}
+          </ul>
+        </header>
+
+        {nextEvent ? (
+          <NextEventCard event={nextEvent} todayKey={todayKey} />
+        ) : (
+          <div className="reveal glass mt-12 rounded-3xl px-6 py-8 md:px-8">
+            <Eyebrow>Next event</Eyebrow>
+            <p className="font-serif mt-3 text-2xl font-bold">No upcoming events yet.</p>
+            <p className="mt-2 text-foreground/60">Check back soon. New chapter activities are posted here first.</p>
+          </div>
+        )}
+
+        <dl className="reveal mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-gold/20 bg-gold/15">
+          <Stat value={upcomingEvents.length} label="Upcoming" />
+          <Stat value={thisMonthCount} label="This month" />
+        </dl>
       </div>
 
-      <div className="mx-auto mb-6 max-w-7xl px-6 md:mb-8 md:px-10">
-        <section className="relative overflow-hidden rounded-[1.6rem] border border-gold/18 bg-[linear-gradient(145deg,rgba(14,11,18,0.9),rgba(8,8,11,0.96))] p-5 shadow-[0_36px_110px_rgba(0,0,0,0.42)] backdrop-blur-2xl sm:rounded-[2rem] sm:p-7 md:p-10">
-          <div className="pointer-events-none absolute inset-0" aria-hidden>
-            <div className="absolute inset-x-0 top-0 h-28 bg-[radial-gradient(circle_at_top,rgba(212,175,55,0.16),transparent_72%)]" />
-            <div className="absolute -left-12 top-16 h-56 w-56 rounded-full bg-maroon/20 blur-3xl" />
-            <div className="absolute right-0 top-0 h-64 w-64 rounded-full bg-gold/10 blur-3xl" />
-            <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.03),transparent_38%,rgba(212,175,55,0.04)_100%)]" />
-          </div>
-
-          <div className="relative grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,0.95fr)] lg:items-end">
-            <div>
-              <span className="inline-flex rounded-full border border-gold/20 bg-gold/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
-                Calendar Dashboard
-              </span>
-              <h1 className="mt-4 text-3xl font-semibold tracking-[-0.05em] text-white sm:mt-6 sm:text-4xl md:text-6xl">Events</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/68 sm:mt-4 sm:text-base sm:leading-7 md:text-lg">
-                Chapter activities, ceremonial nights, and service projects in one premium planning workspace.
-                Browse the month, focus any date, and inspect upcoming events without losing context.
-              </p>
-
-              <div className="mt-5 flex flex-wrap gap-2 sm:mt-8 sm:gap-3">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#FFD700]/35 bg-[#FFD700]/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#FFD700]">
-                  <span className="h-2 w-2 rounded-full bg-[#FFD700]" />
-                  Important
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-red-200">
-                  <span className="h-2 w-2 rounded-full bg-red-400" />
-                  Formal
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-orange-400/30 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-orange-200">
-                  <span className="h-2 w-2 rounded-full bg-orange-400" />
-                  Activity
-                </span>
-              </div>
-            </div>
-
-            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:hidden">
-              <div className="min-w-[10.5rem] rounded-[1.15rem] border border-white/10 bg-black/20 p-3.5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/38">Queued</p>
-                <p className="mt-2 text-2xl font-semibold tracking-[-0.04em] text-white">{visibleUpcoming.length}</p>
-                <p className="mt-1.5 text-xs leading-5 text-white/48">Upcoming moments in the scheduler.</p>
-              </div>
-              <div className="min-w-[12rem] rounded-[1.15rem] border border-white/10 bg-black/20 p-3.5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/38">Next event</p>
-                <p className="mt-2 text-sm font-semibold leading-5 text-white">
-                  {nextEvent ? nextEvent.title : 'No event scheduled yet'}
-                </p>
-                <p className="mt-1.5 text-xs leading-5 text-white/48">
-                  {nextEvent ? `${nextEvent.event_date} · ${nextEvent.event_time}` : 'Add a new chapter activity to get started.'}
-                </p>
-              </div>
-              <div className="min-w-[12rem] rounded-[1.15rem] border border-white/10 bg-black/20 p-3.5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/38">Category mix</p>
-                <p className="mt-2 text-sm font-semibold leading-5 text-white">
-                  {categoryCounts.important} important · {categoryCounts.formal} formal
-                </p>
-                <p className="mt-1.5 text-xs leading-5 text-white/48">{categoryCounts.activity} activity events in the queue.</p>
-              </div>
-            </div>
-
-            <div className="hidden gap-3 sm:grid sm:grid-cols-3 lg:grid-cols-1">
-              <div className="rounded-[1.25rem] border border-white/10 bg-black/20 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/38">Queued events</p>
-                <p className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white">{visibleUpcoming.length}</p>
-                <p className="mt-2 text-sm text-white/48">Upcoming moments currently visible in the scheduler.</p>
-              </div>
-              <div className="rounded-[1.25rem] border border-white/10 bg-black/20 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/38">Next event</p>
-                <p className="mt-3 text-base font-semibold leading-6 text-white">
-                  {nextEvent ? nextEvent.title : 'No event scheduled yet'}
-                </p>
-                <p className="mt-2 text-sm text-white/48">
-                  {nextEvent ? `${nextEvent.event_date} · ${nextEvent.event_time}` : 'Add a new chapter activity to get started.'}
-                </p>
-              </div>
-              <div className="rounded-[1.25rem] border border-white/10 bg-black/20 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/38">Category mix</p>
-                <p className="mt-3 text-base font-semibold leading-6 text-white">
-                  {categoryCounts.important} important · {categoryCounts.formal} formal · {categoryCounts.activity} activity
-                </p>
-                <p className="mt-2 text-sm text-white/48">Clear color-coding keeps the chapter calendar easy to scan.</p>
-              </div>
-            </div>
-          </div>
-        </section>
+      <div className="mt-10">
+        <EventsCalendarSection events={events} hideIntro />
       </div>
-
-      <EventsCalendarSection events={events} hideIntro />
     </main>
+  );
+}
+
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="bg-[rgba(10,10,10,0.85)] px-6 py-5 text-center">
+      <dt className="sr-only">{label}</dt>
+      <dd className="font-serif text-2xl font-bold text-gold md:text-3xl">{value}</dd>
+      <dd className="mt-1 text-xs uppercase tracking-[0.18em] text-foreground/55">{label}</dd>
+    </div>
+  );
+}
+
+function daysUntil(dateKey: string, todayKey: string) {
+  const toUtc = (key: string) => Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+  return Math.round((toUtc(dateKey) - toUtc(todayKey)) / 86_400_000);
+}
+
+function NextEventCard({ event, todayKey }: { event: EventItem; todayKey: string }) {
+  const [year, month, day] = event.event_date.slice(0, 10).split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const monthLabel = date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+  const weekday = date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+  const days = daysUntil(event.event_date, todayKey);
+  const when = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+  const category = normalizeEventCategory(event.category);
+
+  return (
+    <article className="reveal glass mt-12 overflow-hidden rounded-3xl" aria-label="Next event">
+      <div className="grid md:grid-cols-[13rem_1fr]">
+        <div className="flex flex-row items-center justify-center gap-4 border-b border-gold/20 bg-gradient-to-br from-maroon/70 to-[rgba(10,10,10,0.9)] px-6 py-6 md:flex-col md:gap-1 md:border-b-0 md:border-r md:py-10">
+          <span className="font-mono text-sm uppercase tracking-[0.3em] text-gold">{monthLabel}</span>
+          <span className="font-serif text-6xl font-bold leading-none text-white md:text-7xl">{day}</span>
+          <span className="text-sm text-foreground/60">{weekday}</span>
+        </div>
+        <div className="flex flex-col gap-4 p-6 md:p-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <Eyebrow>Next event</Eyebrow>
+            <span className="rounded-full border border-gold/40 bg-gold/15 px-3 py-1 text-xs font-semibold text-gold">{when}</span>
+            <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${EVENT_CATEGORY_STYLES[category].tag}`}>
+              {EVENT_CATEGORY_LABELS[category]}
+            </span>
+          </div>
+          <h2 className="font-serif text-2xl font-bold leading-tight md:text-4xl">{event.title}</h2>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground/70">
+            <span className="inline-flex items-center gap-2">
+              <Clock3 className="h-4 w-4 text-gold" aria-hidden />
+              {event.event_time?.trim() || 'Time to be announced'}
+            </span>
+            {event.location ? (
+              <span className="inline-flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-gold" aria-hidden />
+                {event.location}
+              </span>
+            ) : null}
+          </div>
+          {event.description ? <p className="line-clamp-2 max-w-2xl leading-relaxed text-foreground/60">{event.description}</p> : null}
+        </div>
+      </div>
+    </article>
   );
 }

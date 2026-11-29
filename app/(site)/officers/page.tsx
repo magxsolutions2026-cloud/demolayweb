@@ -1,3 +1,4 @@
+import Eyebrow from '@/components/site/Eyebrow';
 import JoinButton from '@/components/site/home/JoinButton';
 import { officerPhotoBackgroundStyle } from '@/lib/officerPhoto';
 import { sortOfficersByRank } from '@/lib/officerRank';
@@ -123,14 +124,5 @@ function OfficerCard({ officer, large = false }: { officer: OfficerRow; large?: 
         </div>
       </div>
     </li>
-  );
-}
-
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="inline-flex items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold/85 md:text-xs">
-      <span className="h-1.5 w-1.5 rounded-full bg-gold shadow-[0_0_8px_#d4af37]" aria-hidden />
-      {children}
-    </p>
   );
 }
