@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const campaign = await getCampaign(slug);
   if (!campaign) return { title: 'Fundraiser not found' };
-  const image = campaign.image_urls[0] || campaign.products[0]?.image_urls[0];
+  const image = campaign.products[0]?.image_urls[0];
   return {
     title: `${campaign.name} · T. De Leon Chapter 47`,
     description: campaign.summary || `Support T. De Leon Chapter 47 by ordering from ${campaign.name}.`,
@@ -39,7 +39,6 @@ export default async function FundraisingPage({ params }: { params: Promise<{ sl
   const campaign = await getCampaign(slug);
   if (!campaign) notFound();
 
-  const banner = campaign.image_urls[0];
   const upcoming = campaign.status === 'active' && todayIsoDate() < campaign.start_date;
   const statusLabel = campaign.is_open ? 'Taking orders' : upcoming ? `Opens ${fmt(campaign.start_date)}` : 'Orders closed';
 
@@ -50,7 +49,7 @@ export default async function FundraisingPage({ params }: { params: Promise<{ sl
           <ArrowLeft className="h-4 w-4" /> Back to home
         </Link>
 
-        <header className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center">
+        <header className="mt-6 max-w-3xl">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-black/40 px-3 py-1 font-mono text-[0.65rem] uppercase tracking-[0.22em] text-gold">
               <span className={`h-1.5 w-1.5 rounded-full ${campaign.is_open ? 'animate-pulse bg-emerald-400' : 'bg-foreground/40'}`} aria-hidden />
@@ -70,12 +69,6 @@ export default async function FundraisingPage({ params }: { params: Promise<{ sl
             </p>
           </div>
 
-          {banner ? (
-            <div className="glass overflow-hidden rounded-[1.6rem] p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={banner} alt="" className="aspect-[4/3] w-full rounded-[1.25rem] object-cover" />
-            </div>
-          ) : null}
         </header>
 
         {campaign.description ? (

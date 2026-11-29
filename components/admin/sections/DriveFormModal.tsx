@@ -466,23 +466,6 @@ export function DriveFormModal({
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             />
           </AdminField>
-          <div className="md:col-span-2">
-            <PhotoPicker label="Banner photos" value={form.image_urls} onChange={(next) => setForm((f) => ({ ...f, image_urls: typeof next === 'function' ? next(f.image_urls) : next }))} onBusyChange={setBusy} />
-          </div>
-          {isSale ? (
-            <AdminField label="Page link" htmlFor="dr-slug" className="md:col-span-2">
-              <div className="flex items-center gap-2">
-                <span className="shrink-0 text-xs text-white/40">/fundraising/</span>
-                <input
-                  id="dr-slug"
-                  className={adminInputClass()}
-                  value={form.slug}
-                  placeholder="made from the name if empty"
-                  onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                />
-              </div>
-            </AdminField>
-          ) : null}
         </section>
 
         {isSale ? (

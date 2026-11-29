@@ -31,9 +31,39 @@ function extensionFromMime(mimeType: string) {
   }
 }
 
+/** Supabase project ref from DATABASE_URL (pooler user `postgres.<ref>` or host `db.<ref>.supabase.co`). */
+function projectRefFromDatabaseUrl(): string | null {
+  try {
+    const db = new URL(process.env.DATABASE_URL || '');
+    const fromUser = decodeURIComponent(db.username).match(/^postgres\.([a-z0-9]{15,30})$/i)?.[1];
+    const fromHost = db.hostname.match(/^db\.([a-z0-9]{15,30})\.supabase\.co$/i)?.[1];
+    return fromUser || fromHost || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cleans common SUPABASE_URL mistakes (quotes, spaces, missing https://, a trailing /rest/v1 path)
+ * and falls back to the project URL implied by DATABASE_URL.
+ */
+function resolveSupabaseUrl(): string | null {
+  const raw = String(process.env.SUPABASE_URL ?? '').trim().replace(/^['"]|['"]$/g, '').trim();
+  if (raw) {
+    try {
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      return url.origin;
+    } catch {
+      /* fall through to DATABASE_URL */
+    }
+  }
+  const ref = projectRefFromDatabaseUrl();
+  return ref ? `https://${ref}.supabase.co` : null;
+}
+
 function getSupabase(): SupabaseClient {
-  const url = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = resolveSupabaseUrl();
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim().replace(/^['"]|['"]$/g, '');
   if (!url || !serviceRoleKey) {
     throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables');
   }
@@ -59,7 +89,12 @@ async function uploadToStorage(supabase: SupabaseClient, path: string, body: Buf
 export async function POST(request: Request) {
   await requireAdmin(request);
 
-  const supabase = getSupabase();
+  let supabase: SupabaseClient;
+  try {
+    supabase = getSupabase();
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Storage is not configured.' }, { status: 500 });
+  }
 
   const form = await request.formData();
   const file = form.get('file');
@@ -87,7 +122,9 @@ export async function POST(request: Request) {
     await uploadToStorage(supabase, fileName, fileBuffer, file.type);
   } catch (err) {
     console.error('[api/admin/upload] Supabase Storage upload failed:', err);
-    const reason = err instanceof Error ? err.message : String((err as { message?: unknown })?.message ?? err);
+    const e = err as { message?: unknown; cause?: { code?: string; message?: string }; originalError?: { cause?: { code?: string } } };
+    const cause = e?.cause?.code || e?.originalError?.cause?.code || e?.cause?.message || '';
+    const reason = `${err instanceof Error ? err.message : String(e?.message ?? err)}${cause ? ` (${cause})` : ''}`;
     let hint = '';
     if (/row-level security|unauthorized|jwt|signature|invalid compact|403/i.test(reason)) {
       hint = ' Check that SUPABASE_SERVICE_ROLE_KEY is the service_role key (not the anon key) for this project.';
@@ -96,7 +133,7 @@ export async function POST(request: Request) {
     } else if (/size|too large|payload/i.test(reason)) {
       hint = ' The "uploads" bucket has a smaller file size limit; raise it in Supabase Storage settings.';
     } else if (/fetch failed|ENOTFOUND|getaddrinfo|network/i.test(reason)) {
-      hint = ' Check that SUPABASE_URL is correct and reachable from the server.';
+      hint = ` Could not reach ${resolveSupabaseUrl() ?? 'Supabase'}. In Vercel set SUPABASE_URL to exactly https://<project-ref>.supabase.co (Supabase → Project Settings → API), then redeploy.`;
     }
     return NextResponse.json({ error: `Storage upload failed: ${reason}.${hint}` }, { status: 500 });
   }
