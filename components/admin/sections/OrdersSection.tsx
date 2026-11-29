@@ -140,7 +140,7 @@ export function OrdersSection() {
       render: (o) => (
         <span className="block min-w-0 max-w-[220px]">
           <span className="block truncate font-medium">{o.brother_name}</span>
-          <span className="block truncate text-xs text-white/45">{o.phone || o.email}</span>
+          <span className="block truncate text-xs text-white/45">{o.buyer_chapter || o.phone || o.email}</span>
         </span>
       ),
     },
@@ -269,8 +269,8 @@ export function OrdersSection() {
         rows={rows}
         columns={columns}
         getRowId={(o) => o.id}
-        searchText={(o) => `${o.reference_code} ${o.brother_name} ${o.email} ${o.phone} ${o.items.map((i) => itemLabel(i)).join(' ')}`}
-        searchPlaceholder="Search name, ref code, item…"
+        searchText={(o) => `${o.reference_code} ${o.brother_name} ${o.buyer_chapter ?? ''} ${o.email} ${o.phone} ${o.items.map((i) => itemLabel(i)).join(' ')}`}
+        searchPlaceholder="Search name, chapter, ref code…"
         tabs={TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: stats[t] }))}
         activeTab={tab}
         onTabChange={(value) => {
@@ -388,6 +388,10 @@ export function OrdersSection() {
             </div>
 
             <dl className="cs-dl">
+              <div className="is-wide">
+                <dt>Chapter</dt>
+                <dd>{open.buyer_chapter || '—'}</dd>
+              </div>
               <div>
                 <dt>Email</dt>
                 <dd>

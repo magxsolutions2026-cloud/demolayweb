@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 
   const orders = await query<OrderRow>(
     `SELECT o.id, o.campaign_id, c.name AS campaign_name, c.slug AS campaign_slug, o.reference_code, o.status,
-            o.brother_name, o.email, o.phone, o.total_amount, o.notes, o.admin_note,
+            o.brother_name, o.buyer_chapter, o.email, o.phone, o.total_amount, o.notes, o.admin_note,
             o.created_at, o.paid_at, o.claimed_at, o.updated_at
      FROM campaign_orders o
      INNER JOIN campaigns c ON c.id = o.campaign_id

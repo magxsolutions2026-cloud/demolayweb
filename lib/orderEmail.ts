@@ -17,6 +17,7 @@ export type OrderEmailItem = {
 export type OrderEmail = {
   to: string;
   buyerName: string;
+  chapter?: string | null;
   campaignName: string;
   campaignUrl: string;
   referenceCode: string;
@@ -69,6 +70,7 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
     `Thank you for supporting ${order.campaignName}! We received your order.`,
     '',
     `Reference code: ${order.referenceCode}`,
+    ...(order.chapter ? [`Chapter: ${order.chapter}`] : []),
     '',
     ...lines.map((l) => `- ${l.text} — ${l.total}`),
     `Total: ${peso(order.total)}`,
@@ -99,6 +101,7 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
       <p>Hello ${escapeHtml(name)}, thank you for your support!</p>
       <p style="margin:16px 0 4px;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:1px">Reference code</p>
       <p style="margin:0;font-size:24px;font-weight:bold;letter-spacing:2px;color:#730e1b">${escapeHtml(order.referenceCode)}</p>
+      ${order.chapter ? `<p style="margin:8px 0 0;font-size:13px;color:#555">Chapter: ${escapeHtml(order.chapter)}</p>` : ''}
       <table style="width:100%;border-collapse:collapse;margin-top:20px;font-size:14px">${rows}
         <tr><td style="padding:12px 0;font-weight:bold">Total</td>
         <td style="padding:12px 0;text-align:right;font-weight:bold">${peso(order.total)}</td></tr>
@@ -107,7 +110,7 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
         <strong>Next step:</strong> pay any chapter officer (cash or GCash) and show your reference code.
         We will let you know when your order is ready to claim.
       </p>
-      <p style="font-size:13px"><a href="${escapeHtml(order.campaignUrl)}" style="color:#730e1b">View the drive</a></p>
+      <p style="font-size:13px"><a href="${escapeHtml(order.campaignUrl)}" style="color:#730e1b">View the fundraiser</a></p>
       <p style="font-size:12px;color:#888">T. De Leon Chapter 47, Order of DeMolay</p>
     </div>
   </div>`;

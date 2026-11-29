@@ -68,11 +68,13 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   }
 
   const buyerName = sanitizeTitle(payload.name ?? payload.brother_name);
+  const chapter = sanitizeTitle(payload.chapter);
   const email = sanitizeEmail(payload.email);
   const phone = sanitizePhone(payload.phone) || null;
   const notes = sanitizeText(payload.notes).slice(0, 1000) || null;
 
   if (!buyerName) return NextResponse.json({ error: 'Please enter your name.' }, { status: 400 });
+  if (!chapter) return NextResponse.json({ error: 'Please enter your chapter.' }, { status: 400 });
   if (!email || !looksLikeEmail(email)) {
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
   }
@@ -162,11 +164,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
       for (let attempt = 0; attempt < 5 && !orderId; attempt += 1) {
         referenceCode = generateReferenceCode();
         const { rows } = await tx.execute(
-          `INSERT INTO campaign_orders (campaign_id, brother_name, email, phone, total_amount, notes, status, reference_code)
-           VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)
+          `INSERT INTO campaign_orders (campaign_id, brother_name, buyer_chapter, email, phone, total_amount, notes, status, reference_code)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
            ON CONFLICT (reference_code) DO NOTHING
            RETURNING id`,
-          [campaign.id, buyerName, email, phone, total, notes, referenceCode],
+          [campaign.id, buyerName, chapter, email, phone, total, notes, referenceCode],
         );
         orderId = Number(rows[0]?.id ?? 0);
       }
@@ -190,8 +192,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
     const emailed = await sendOrderConfirmationEmail({
       to: email,
       buyerName,
+      chapter,
       campaignName: campaign.name,
-      campaignUrl: `${siteUrl()}/fundraising/${campaign.slug}`,
+      campaignUrl: `${siteUrl()}/#shop`,
       referenceCode: result.referenceCode,
       items: result.lines,
       total: result.total,

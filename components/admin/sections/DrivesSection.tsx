@@ -192,7 +192,7 @@ export function DrivesSection() {
               </Link>
             ) : null}
             {c.campaign_type === 'sale' && c.slug && c.status !== 'draft' ? (
-              <a href={`/fundraising/${c.slug}`} target="_blank" rel="noreferrer" className="cs-icon-btn !h-8 !w-8" title="Open public page" aria-label="Open public page">
+              <a href="/#shop" target="_blank" rel="noreferrer" className="cs-icon-btn !h-8 !w-8" title="Open public page" aria-label="Open public page">
                 <ExternalLink />
               </a>
             ) : null}

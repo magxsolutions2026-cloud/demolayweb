@@ -74,6 +74,7 @@ export interface CampaignOrderItem {
   reference_code: string | null;
   status: OrderStatus;
   brother_name: string;
+  buyer_chapter: string | null;
   email: string;
   phone: string | null;
   total_amount: number;

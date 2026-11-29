@@ -53,12 +53,13 @@ function slug(value: string) {
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export function exportOrdersCsv(orders: CampaignOrderItem[], title: string) {
-  const header = ['Reference', 'Status', 'Name', 'Email', 'Phone', 'Drive', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
+  const header = ['Reference', 'Status', 'Name', 'Chapter', 'Email', 'Phone', 'Drive', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
   const lines = orders.map((o) =>
     [
       o.reference_code,
       o.status,
       o.brother_name,
+      o.buyer_chapter,
       o.email,
       o.phone,
       o.campaign_name,
@@ -140,7 +141,7 @@ export async function exportOrdersPdf(orders: CampaignOrderItem[], title: string
     head: [['Ref', 'Name', 'Items', 'Total', 'Status', 'Claimed']],
     body: orders.map((o) => [
       o.reference_code ?? `#${o.id}`,
-      `${o.brother_name}${o.phone ? `\n${o.phone}` : ''}`,
+      [o.brother_name, o.buyer_chapter, o.phone].filter(Boolean).join('\n'),
       o.items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join('\n'),
       pdfMoney(o.total_amount),
       o.status.toUpperCase(),
