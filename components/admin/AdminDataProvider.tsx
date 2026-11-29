@@ -251,25 +251,43 @@ function useAdminDataState(username: string) {
     [fetchAll, petitioners, toast],
   );
 
-  /** Optimistic status/note change for one or many orders. */
+  /**
+   * Optimistic status/note change for one or many orders. With `notify`, the server emails the buyers
+   * (optionally with `message`); `action: 'email'` sends `message` without changing status.
+   * Resolves with how many emails went out.
+   */
   const updateOrders = useCallback(
-    async (ids: number[], patch: { status?: OrderStatus; admin_note?: string }) => {
+    async (
+      ids: number[],
+      patch: { status?: OrderStatus; admin_note?: string; notify?: boolean; message?: string; action?: 'email' },
+    ): Promise<{ emailed: number; failed: number }> => {
       const before = orders;
       const now = new Date().toISOString();
-      setOrders((prev) =>
-        prev.map((o) => {
-          if (!ids.includes(o.id)) return o;
-          const next = { ...o, ...patch };
-          if (patch.status === 'paid' || patch.status === 'claimed') next.paid_at = o.paid_at ?? now;
-          if (patch.status === 'claimed') next.claimed_at = o.claimed_at ?? now;
-          if (patch.status === 'pending') next.paid_at = null;
-          if (patch.status === 'pending' || patch.status === 'paid') next.claimed_at = null;
-          return next;
-        }),
-      );
+      const { status, admin_note } = patch;
+      if (status !== undefined || admin_note !== undefined) {
+        setOrders((prev) =>
+          prev.map((o) => {
+            if (!ids.includes(o.id)) return o;
+            const next = { ...o };
+            if (admin_note !== undefined) next.admin_note = admin_note;
+            if (status) {
+              next.status = status;
+              const rank = { pending: 0, paid: 1, ready: 2, claimed: 3, cancelled: -1 }[status];
+              if (rank >= 1) next.paid_at = o.paid_at ?? now;
+              if (rank >= 2) next.ready_at = o.ready_at ?? now;
+              if (rank >= 3) next.claimed_at = o.claimed_at ?? now;
+              if (rank === 0) next.paid_at = null;
+              if (rank >= 0 && rank < 2) next.ready_at = null;
+              if (rank >= 0 && rank < 3) next.claimed_at = null;
+            }
+            return next;
+          }),
+        );
+      }
       try {
-        await sendJson('/api/admin/funds/orders', 'PATCH', { ids, ...patch }, 'Could not update the order.');
+        const res = await sendJson('/api/admin/funds/orders', 'PATCH', { ids, ...patch }, 'Could not update the order.');
         setFundsRefreshSignal((value) => value + 1);
+        return { emailed: Number(res?.emailed ?? 0), failed: Number(res?.failed ?? 0) };
       } catch (err) {
         setOrders(before);
         throw err;

@@ -150,10 +150,14 @@ CREATE TABLE IF NOT EXISTS campaign_orders (
   notes TEXT,
   id_photo_path VARCHAR(512),        -- private bucket path of the buyer's DeMolay ID photo
   status VARCHAR(16) NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'paid', 'claimed', 'cancelled')),
+    CHECK (status IN ('pending', 'paid', 'ready', 'claimed', 'cancelled')),
   reference_code VARCHAR(16),
   paid_at TIMESTAMPTZ,
+  ready_at TIMESTAMPTZ,
   claimed_at TIMESTAMPTZ,
+  payment_ref VARCHAR(64),           -- buyer's GCash/bank reference number
+  payment_proof_path VARCHAR(512),   -- private bucket path of the receipt screenshot
+  payment_submitted_at TIMESTAMPTZ,
   admin_note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -85,6 +85,7 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
         ]
       : ['Next step: pay any chapter officer (cash or GCash) and show your reference code.']),
     'We will let you know when your order is ready to claim.',
+    'Already paid? Reply to this email with your receipt screenshot.',
     '',
     `Drive page: ${order.campaignUrl}`,
     '',
@@ -121,6 +122,7 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
             : 'pay any chapter officer (cash or GCash) and show your reference code.'
         }
         We will let you know when your order is ready to claim.
+        <br /><span style="font-size:12px;color:#666">Already paid? Reply to this email with your receipt screenshot.</span>
       </p>
       ${(order.paymentMethods ?? [])
         .map(
@@ -154,4 +156,83 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
 
 export function siteUrl(): string {
   return (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+}
+
+export type OrderUpdateKind = 'paid' | 'ready' | 'update';
+
+const UPDATE_COPY: Record<OrderUpdateKind, { kicker: string; subject: string; body: string }> = {
+  paid: {
+    kicker: 'Payment received',
+    subject: 'Payment received',
+    body: 'We received your payment. Your order is now being prepared, and we will email you again as soon as it is ready to claim.',
+  },
+  ready: {
+    kicker: 'Ready to claim',
+    subject: 'Your order is ready to claim',
+    body: 'Good news: your order is ready! Please show your reference code when you claim it.',
+  },
+  update: {
+    kicker: 'Order update',
+    subject: 'Update on your order',
+    body: 'Here is an update about your order.',
+  },
+};
+
+/** Status emails sent when admins mark orders paid / ready, or send a custom update. Never throws. */
+export async function sendOrderUpdateEmail(input: {
+  to: string;
+  buyerName: string;
+  referenceCode: string;
+  campaignName: string;
+  kind: OrderUpdateKind;
+  message?: string | null;
+}): Promise<boolean> {
+  const config = getTransport();
+  if (!config) return false;
+
+  const copy = UPDATE_COPY[input.kind];
+  const name = cleanText(input.buyerName, 255) || 'Brother';
+  const message = cleanText(input.message, 2000);
+
+  const text = [
+    `Hello ${name},`,
+    '',
+    copy.body,
+    ...(message ? ['', message] : []),
+    '',
+    `Order: ${input.referenceCode} (${input.campaignName})`,
+    '',
+    'T. De Leon Chapter 47, Order of DeMolay',
+  ].join('\n');
+
+  const html = `
+  <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#111">
+    <div style="background:#730e1b;color:#fff;padding:20px 24px;border-radius:12px 12px 0 0">
+      <div style="font-size:12px;letter-spacing:2px;color:#d4af37;text-transform:uppercase">${copy.kicker}</div>
+      <div style="font-size:20px;font-weight:bold;margin-top:4px">${escapeHtml(input.campaignName)}</div>
+    </div>
+    <div style="border:1px solid #eee;border-top:0;padding:24px;border-radius:0 0 12px 12px">
+      <p>Hello ${escapeHtml(name)},</p>
+      <p>${copy.body}</p>
+      ${message ? `<p style="background:#faf6e8;border-left:3px solid #d4af37;padding:12px;white-space:pre-line">${escapeHtml(message)}</p>` : ''}
+      <p style="margin:16px 0 4px;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:1px">Reference code</p>
+      <p style="margin:0;font-size:22px;font-weight:bold;letter-spacing:2px;color:#730e1b">${escapeHtml(input.referenceCode)}</p>
+      <p style="font-size:12px;color:#888;margin-top:20px">T. De Leon Chapter 47, Order of DeMolay</p>
+    </div>
+  </div>`;
+
+  try {
+    await config.transporter.sendMail({
+      from: config.from,
+      replyTo: config.replyTo,
+      to: input.to,
+      subject: `${copy.subject} — ${input.referenceCode}`,
+      text,
+      html,
+    });
+    return true;
+  } catch (error) {
+    console.error('[orderEmail] Failed to send update', error);
+    return false;
+  }
 }

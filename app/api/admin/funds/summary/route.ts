@@ -12,7 +12,7 @@ export async function GET(request: Request) {
       'SELECT COALESCE(SUM(amount),0) as s FROM fund_sources',
     )) as Row[];
     const [orderRows] = (await query(
-      "SELECT COALESCE(SUM(total_amount),0) as s FROM campaign_orders WHERE status IN ('paid', 'claimed')",
+      "SELECT COALESCE(SUM(total_amount),0) as s FROM campaign_orders WHERE status IN ('paid', 'ready', 'claimed')",
     )) as Row[];
     const [outRows] = (await query(
       'SELECT COALESCE(SUM(amount),0) as s FROM disbursements',
@@ -36,11 +36,12 @@ export async function GET(request: Request) {
        GROUP BY ym ORDER BY ym`,
     )) as Array<{ ym: string; total: number }>;
 
+    // Orders count in the month they were paid (older rows without paid_at fall back to the order date).
     const orderByMonth = (await query(
-      `SELECT to_char(created_at, 'YYYY-MM') as ym, COALESCE(SUM(total_amount),0) as total
+      `SELECT to_char(COALESCE(paid_at, created_at), 'YYYY-MM') as ym, COALESCE(SUM(total_amount),0) as total
        FROM campaign_orders
-       WHERE status IN ('paid', 'claimed')
-         AND created_at >= CURRENT_DATE - INTERVAL '14 months'
+       WHERE status IN ('paid', 'ready', 'claimed')
+         AND COALESCE(paid_at, created_at) >= CURRENT_DATE - INTERVAL '14 months'
        GROUP BY ym ORDER BY ym`,
     )) as Array<{ ym: string; total: number }>;
 

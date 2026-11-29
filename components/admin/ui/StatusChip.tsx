@@ -21,8 +21,9 @@ const statusTones: Record<string, ChipTone> = {
   important: 'red',
   formal: 'maroon',
   activity: 'amber',
-  paid: 'green',
-  claimed: 'gold',
+  paid: 'gold',
+  ready: 'green',
+  claimed: 'muted',
   cancelled: 'muted',
   completed: 'muted',
 };

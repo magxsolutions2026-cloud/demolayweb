@@ -81,7 +81,7 @@ export type PublicCampaign = {
 /** Paid + claimed orders plus linked fund sources. Pending orders are not money yet. */
 export const RAISED_SQL = `COALESCE((SELECT SUM(amount) FROM fund_sources WHERE campaign_id = c.id), 0)
   + COALESCE((SELECT SUM(total_amount) FROM campaign_orders
-              WHERE campaign_id = c.id AND status IN ('paid', 'claimed')), 0)`;
+              WHERE campaign_id = c.id AND status IN ('paid', 'ready', 'claimed')), 0)`;
 
 export function todayIsoDate(): string {
   // Chapter is in the Philippines; use Manila's calendar day for order windows.

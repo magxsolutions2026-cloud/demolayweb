@@ -46,7 +46,7 @@ export function parseCampaignType(v: unknown): CampaignType | null {
   return CAMPAIGN_TYPES.includes(s as CampaignType) ? (s as CampaignType) : null;
 }
 
-export const ORDER_STATUSES = ['pending', 'paid', 'claimed', 'cancelled'] as const;
+export const ORDER_STATUSES = ['pending', 'paid', 'ready', 'claimed', 'cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export function parseOrderStatus(v: unknown): OrderStatus | null {

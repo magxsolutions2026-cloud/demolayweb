@@ -14,6 +14,7 @@ import {
   sanitizeTitle,
 } from '@/lib/fundsValidation';
 import { sendOrderConfirmationEmail, siteUrl } from '@/lib/orderEmail';
+import { clientIp, rateLimit } from '@/lib/rateLimit';
 
 type CampaignRow = {
   id: number;
@@ -53,6 +54,14 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
     payload = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  // Bots fill every field; people never see this one. Pretend success so they don't retry.
+  if (String(payload.website ?? '').trim()) {
+    return NextResponse.json({ success: true, orderId: 0, referenceCode: 'DM47-00000', totalAmount: 0, items: [], paymentMethods: [], emailed: false });
+  }
+  if (rateLimit(`order:${clientIp(request)}`, 8, 10 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many orders from this device. Please wait a few minutes.' }, { status: 429 });
   }
 
   const [campaign] = await query<CampaignRow>(

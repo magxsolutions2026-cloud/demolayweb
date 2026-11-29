@@ -1,9 +1,11 @@
 'use client';
 
-import { Ban, CheckCheck, ClipboardList, Download, FileText, HandCoins, PackageCheck, Timer, Undo2, Wallet } from 'lucide-react';
+import { Ban, CheckCheck, ClipboardList, Download, FileText, Hammer, HandCoins, Mail, PackageCheck, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
+import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
+import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { exportOrdersCsv, exportOrdersPdf, itemLabel, peso, pickupSummary } from '@/components/admin/funds/orderExports';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
@@ -16,14 +18,45 @@ import { StatusChip, toneFor } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
 
-const TABS = ['pending', 'paid', 'claimed', 'cancelled', 'all'] as const;
+const TABS = ['pending', 'paid', 'ready', 'claimed', 'cancelled', 'all'] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
   pending: 'To collect',
-  paid: 'To hand over',
+  paid: 'In production',
+  ready: 'Ready to claim',
   claimed: 'Claimed',
   cancelled: 'Cancelled',
   all: 'All',
+};
+/** Chip text per status. */
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: 'Unpaid',
+  paid: 'In production',
+  ready: 'Ready',
+  claimed: 'Claimed',
+  cancelled: 'Cancelled',
+};
+
+type EmailAsk = { ids: number[]; kind: 'paid' | 'ready' | 'update' };
+const ASK_COPY: Record<EmailAsk['kind'], { title: string; action: string; hint: string; placeholder: string }> = {
+  paid: {
+    title: 'Mark as paid',
+    action: 'Mark paid',
+    hint: 'Buyers get a "Payment received — we will tell you when it is ready" email.',
+    placeholder: 'Optional, e.g. Shirts will be ready around Dec 10.',
+  },
+  ready: {
+    title: 'Mark as ready to claim',
+    action: 'Mark ready',
+    hint: 'Buyers get a "Your order is ready to claim" email. Add where and when to pick up.',
+    placeholder: 'e.g. Pickup at the chapter hall, Saturday 2–5 PM.',
+  },
+  update: {
+    title: 'Email an update',
+    action: 'Send update',
+    hint: 'Status stays the same. Use this for delays or announcements.',
+    placeholder: 'e.g. Sorry, the shirts are delayed — they arrive next week.',
+  },
 };
 
 const fmtDate = (iso?: string | null) =>
@@ -40,14 +73,20 @@ function NextStep({ order, onSet, size = 'sm' }: { order: CampaignOrderItem; onS
     );
   if (order.status === 'paid')
     return (
-      <button type="button" className={`cs-btn cs-btn-primary${sm}`} onClick={() => onSet('claimed')}>
-        <PackageCheck /> Mark claimed
+      <button type="button" className={`cs-btn cs-btn-primary${sm}`} onClick={() => onSet('ready')}>
+        <PackageCheck /> Mark ready
+      </button>
+    );
+  if (order.status === 'ready')
+    return (
+      <button type="button" className={`cs-btn cs-btn-ghost${sm}`} onClick={() => onSet('claimed')}>
+        <CheckCheck /> Mark claimed
       </button>
     );
   return null;
 }
 
-const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', claimed: 'paid', cancelled: 'pending' };
+const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', ready: 'paid', claimed: 'ready', cancelled: 'pending' };
 
 export function OrdersSection() {
   const { orders, updateOrders, landing } = useAdminData();
@@ -58,6 +97,9 @@ export function OrdersSection() {
   const [busy, setBusy] = useState(false);
   const [noteDraft, setNoteDraft] = useState<{ id: number; text: string } | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [ask, setAsk] = useState<EmailAsk | null>(null);
+  const [askMessage, setAskMessage] = useState('');
+  const [askNotify, setAskNotify] = useState(true);
 
   const driveId = Number(params.get('drive')) || null;
   const drives = useMemo(() => {
@@ -69,37 +111,80 @@ export function OrdersSection() {
   const scoped = useMemo(() => (driveId ? orders.filter((o) => o.campaign_id === driveId) : orders), [orders, driveId]);
 
   const stats = useMemo(() => {
-    const s = { pending: 0, paid: 0, claimed: 0, cancelled: 0, all: scoped.length, toCollect: 0, collected: 0 };
+    const s = { pending: 0, paid: 0, ready: 0, claimed: 0, cancelled: 0, all: scoped.length, toCollect: 0, collected: 0, proofs: 0 };
     for (const o of scoped) {
       s[o.status] += 1;
-      if (o.status === 'pending') s.toCollect += o.total_amount;
-      if (o.status === 'paid' || o.status === 'claimed') s.collected += o.total_amount;
+      if (o.status === 'pending') {
+        s.toCollect += o.total_amount;
+        if (o.payment_submitted_at) s.proofs += 1;
+      }
+      if (o.status === 'paid' || o.status === 'ready' || o.status === 'claimed') s.collected += o.total_amount;
     }
     return s;
   }, [scoped]);
 
   const rawTab = params.get('status') as Tab | null;
   const tab: Tab = rawTab && TABS.includes(rawTab) ? rawTab : stats.pending > 0 ? 'pending' : 'all';
-  const rows = useMemo(() => (tab === 'all' ? scoped : scoped.filter((o) => o.status === tab)), [scoped, tab]);
+  // In "To collect", orders whose buyer already sent proof of payment come first.
+  const rows = useMemo(() => {
+    const list = tab === 'all' ? scoped : scoped.filter((o) => o.status === tab);
+    return tab === 'pending' ? [...list].sort((a, b) => Number(!!b.payment_submitted_at) - Number(!!a.payment_submitted_at)) : list;
+  }, [scoped, tab]);
   const pickup = useMemo(() => pickupSummary(tab === 'cancelled' ? [] : rows), [rows, tab]);
 
   const openId = Number(params.get('order')) || null;
   const open = openId ? orders.find((o) => o.id === openId) ?? null : null;
   const visibleSelection = selected.filter((id) => rows.some((r) => r.id === id));
 
-  const setStatus = async (ids: number[], status: OrderStatus) => {
+  const setStatus = async (ids: number[], status: OrderStatus, mail?: { notify: boolean; message: string }) => {
     if (ids.length === 0) return;
     setBusy(true);
     try {
-      await updateOrders(ids, { status });
+      const res = await updateOrders(ids, { status, notify: mail?.notify, message: mail?.message || undefined });
       setSelected([]);
       const noun = ids.length === 1 ? 'Order' : `${ids.length} orders`;
-      toast('success', `${noun} marked ${status}.`);
+      const mailed = mail?.notify ? ` · ${res.emailed} emailed${res.failed ? `, ${res.failed} failed` : ''}` : '';
+      toast(res.failed ? 'error' : 'success', `${noun} marked ${STATUS_LABEL[status].toLowerCase()}${mailed}.`);
     } catch (e) {
       toast('error', e instanceof Error ? e.message : 'Could not update the order.');
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Paid and Ready ask whether to email buyers; other statuses apply right away. */
+  const requestStatus = (ids: number[], status: OrderStatus) => {
+    if (status === 'paid' || status === 'ready') {
+      setAskMessage('');
+      setAskNotify(true);
+      setAsk({ ids, kind: status });
+    } else {
+      void setStatus(ids, status);
+    }
+  };
+
+  const confirmAsk = async () => {
+    if (!ask) return;
+    if (ask.kind === 'update') {
+      if (!askMessage.trim()) {
+        toast('error', 'Write the update to send.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await updateOrders(ask.ids, { action: 'email', message: askMessage });
+        toast(res.failed ? 'error' : 'success', `Update emailed to ${res.emailed} buyer${res.emailed === 1 ? '' : 's'}${res.failed ? `, ${res.failed} failed` : ''}.`);
+        setSelected([]);
+        setAsk(null);
+      } catch (e) {
+        toast('error', e instanceof Error ? e.message : 'Could not send the update.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    await setStatus(ask.ids, ask.kind, { notify: askNotify, message: askMessage });
+    setAsk(null);
   };
 
   const saveNote = async () => {
@@ -160,7 +245,16 @@ export function OrdersSection() {
       className: 'text-right',
       render: (o) => <span className="tabular-nums">{peso(o.total_amount)}</span>,
     },
-    { key: 'status', header: 'Status', render: (o) => <StatusChip tone={toneFor(o.status)}>{o.status}</StatusChip> },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (o) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <StatusChip tone={toneFor(o.status)}>{STATUS_LABEL[o.status]}</StatusChip>
+          {o.status === 'pending' && o.payment_submitted_at ? <StatusChip tone="green">Proof sent</StatusChip> : null}
+        </span>
+      ),
+    },
     {
       key: 'when',
       header: 'Ordered',
@@ -178,7 +272,7 @@ export function OrdersSection() {
       <PageHeader
         kicker="Fundraising"
         title="Orders"
-        lead="Mark an order paid when you receive the money, then claimed when the buyer gets the items."
+        lead="Mark paid when the money arrives, ready when the item is done, and claimed when the buyer has it. Buyers are emailed at each step."
         actions={
           <>
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportOrdersCsv(rows, exportTitle)} disabled={!rows.length}>
@@ -195,30 +289,30 @@ export function OrdersSection() {
         <KpiTile
           label="To collect"
           value={stats.pending}
-          note={`${peso(stats.toCollect)} unpaid`}
+          note={stats.proofs ? `${stats.proofs} sent proof · ${peso(stats.toCollect)} unpaid` : `${peso(stats.toCollect)} unpaid`}
           icon={Timer}
           color="var(--cs-amber)"
           href={`${ADMIN_BASE}/orders?status=pending${driveId ? `&drive=${driveId}` : ''}`}
         />
         <KpiTile
-          label="To hand over"
+          label="In production"
           value={stats.paid}
-          note="Paid, not yet claimed"
-          icon={HandCoins}
+          note="Paid, item not ready yet"
+          icon={Hammer}
           href={`${ADMIN_BASE}/orders?status=paid${driveId ? `&drive=${driveId}` : ''}`}
         />
         <KpiTile
-          label="Claimed"
-          value={stats.claimed}
-          note="Done"
+          label="Ready to claim"
+          value={stats.ready}
+          note="Waiting for pickup"
           icon={PackageCheck}
           color="var(--cs-green)"
-          href={`${ADMIN_BASE}/orders?status=claimed${driveId ? `&drive=${driveId}` : ''}`}
+          href={`${ADMIN_BASE}/orders?status=ready${driveId ? `&drive=${driveId}` : ''}`}
         />
         <KpiTile
           label="Collected"
           value={peso(stats.collected)}
-          note="Paid + claimed orders"
+          note={`${stats.claimed} claimed`}
           icon={Wallet}
           color="var(--cs-green)"
           href={`${ADMIN_BASE}/orders?status=all${driveId ? `&drive=${driveId}` : ''}`}
@@ -226,7 +320,7 @@ export function OrdersSection() {
       </div>
 
       {pickup.length > 0 ? (
-        <details className="cs-tile mb-[14px] p-4" open={tab === 'paid'}>
+        <details className="cs-tile mb-[14px] p-4" open={tab === 'paid' || tab === 'ready'}>
           <summary className="flex cursor-pointer list-none items-center gap-2">
             <ClipboardList className="h-4 w-4 text-gold" />
             <span className="cs-tile-title">Item totals</span>
@@ -248,16 +342,32 @@ export function OrdersSection() {
         <div className="cs-tile mb-3 flex flex-wrap items-center gap-3 px-4 py-3 shadow-[inset_0_0_0_1px_var(--cs-edge)]">
           <span className="cs-label !text-gold">{visibleSelection.length} selected</span>
           <div className="ml-auto flex flex-wrap gap-2">
-            {tab !== 'paid' && tab !== 'claimed' ? (
-              <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" disabled={busy} onClick={() => void setStatus(visibleSelection, 'paid')}>
+            {tab === 'pending' || tab === 'all' ? (
+              <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" disabled={busy} onClick={() => requestStatus(visibleSelection, 'paid')}>
                 <Wallet /> Mark paid
               </button>
             ) : null}
-            {tab !== 'claimed' ? (
-              <button type="button" className="cs-btn cs-btn-primary cs-btn-sm" disabled={busy} onClick={() => void setStatus(visibleSelection, 'claimed')}>
+            {tab === 'paid' || tab === 'all' ? (
+              <button type="button" className="cs-btn cs-btn-primary cs-btn-sm" disabled={busy} onClick={() => requestStatus(visibleSelection, 'ready')}>
+                <PackageCheck /> Mark ready
+              </button>
+            ) : null}
+            {tab === 'ready' || tab === 'all' ? (
+              <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" disabled={busy} onClick={() => requestStatus(visibleSelection, 'claimed')}>
                 <CheckCheck /> Mark claimed
               </button>
             ) : null}
+            <button
+              type="button"
+              className="cs-btn cs-btn-ghost cs-btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setAskMessage('');
+                setAsk({ ids: visibleSelection, kind: 'update' });
+              }}
+            >
+              <Mail /> Email update
+            </button>
             <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={() => setSelected([])}>
               Clear
             </button>
@@ -299,7 +409,7 @@ export function OrdersSection() {
         onRowClick={(o) => set({ order: String(o.id) })}
         activeRowId={openId}
         selection={tab === 'claimed' || tab === 'cancelled' ? undefined : { ids: visibleSelection, onChange: setSelected }}
-        rowActions={(o) => <NextStep order={o} onSet={(s) => void setStatus([o.id], s)} />}
+        rowActions={(o) => <NextStep order={o} onSet={(s) => requestStatus([o.id], s)} />}
         emptyTitle={tab === 'pending' ? 'Nothing to collect' : 'No orders here'}
         emptyDescription="Orders from the public fundraiser page show up here right away."
         pageSize={15}
@@ -320,11 +430,11 @@ export function OrdersSection() {
             </span>
           ) : null
         }
-        chip={open ? <StatusChip tone={toneFor(open.status)}>{open.status}</StatusChip> : null}
+        chip={open ? <StatusChip tone={toneFor(open.status)}>{STATUS_LABEL[open.status]}</StatusChip> : null}
         footer={
           open ? (
             <>
-              <NextStep order={open} size="md" onSet={(s) => void setStatus([open.id], s)} />
+              <NextStep order={open} size="md" onSet={(s) => requestStatus([open.id], s)} />
               {PREVIOUS[open.status] ? (
                 <button type="button" className="cs-btn cs-btn-ghost" disabled={busy} onClick={() => void setStatus([open.id], PREVIOUS[open.status]!)}>
                   <Undo2 /> {open.status === 'cancelled' ? 'Restore' : 'Undo'}
@@ -341,11 +451,12 @@ export function OrdersSection() {
       >
         {open ? (
           <div className="grid gap-5">
-            <ol className="grid grid-cols-3 gap-2 text-center">
+            <ol className="grid grid-cols-4 gap-2 text-center">
               {(
                 [
                   ['Ordered', open.created_at],
                   ['Paid', open.paid_at],
+                  ['Ready', open.ready_at],
                   ['Claimed', open.claimed_at],
                 ] as const
               ).map(([label, at]) => (
@@ -386,6 +497,30 @@ export function OrdersSection() {
                 </tbody>
               </table>
             </div>
+
+            {open.payment_submitted_at || open.payment_ref || open.has_payment_proof ? (
+              <div className="rounded-xl bg-[color-mix(in_srgb,var(--cs-green)_8%,transparent)] p-3 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--cs-green)_35%,transparent)]">
+                <p className="flex items-center gap-2 text-sm font-semibold text-white/85">
+                  <Receipt className="h-4 w-4 text-[var(--cs-green)]" /> Payment proof from buyer
+                  {open.payment_submitted_at ? <span className="ml-auto text-xs font-normal text-white/45">{fmtDate(open.payment_submitted_at)}</span> : null}
+                </p>
+                {open.payment_ref ? (
+                  <p className="mt-2 text-sm">
+                    <span className="text-white/50">Reference no.</span> <span className="font-mono text-gold">{open.payment_ref}</span>
+                  </p>
+                ) : null}
+                {open.payment_proof_url ? (
+                  <a href={open.payment_proof_url} target="_blank" rel="noreferrer" className="mt-2 block w-fit">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={open.payment_proof_url} alt="Payment receipt" className="max-h-64 rounded-xl ring-1 ring-white/10" />
+                    <span className="mt-1 block text-xs text-gold hover:underline">Open full size</span>
+                  </a>
+                ) : open.has_payment_proof ? (
+                  <p className="mt-2 text-xs text-white/50">Screenshot uploaded, but the link could not be created. Refresh the page.</p>
+                ) : null}
+                <p className="mt-2 text-xs text-white/45">Check it against your GCash/bank history before marking paid.</p>
+              </div>
+            ) : null}
 
             <dl className="cs-dl">
               <div className="is-wide">
@@ -455,6 +590,45 @@ export function OrdersSection() {
           </div>
         ) : null}
       </DetailsDrawer>
+
+      <DashboardModal
+        open={!!ask}
+        onClose={() => !busy && setAsk(null)}
+        title={ask ? `${ASK_COPY[ask.kind].title}${ask.ids.length > 1 ? ` · ${ask.ids.length} orders` : ''}` : ''}
+        description={ask ? ASK_COPY[ask.kind].hint : ''}
+        size="sm"
+        footer={
+          <>
+            <AdminGhostButton type="button" disabled={busy} onClick={() => setAsk(null)}>
+              Cancel
+            </AdminGhostButton>
+            <AdminPrimaryButton type="button" loading={busy} onClick={() => void confirmAsk()}>
+              {ask ? ASK_COPY[ask.kind].action : ''}
+            </AdminPrimaryButton>
+          </>
+        }
+      >
+        {ask ? (
+          <div className="grid gap-3">
+            {ask.kind !== 'update' ? (
+              <label className="flex items-center gap-2 text-sm text-white/80">
+                <input type="checkbox" className="accent-[#d4af37]" checked={askNotify} onChange={(e) => setAskNotify(e.target.checked)} />
+                Email the buyer{ask.ids.length > 1 ? 's' : ''}
+              </label>
+            ) : null}
+            {ask.kind === 'update' || askNotify ? (
+              <textarea
+                rows={3}
+                autoFocus
+                className="input w-full rounded-xl px-3 py-2 text-sm"
+                placeholder={ASK_COPY[ask.kind].placeholder}
+                value={askMessage}
+                onChange={(e) => setAskMessage(e.target.value)}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </DashboardModal>
 
       <ConfirmModal
         open={cancelIds.length > 0}

@@ -50,14 +50,23 @@ function slug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'orders';
 }
 
+const STATUS_TEXT: Record<CampaignOrderItem['status'], string> = {
+  pending: 'Unpaid',
+  paid: 'In production',
+  ready: 'Ready',
+  claimed: 'Claimed',
+  cancelled: 'Cancelled',
+};
+
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export function exportOrdersCsv(orders: CampaignOrderItem[], title: string) {
-  const header = ['Reference', 'Status', 'Name', 'Chapter', 'Email', 'Phone', 'Drive', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
+  const header = ['Reference', 'Status', 'Payment ref', 'Name', 'Chapter', 'Email', 'Phone', 'Drive', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
   const lines = orders.map((o) =>
     [
       o.reference_code,
-      o.status,
+      STATUS_TEXT[o.status],
+      o.payment_ref,
       o.brother_name,
       o.buyer_chapter,
       o.email,
@@ -144,7 +153,7 @@ export async function exportOrdersPdf(orders: CampaignOrderItem[], title: string
       [o.brother_name, o.buyer_chapter, o.phone].filter(Boolean).join('\n'),
       o.items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join('\n'),
       pdfMoney(o.total_amount),
-      o.status.toUpperCase(),
+      STATUS_TEXT[o.status].toUpperCase(),
       '',
     ]),
     theme: 'grid',

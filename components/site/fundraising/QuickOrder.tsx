@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, CheckCircle2, Copy, Download, IdCard, Minus, Plus, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Download, IdCard, ImagePlus, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { CampaignProduct, PaymentMethod, PublicCampaign } from '@/lib/campaigns';
@@ -141,8 +141,105 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+/** After paying: buyer sends the GCash/bank reference number and/or a receipt screenshot. */
+function ProofForm({ slug, referenceCode, email }: { slug: string; referenceCode: string; email: string }) {
+  const [paymentRef, setPaymentRef] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+
+  const send = async () => {
+    if (!paymentRef.trim() && !file) {
+      setError('Enter the reference number or attach a screenshot.');
+      return;
+    }
+    setError('');
+    setSending(true);
+    try {
+      const body = new FormData();
+      body.append('reference_code', referenceCode);
+      body.append('email', email);
+      body.append('payment_ref', paymentRef);
+      if (file) body.append('file', await shrinkImage(file));
+      const res = await fetch(`/api/campaigns/${slug}/payment-proof`, { method: 'POST', body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not send your proof.');
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send your proof.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (sent) {
+    return (
+      <p className="mt-5 flex items-center gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200 ring-1 ring-emerald-400/30">
+        <Check className="h-4 w-4" /> Proof sent — we’ll confirm your payment soon.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-5 rounded-2xl bg-black/30 p-4 ring-1 ring-white/10">
+      <p className="text-sm font-semibold text-foreground">Already paid? Send proof</p>
+      <p className="mt-0.5 text-xs text-foreground/50">Helps us confirm your payment faster.</p>
+      <input
+        className={`${fieldClass} mt-3`}
+        placeholder="GCash / bank reference no."
+        inputMode="text"
+        value={paymentRef}
+        onChange={(e) => setPaymentRef(e.target.value)}
+      />
+      {file ? (
+        <p className="mt-2 flex items-center gap-2 text-xs text-foreground/70">
+          <span className="truncate">{file.name}</span>
+          <button type="button" className="text-rose-300 hover:underline" onClick={() => setFile(null)}>
+            Remove
+          </button>
+        </p>
+      ) : (
+        <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-gold/30 px-3 py-2.5 text-sm text-foreground/60 transition hover:border-gold/60">
+          <ImagePlus className="h-4 w-4 text-gold/70" /> Attach receipt screenshot
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              setFile(e.currentTarget.files?.[0] ?? null);
+              e.currentTarget.value = '';
+            }}
+          />
+        </label>
+      )}
+      {error ? <p className="mt-2 text-xs text-rose-300">{error}</p> : null}
+      <button
+        type="button"
+        onClick={() => void send()}
+        disabled={sending}
+        className="mt-3 w-full rounded-full bg-white/10 py-2.5 text-sm font-semibold text-foreground ring-1 ring-gold/40 transition hover:bg-gold/15 disabled:opacity-50"
+      >
+        {sending ? 'Sending…' : 'Send proof'}
+      </button>
+    </div>
+  );
+}
+
 /** Shown after ordering: amount, reference code and the drive's payment QR codes. */
-function PaymentView({ placed, methods, onDone }: { placed: Placed; methods: PaymentMethod[]; onDone: () => void }) {
+function PaymentView({
+  placed,
+  methods,
+  slug,
+  email,
+  onDone,
+}: {
+  placed: Placed;
+  methods: PaymentMethod[];
+  slug: string;
+  email: string;
+  onDone: () => void;
+}) {
   const [tab, setTab] = useState(0);
   const method = methods[Math.min(tab, methods.length - 1)];
 
@@ -229,6 +326,7 @@ function PaymentView({ placed, methods, onDone }: { placed: Placed; methods: Pay
             </li>
             <li>We’ll confirm your payment and tell you when it’s ready to claim.</li>
           </ol>
+          <ProofForm slug={slug} referenceCode={placed.referenceCode} email={email} />
         </div>
       ) : (
         <div className="mt-4 rounded-2xl border-l-2 border-gold bg-gold/5 p-4 text-sm leading-relaxed text-foreground/75">
@@ -285,7 +383,7 @@ function IdPhotoField({ file, onChange }: { file: File | null; onChange: (f: Fil
   );
 }
 
-const emptyForm = { name: '', chapter: '', email: '', phone: '', notes: '' };
+const emptyForm = { name: '', chapter: '', email: '', phone: '', notes: '', website: '' };
 
 /** Buyer details modal: summary, form, then the reference code. Rendered into <body>. */
 function OrderModal({
@@ -393,9 +491,26 @@ function OrderModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {placed ? (
-            <PaymentView placed={placed} methods={placed.paymentMethods ?? campaign.payment_methods} onDone={onClose} />
+            <PaymentView
+              placed={placed}
+              methods={placed.paymentMethods ?? campaign.payment_methods}
+              slug={campaign.slug}
+              email={form.email}
+              onDone={onClose}
+            />
           ) : (
             <form id="quick-order-form" onSubmit={submit} className="grid gap-3">
+              {/* Bot trap: hidden from people, bots fill it in. */}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[9999px] h-0 w-0 opacity-0"
+                value={form.website}
+                onChange={(e) => setForm({ ...form, website: e.target.value })}
+              />
               <label className={labelClass}>
                 Full name *
                 <input required autoFocus autoComplete="name" className={fieldClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

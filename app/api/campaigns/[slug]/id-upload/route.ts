@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { todayIsoDate } from '@/lib/campaigns';
 import { query } from '@/lib/db';
+import { clientIp, rateLimit } from '@/lib/rateLimit';
 import {
   checkImageFile,
   describeStorageError,
@@ -10,24 +11,10 @@ import {
   uploadToStorage,
 } from '@/lib/storage';
 
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 10;
-const hits = new Map<string, number[]>();
-
-/** Small per-instance limit so the public endpoint can't be used as free file hosting. */
-function rateLimited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
-
 /** Buyer's optional DeMolay ID photo. Stored in a private bucket; returns the storage path for the order. */
 export async function POST(request: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  if (rateLimited(ip)) return NextResponse.json({ error: 'Too many uploads. Please wait a few minutes.' }, { status: 429 });
+  if (rateLimit(`id-upload:${clientIp(request)}`, 10, 10 * 60 * 1000)) return NextResponse.json({ error: 'Too many uploads. Please wait a few minutes.' }, { status: 429 });
 
   const [campaign] = await query<{ status: string; campaign_type: string; start_date: string; end_date: string }>(
     'SELECT status, campaign_type, start_date, end_date FROM campaigns WHERE slug = ? LIMIT 1',

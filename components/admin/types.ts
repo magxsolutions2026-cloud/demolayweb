@@ -53,7 +53,7 @@ export interface SubscriberItem {
   date_subscribed: string;
 }
 
-export type OrderStatus = 'pending' | 'paid' | 'claimed' | 'cancelled';
+export type OrderStatus = 'pending' | 'paid' | 'ready' | 'claimed' | 'cancelled';
 
 export interface OrderLineItem {
   id: number;
@@ -85,7 +85,13 @@ export interface CampaignOrderItem {
   admin_note: string | null;
   created_at: string;
   paid_at: string | null;
+  ready_at?: string | null;
   claimed_at: string | null;
+  payment_ref?: string | null;
+  payment_submitted_at?: string | null;
+  has_payment_proof?: boolean;
+  /** Signed link to the buyer's receipt screenshot (expires after an hour). */
+  payment_proof_url?: string | null;
   items: OrderLineItem[];
 }
 
