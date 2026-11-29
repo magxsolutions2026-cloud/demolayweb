@@ -102,8 +102,11 @@ function ProductCard({
   inCart,
   onAdd,
   wide,
+  children,
 }: {
   wide?: boolean;
+  /** Extra content under the Add button (the inline order panel on single-product drives). */
+  children?: React.ReactNode;
   product: CampaignProduct;
   open: boolean;
   inCart: number;
@@ -137,7 +140,7 @@ function ProductCard({
       id={`item-${product.id}`}
       className={`glass scroll-mt-28 rounded-[1.4rem] p-3 ${wide ? "grid gap-2 md:grid-cols-2 md:gap-6 md:p-4" : "flex flex-col"}`}
     >
-      <div className="relative z-10">
+      <div className={`relative z-10 ${wide ? "md:sticky md:top-24 md:self-start" : ""}`}>
         <div className="relative aspect-square overflow-hidden rounded-[1.1rem] bg-black/40">
           <AnimatePresence mode="wait">
             {image ? (
@@ -228,7 +231,7 @@ function ProductCard({
           </fieldset>
         ) : null}
 
-        <div className="mt-auto flex items-center gap-3 pt-5">
+        <div className={`flex items-center gap-3 pt-5 ${wide ? "" : "mt-auto"}`}>
           <div className="flex items-center rounded-full bg-white/5 ring-1 ring-white/10">
             <button
               type="button"
@@ -274,6 +277,7 @@ function ProductCard({
             )}
           </button>
         </div>
+        {children}
       </div>
     </article>
   );
@@ -284,11 +288,14 @@ function OrderPanel({
   cart,
   setCart,
   onClose,
+  embedded,
 }: {
   campaign: PublicCampaign;
   cart: CartLine[];
   setCart: SetCart;
   onClose?: () => void;
+  /** Inside the product card instead of its own floating panel. */
+  embedded?: boolean;
 }) {
   const [step, setStep] = useState<"cart" | "details" | "done">("cart");
   const [form, setForm] = useState({
@@ -352,7 +359,13 @@ function OrderPanel({
     "w-full rounded-xl bg-black/40 px-3.5 py-2.5 text-sm text-foreground ring-1 ring-white/10 outline-none transition placeholder:text-foreground/30 focus:ring-gold/60";
 
   return (
-    <div className="glass flex max-h-[inherit] flex-col rounded-[1.4rem]">
+    <div
+      className={
+        embedded
+          ? "mt-6 flex flex-col overflow-hidden rounded-2xl bg-black/30 ring-1 ring-white/10"
+          : "glass flex max-h-[inherit] flex-col rounded-[1.4rem]"
+      }
+    >
       <div className="relative z-10 flex items-center gap-2 border-b border-white/10 px-5 py-4">
         {step === "details" ? (
           <button
@@ -647,6 +660,22 @@ export default function DriveStorefront({
       document.body.style.overflow = "";
     };
   }, [sheet]);
+
+  // One product: a single card with the photos, the picker and the order form together.
+  if (campaign.products.length === 1) {
+    const p = campaign.products[0];
+    return (
+      <ProductCard
+        product={p}
+        open={campaign.is_open}
+        inCart={cart.filter((l) => l.productId === p.id).reduce((n, l) => n + l.quantity, 0)}
+        onAdd={(option, quantity) => add(p.id, option, quantity)}
+        wide
+      >
+        <OrderPanel campaign={campaign} cart={cart} setCart={setCart} embedded />
+      </ProductCard>
+    );
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">

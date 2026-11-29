@@ -31,16 +31,30 @@ function extensionFromMime(mimeType: string) {
   }
 }
 
-/** Supabase project ref from DATABASE_URL (pooler user `postgres.<ref>` or host `db.<ref>.supabase.co`). */
+/**
+ * Supabase project ref from a working Postgres connection string: DATABASE_URL, or the POSTGRES_* vars the
+ * Vercel–Supabase integration manages (pooler user `postgres.<ref>` or host `db.<ref>.supabase.co`).
+ */
 function projectRefFromDatabaseUrl(): string | null {
-  try {
-    const db = new URL(process.env.DATABASE_URL || '');
-    const fromUser = decodeURIComponent(db.username).match(/^postgres\.([a-z0-9]{15,30})$/i)?.[1];
-    const fromHost = db.hostname.match(/^db\.([a-z0-9]{15,30})\.supabase\.co$/i)?.[1];
-    return fromUser || fromHost || null;
-  } catch {
-    return null;
+  const candidates = [
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.POSTGRES_URL_NON_POOLING,
+  ];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const db = new URL(candidate.trim().replace(/^['"]|['"]$/g, ''));
+      const fromUser = decodeURIComponent(db.username).match(/^postgres\.([a-z0-9]{15,30})$/i)?.[1];
+      const fromHost = db.hostname.match(/^db\.([a-z0-9]{15,30})\.supabase\.co$/i)?.[1];
+      const ref = fromUser || fromHost;
+      if (ref) return ref;
+    } catch {
+      /* try the next one */
+    }
   }
+  return null;
 }
 
 /**
@@ -48,17 +62,23 @@ function projectRefFromDatabaseUrl(): string | null {
  * and falls back to the project URL implied by DATABASE_URL.
  */
 function resolveSupabaseUrl(): string | null {
+  const dbRef = projectRefFromDatabaseUrl();
   const raw = String(process.env.SUPABASE_URL ?? '').trim().replace(/^['"]|['"]$/g, '').trim();
   if (raw) {
     try {
       const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      const envRef = url.hostname.match(/^([a-z0-9]+)\.supabase\.co$/i)?.[1];
+      // The database connection is known to work, so its project wins over a mistyped SUPABASE_URL.
+      if (dbRef && envRef && envRef.toLowerCase() !== dbRef.toLowerCase()) {
+        console.warn(`[api/admin/upload] SUPABASE_URL project "${envRef}" does not match DATABASE_URL project "${dbRef}"; using "${dbRef}".`);
+        return `https://${dbRef}.supabase.co`;
+      }
       return url.origin;
     } catch {
       /* fall through to DATABASE_URL */
     }
   }
-  const ref = projectRefFromDatabaseUrl();
-  return ref ? `https://${ref}.supabase.co` : null;
+  return dbRef ? `https://${dbRef}.supabase.co` : null;
 }
 
 function getSupabase(): SupabaseClient {
