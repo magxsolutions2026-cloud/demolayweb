@@ -64,9 +64,6 @@ export default async function OfficersPage() {
               <div className="flex flex-col justify-center gap-4 p-8 md:p-12">
                 <Eyebrow>{master.position}</Eyebrow>
                 <h2 className="font-serif text-3xl font-bold leading-tight md:text-5xl">{master.name}</h2>
-                <p className="max-w-md text-lg leading-relaxed text-foreground/65">
-                  Presiding officer of the chapter, leading its meetings, ritual and programs this term.
-                </p>
                 <span className="mt-2 h-px w-24 bg-gradient-to-r from-gold to-transparent" aria-hidden />
               </div>
             </div>
@@ -74,11 +71,8 @@ export default async function OfficersPage() {
         ) : null}
 
         {elected.length > 0 ? (
-          <section className="mt-16" aria-labelledby="elected-heading">
-            <h2 id="elected-heading" className="reveal font-serif text-2xl font-bold md:text-3xl">
-              Elected officers
-            </h2>
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+          <section className="mt-10" aria-label="Elected officers">
+            <ul className="grid gap-5 sm:grid-cols-2">
               {elected.map((officer) => (
                 <OfficerCard key={officer.id} officer={officer} large />
               ))}
@@ -87,11 +81,8 @@ export default async function OfficersPage() {
         ) : null}
 
         {others.length > 0 ? (
-          <section className="mt-16" aria-labelledby="appointed-heading">
-            <h2 id="appointed-heading" className="reveal font-serif text-2xl font-bold md:text-3xl">
-              {elected.length || master ? 'Officers of the chapter' : 'Our officers'}
-            </h2>
-            <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <section className="mt-5" aria-label="Officers">
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {others.map((officer) => (
                 <OfficerCard key={officer.id} officer={officer} />
               ))}
