@@ -15,7 +15,7 @@ import type {
   PetitionerItem,
 } from '@/components/admin/types';
 
-export type PetitionerStatus = 'Pending' | 'Approved' | 'Declined';
+export type PetitionerStatus = 'Pending' | 'Approved';
 export type DeletableKind = 'event' | 'officer' | 'news';
 
 export type PetitionerNotifPreview = { id: number; name: string; submittedAt: string; read: boolean };
@@ -242,6 +242,22 @@ function useAdminDataState(username: string) {
     [fetchAll, petitioners, toast],
   );
 
+  const deletePetitioners = useCallback(
+    async (ids: number[]) => {
+      const before = petitioners;
+      setPetitioners((prev) => prev.filter((p) => !ids.includes(p.id)));
+      try {
+        await sendJson('/api/admin/petitioners', 'DELETE', { ids }, 'Could not delete.');
+        await fetchAll({ silent: true });
+        toast('success', ids.length === 1 ? 'Petition deleted.' : `${ids.length} petitions deleted.`);
+      } catch (err) {
+        setPetitioners(before);
+        toast('error', err instanceof Error ? err.message : 'Could not delete.');
+      }
+    },
+    [fetchAll, petitioners, toast],
+  );
+
   /**
    * Optimistic status/note change for one or many orders. With `notify`, the server emails the buyers
    * (optionally with `message`); `action: 'email'` sends `message` without changing status.
@@ -349,6 +365,7 @@ function useAdminDataState(username: string) {
     saveNews,
     remove,
     setPetitionerStatus,
+    deletePetitioners,
   };
 }
 

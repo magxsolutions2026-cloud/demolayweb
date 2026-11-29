@@ -14,8 +14,9 @@ type PetitionerRow = PetitionerApprovalRecipient & {
   status: PetitionerStatus;
 };
 
+/** Declining was removed; petitions are approved, moved back to pending, or deleted. */
 function isPetitionerStatus(value: unknown): value is PetitionerStatus {
-  return value === 'Pending' || value === 'Approved' || value === 'Declined';
+  return value === 'Pending' || value === 'Approved';
 }
 
 export async function GET(request: Request) {
@@ -64,4 +65,20 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+/** Permanently delete one or more petitions: body `{ ids: number[] }`. */
+export async function DELETE(request: Request) {
+  await requireAdmin(request);
+  const body = await request.json().catch(() => ({}));
+  const ids: number[] = Array.isArray(body.ids)
+    ? [...new Set<number>(body.ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0))].slice(0, 500)
+    : [];
+  if (!ids.length) return NextResponse.json({ error: 'No petitions selected.' }, { status: 400 });
+
+  for (const id of ids) {
+    await query('DELETE FROM petitioners WHERE id = ?', [id]);
+  }
+  publishAdminRealtime('petitioners');
+  return NextResponse.json({ success: true, deleted: ids.length });
 }

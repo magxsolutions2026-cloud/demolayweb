@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Undo2, X } from 'lucide-react';
+import { Check, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAdminData, type PetitionerStatus } from '@/components/admin/AdminDataProvider';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
@@ -12,9 +12,9 @@ import { StatusChip, toneFor } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
 
-const TABS = ['pending', 'approved', 'declined', 'all'] as const;
+const TABS = ['pending', 'approved', 'all'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { pending: 'Pending', approved: 'Sir Knights', declined: 'Declined', all: 'All' };
+const TAB_LABEL: Record<Tab, string> = { pending: 'Pending', approved: 'Sir Knights', all: 'All' };
 
 const initialOf = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 const formatDate = (iso?: string) =>
@@ -23,10 +23,12 @@ const formatDate = (iso?: string) =>
 function StatusActions({
   member,
   onSet,
+  onDelete,
   size = 'sm',
 }: {
   member: PetitionerItem;
   onSet: (status: PetitionerStatus) => void;
+  onDelete: () => void;
   size?: 'sm' | 'md';
 }) {
   const sm = size === 'sm' ? ' cs-btn-sm' : '';
@@ -38,29 +40,36 @@ function StatusActions({
           <Check /> Approve
         </button>
       ) : null}
-      {status !== 'declined' ? (
-        <button type="button" className={`cs-btn cs-btn-danger${sm}`} onClick={() => onSet('Declined')}>
-          <X /> Decline
-        </button>
-      ) : null}
       {status !== 'pending' && size === 'md' ? (
         <button type="button" className="cs-btn cs-btn-ghost" onClick={() => onSet('Pending')}>
           <Undo2 /> Back to pending
         </button>
       ) : null}
+      <button
+        type="button"
+        className={`cs-btn cs-btn-danger${sm}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete();
+        }}
+        aria-label={`Delete ${member.name}`}
+      >
+        <Trash2 /> {size === 'md' ? 'Delete' : null}
+      </button>
     </>
   );
 }
 
-/** Petitions and Sir Knights in one list: status tabs, bulk decisions, and a details drawer. */
+/** Petitions and Sir Knights in one list: status tabs, bulk approve/delete, and a details drawer. */
 export function MembersSection() {
-  const { petitioners, setPetitionerStatus } = useAdminData();
+  const { petitioners, setPetitionerStatus, deletePetitioners } = useAdminData();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
   const [confirm, setConfirm] = useState<{ ids: number[]; status: PetitionerStatus } | null>(null);
+  const [toDelete, setToDelete] = useState<number[] | null>(null);
 
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { pending: 0, approved: 0, declined: 0, all: petitioners.length };
+    const c: Record<Tab, number> = { pending: 0, approved: 0, all: petitioners.length };
     for (const p of petitioners) {
       const s = p.status.toLowerCase() as Tab;
       if (s in c) c[s] += 1;
@@ -86,9 +95,9 @@ export function MembersSection() {
     setSelected([]);
     void setPetitionerStatus(ids, status);
   };
-  /** Declines and bulk approvals ask first; approving one petition (which emails the parent) is a single clear click. */
+  /** Bulk approvals ask first; approving one petition (which emails the parent) is a single clear click. */
   const decide = (ids: number[], status: PetitionerStatus) => {
-    if (status === 'Declined' || (status === 'Approved' && ids.length > 1)) setConfirm({ ids, status });
+    if (status === 'Approved' && ids.length > 1) setConfirm({ ids, status });
     else apply(ids, status);
   };
 
@@ -128,7 +137,6 @@ export function MembersSection() {
           <>
             <StatusChip tone="amber">{counts.pending} pending</StatusChip>
             <StatusChip>{counts.approved} Sir Knights</StatusChip>
-            <StatusChip tone="red">{counts.declined} declined</StatusChip>
           </>
         }
       />
@@ -140,8 +148,8 @@ export function MembersSection() {
             <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" onClick={() => decide(visibleSelection, 'Approved')}>
               <Check /> Approve all
             </button>
-            <button type="button" className="cs-btn cs-btn-danger cs-btn-sm" onClick={() => decide(visibleSelection, 'Declined')}>
-              <X /> Decline all
+            <button type="button" className="cs-btn cs-btn-danger cs-btn-sm" onClick={() => setToDelete(visibleSelection)}>
+              <Trash2 /> Delete
             </button>
             <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={() => setSelected([])}>
               Clear
@@ -164,8 +172,8 @@ export function MembersSection() {
         }}
         onRowClick={(r) => set({ open: String(r.id) })}
         activeRowId={openId}
-        selection={tab === 'approved' ? undefined : { ids: visibleSelection, onChange: setSelected }}
-        rowActions={(r) => (r.status.toLowerCase() === 'pending' ? <StatusActions member={r} onSet={(s) => decide([r.id], s)} /> : null)}
+        selection={{ ids: visibleSelection, onChange: setSelected }}
+        rowActions={(r) => <StatusActions member={r} onSet={(s) => decide([r.id], s)} onDelete={() => setToDelete([r.id])} />}
         emptyTitle={tab === 'pending' ? 'All caught up' : 'No members here'}
         emptyDescription={
           tab === 'pending' ? 'New petitions from the public form will appear here.' : 'Members with this status will appear here.'
@@ -179,7 +187,7 @@ export function MembersSection() {
         subtitle={open ? `Petition #${open.id} · submitted ${formatDate(open.submitted_at)}` : ''}
         avatar={open ? <span className="cs-avatar-sm !h-12 !w-12 !text-base">{initialOf(open.name)}</span> : null}
         chip={open ? <StatusChip tone={toneFor(open.status)}>{open.status}</StatusChip> : null}
-        footer={open ? <StatusActions member={open} size="md" onSet={(s) => decide([open.id], s)} /> : null}
+        footer={open ? <StatusActions member={open} size="md" onSet={(s) => decide([open.id], s)} onDelete={() => setToDelete([open.id])} /> : null}
       >
         {open ? (
           <dl className="cs-dl">
@@ -226,19 +234,29 @@ export function MembersSection() {
       <ConfirmModal
         open={!!confirm}
         onClose={() => setConfirm(null)}
-        title={confirm?.status === 'Declined' ? 'Decline petition?' : 'Approve petitions?'}
-        message={
-          confirm
-            ? confirm.status === 'Declined'
-              ? `Decline ${confirm.ids.length === 1 ? 'this petition' : `${confirm.ids.length} petitions`}? You can move it back to pending later.`
-              : `Approve ${confirm.ids.length} petitions? Each petitioner will be emailed the parent consent form.`
-            : ''
-        }
-        confirmLabel={confirm?.status === 'Declined' ? 'Decline' : 'Approve all'}
-        danger={confirm?.status === 'Declined'}
+        title="Approve petitions?"
+        message={confirm ? `Approve ${confirm.ids.length} petitions? Each petitioner will be emailed the parent consent form.` : ''}
+        confirmLabel="Approve all"
         onConfirm={() => {
           if (confirm) apply(confirm.ids, confirm.status);
           setConfirm(null);
+        }}
+      />
+
+      <ConfirmModal
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        title={toDelete && toDelete.length > 1 ? `Delete ${toDelete.length} records?` : 'Delete this record?'}
+        message="This permanently removes the petition and its details. It cannot be undone."
+        confirmLabel="Delete"
+        danger
+        onConfirm={() => {
+          if (toDelete) {
+            if (open && toDelete.includes(open.id)) set({ open: null });
+            setSelected([]);
+            void deletePetitioners(toDelete);
+          }
+          setToDelete(null);
         }}
       />
     </>
