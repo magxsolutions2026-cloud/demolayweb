@@ -1,3 +1,8 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { HeartHandshake, ScrollText, Users } from 'lucide-react';
+
+import JoinButton from '@/components/site/home/JoinButton';
 import { query } from '@/lib/db';
 
 /** Cached and refreshed in the background at most once a minute, so navigation is instant. */
@@ -9,14 +14,42 @@ const LEGACY_ABOUT_TEXT =
 const DEFAULT_ABOUT_TEXT =
   'T. De Leon Chapter No. 47 is a place where young men learn discipline, leadership, and service through real chapter life. We focus on teamwork, character, and responsibility — from meetings and service projects to mentoring and public community work. If you are new to DeMolay or coming back to reconnect, you will find a chapter that values respect, purpose, and brotherhood in action.';
 
-const CHAPTER_HISTORY_TITLE = 'T. De Leon Chapter History';
-const CHAPTER_HISTORY_SOURCE = 'Verbatim transcription from chapter notes';
-const CHAPTER_HISTORY_TRANSCRIPT = [
-  'T. De Leon was the late father of Dr. Ogyidio De Leon , The man behind why T. De Leon chapter was Established',
-  '1985 when Dr. Ogyidio De Leon sponsored to create a DeMolay chapter here in the City of Ilagan , Isabela , for his generosity, he offered some cash assistance to the chapter members of DeMolay here in Ilagan , and as a debt of gratitude to Dr. De leon they named the chapter to his beloved father',
-  'his fathers name is Teodoro De Leon',
-  '1986 when the first public installation was conducted here in Ilagan and every year there was an installation. September 21 , 1986 when the T. De Leon chapter Order of DeMolay was established',
-];
+const STATS = [
+  { value: '1986', label: 'Chartered' },
+  { value: 'No. 47', label: 'Chapter' },
+  { value: 'Ilagan', label: 'City, Isabela' },
+  { value: '7', label: 'Cardinal Virtues' },
+] as const;
+
+/** Chapter history, from the chapter notes, told as a timeline. */
+const TIMELINE = [
+  {
+    date: '1985',
+    title: 'A sponsor steps forward',
+    text: 'Dr. Ogyidio De Leon sponsored the creation of a DeMolay chapter in the City of Ilagan, Isabela, and gave cash assistance to its first members.',
+  },
+  {
+    date: 'In gratitude',
+    title: 'Named for Teodoro De Leon',
+    text: 'As a debt of gratitude, the young men named the chapter after his beloved father, Teodoro De Leon. That is the "T." in T. De Leon.',
+  },
+  {
+    date: 'Sep 21, 1986',
+    title: 'The chapter is established',
+    text: 'T. De Leon Chapter, Order of DeMolay, was formally established, and held its first public installation in Ilagan that same year.',
+  },
+  {
+    date: 'Every year since',
+    title: 'The tradition continues',
+    text: 'A new set of officers has been installed every year, carrying the chapter forward one term at a time.',
+  },
+] as const;
+
+const PILLARS = [
+  { icon: ScrollText, title: 'Ritual & meetings', text: 'Regular meetings and degree work that teach discipline, order and respect.' },
+  { icon: HeartHandshake, title: 'Service', text: 'Community projects that put the Cardinal Virtues into action in Ilagan and beyond.' },
+  { icon: Users, title: 'Leadership', text: 'Every member gets real responsibility, from running meetings to leading projects.' },
+] as const;
 
 const BROTHER_SPOTLIGHT = {
   name: 'Mark Angelo H. Guillermo',
@@ -51,66 +84,142 @@ export default async function AboutPage() {
       ? DEFAULT_ABOUT_TEXT
       : rawText;
 
-  return (
-    <main className="px-6 py-28 md:px-10 md:py-32">
-      <div className="mx-auto max-w-4xl">
-        <p className="text-gold mb-3 text-xs font-semibold uppercase tracking-[0.22em]">About</p>
-        <h1 className="font-serif text-4xl font-bold tracking-tight md:text-5xl">Our chapter</h1>
-        <div className="border-gold/25 mt-10 rounded-3xl border bg-[rgba(10,10,10,0.55)] p-8 backdrop-blur-xl md:p-10">
-          <p className="text-lg leading-relaxed text-foreground/85 whitespace-pre-wrap">{text}</p>
-        </div>
+  const nameParts = BROTHER_SPOTLIGHT.name.split(' ');
+  const initials = `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`;
 
-        <section className="glass mt-8 rounded-3xl border border-gold/25 p-8 md:p-10">
-          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-gold mb-3 text-xs font-semibold uppercase tracking-[0.22em]">
-                Chapter History
-              </p>
-              <h2 className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
-                {CHAPTER_HISTORY_TITLE}
-              </h2>
-              <p className="mt-2 text-sm font-semibold uppercase tracking-[0.16em] text-foreground/60">
-                {CHAPTER_HISTORY_SOURCE}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-gold/20 bg-gold/10 px-4 py-2 text-sm font-medium text-gold/90">
-              Chapter Notes
-            </div>
+  return (
+    <main className="relative overflow-hidden pb-24 pt-28 md:pt-36">
+      <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-maroon/30 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-40 top-[40rem] h-96 w-96 rounded-full bg-gold/10 blur-3xl" aria-hidden />
+
+      <div className="home-container relative">
+        {/* Hero */}
+        <section className="grid items-center gap-12 lg:grid-cols-[1.2fr_1fr]" aria-labelledby="about-heading">
+          <div className="reveal">
+            <Eyebrow>About the chapter</Eyebrow>
+            <h1 id="about-heading" className="font-serif mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl">
+              Brotherhood in Ilagan
+              <span className="block text-gold">since 1986.</span>
+            </h1>
+            <p className="mt-6 max-w-xl whitespace-pre-wrap text-lg leading-relaxed text-foreground/75">{text}</p>
           </div>
-          <div className="mt-6 space-y-6 text-base leading-8 text-foreground/84 md:text-lg">
-            {CHAPTER_HISTORY_TRANSCRIPT.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+
+          <div className="reveal glass rounded-3xl p-8 text-center">
+            <div className="flex items-center justify-center gap-6">
+              <Image src="/icon-192.png" alt="Order of DeMolay emblem" width={112} height={112} className="h-24 w-24 rounded-full md:h-28 md:w-28" />
+              <span className="h-16 w-px bg-gold/30" aria-hidden />
+              <Image src="/isabela-masonic-lodge-60-logo.jpg" alt="Isabela Masonic Lodge No. 60 seal" width={112} height={112} className="h-24 w-24 rounded-full object-cover md:h-28 md:w-28" />
+            </div>
+            <p className="font-serif mt-6 text-lg font-bold">T. De Leon Chapter, Order of DeMolay</p>
+            <p className="mt-2 text-sm leading-relaxed text-foreground/60">
+              Sponsored by Isabela Masonic Lodge No. 60
+              <br />
+              of Free and Accepted Masons
+            </p>
+          </div>
+        </section>
+
+        {/* Stats */}
+        <dl className="reveal mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-gold/20 bg-gold/15 md:grid-cols-4">
+          {STATS.map((stat) => (
+            <div key={stat.label} className="bg-[rgba(10,10,10,0.85)] px-6 py-6 text-center">
+              <dt className="sr-only">{stat.label}</dt>
+              <dd className="font-serif text-2xl font-bold text-gold md:text-3xl">{stat.value}</dd>
+              <dd className="mt-1 text-xs uppercase tracking-[0.18em] text-foreground/55">{stat.label}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* History */}
+        <section className="mt-24 grid gap-12 lg:grid-cols-[1fr_1.4fr]" aria-labelledby="history-heading">
+          <div className="reveal lg:sticky lg:top-32 lg:self-start">
+            <Eyebrow>Our history</Eyebrow>
+            <h2 id="history-heading" className="font-serif mt-4 text-3xl font-bold leading-tight md:text-5xl">
+              Why we are called T. De Leon
+            </h2>
+            <blockquote className="mt-8 border-l-2 border-gold pl-5 text-base italic leading-relaxed text-foreground/70">
+              The chapter carries the name of Teodoro De Leon, in honor of the man whose son made it possible.
+            </blockquote>
+          </div>
+
+          <ol className="relative space-y-10 border-l border-gold/25 pl-8">
+            {TIMELINE.map((item) => (
+              <li key={item.title} className="reveal relative">
+                <span className="absolute -left-[2.4rem] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-gold bg-background shadow-[0_0_12px_#d4af37]" aria-hidden />
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-gold/85">{item.date}</p>
+                <h3 className="font-serif mt-2 text-xl font-bold">{item.title}</h3>
+                <p className="mt-2 leading-relaxed text-foreground/70">{item.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* What we do */}
+        <section className="mt-24" aria-labelledby="pillars-heading">
+          <div className="reveal">
+            <Eyebrow>What we do</Eyebrow>
+            <h2 id="pillars-heading" className="font-serif mt-4 text-3xl font-bold leading-tight md:text-5xl">
+              Chapter life, in three parts.
+            </h2>
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {PILLARS.map(({ icon: Icon, title, text: body }) => (
+              <article key={title} className="virtue-plate reveal !min-h-0">
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold">
+                  <Icon className="h-6 w-6" aria-hidden />
+                </span>
+                <h3 className="font-serif mt-6 text-lg font-bold text-white">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/65">{body}</p>
+              </article>
             ))}
           </div>
         </section>
 
-        <section className="glass mt-8 rounded-3xl border border-gold/25 p-8 md:p-10">
-          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-gold mb-3 text-xs font-semibold uppercase tracking-[0.22em]">
-                Brother In Service
-              </p>
-              <h2 className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
+        {/* Brother spotlight */}
+        <section className="reveal glass mt-24 rounded-3xl p-8 md:p-12" aria-labelledby="spotlight-heading">
+          <div className="flex flex-col gap-8 md:flex-row md:items-center">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-gold/60 bg-maroon font-serif text-3xl font-bold text-gold shadow-[0_0_30px_rgba(212,175,55,0.25)]">
+              {initials}
+            </div>
+            <div>
+              <Eyebrow>Brother in service</Eyebrow>
+              <h2 id="spotlight-heading" className="font-serif mt-3 text-2xl font-bold md:text-3xl">
                 {BROTHER_SPOTLIGHT.name}
               </h2>
-              <p className="mt-2 text-sm font-semibold uppercase tracking-[0.16em] text-foreground/60">
-                {BROTHER_SPOTLIGHT.role}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-gold/20 bg-gold/10 px-4 py-2 text-sm font-medium text-gold/90">
-              Chapter Systems Support
+              <p className="mt-1 text-sm uppercase tracking-[0.16em] text-foreground/55">{BROTHER_SPOTLIGHT.role}</p>
+              <p className="mt-5 text-lg leading-relaxed text-foreground/85">{BROTHER_SPOTLIGHT.summary}</p>
+              <div className="mt-3 space-y-3 leading-relaxed text-foreground/65">
+                {BROTHER_SPOTLIGHT.details.map((detail) => (
+                  <p key={detail}>{detail}</p>
+                ))}
+              </div>
             </div>
           </div>
-          <p className="mt-6 text-lg leading-relaxed text-foreground/85">
-            {BROTHER_SPOTLIGHT.summary}
+        </section>
+
+        {/* Call to action */}
+        <section className="reveal mt-24 rounded-3xl border border-gold/25 bg-gradient-to-br from-maroon/60 via-[rgba(10,10,10,0.9)] to-[rgba(10,10,10,0.9)] px-8 py-12 text-center md:px-12 md:py-16">
+          <h2 className="font-serif text-3xl font-bold md:text-4xl">Become part of the story.</h2>
+          <p className="mx-auto mt-4 max-w-lg text-foreground/70">
+            Open to young men ages 12 to 21. Parents and guardians are welcome to ask us anything first.
           </p>
-          <div className="mt-6 space-y-4 text-base leading-relaxed text-foreground/78">
-            {BROTHER_SPOTLIGHT.details.map((detail) => (
-              <p key={detail}>{detail}</p>
-            ))}
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <JoinButton />
+            <Link href="/contact" className="cta-ghost text-sm uppercase tracking-[0.18em]">
+              Ask a question
+            </Link>
           </div>
         </section>
       </div>
     </main>
+  );
+}
+
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="inline-flex items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold/85 md:text-xs">
+      <span className="h-1.5 w-1.5 rounded-full bg-gold shadow-[0_0_8px_#d4af37]" aria-hidden />
+      {children}
+    </p>
   );
 }
