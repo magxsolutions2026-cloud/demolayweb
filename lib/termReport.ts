@@ -40,7 +40,13 @@ export type TermFinances = {
   expensesByCategory: { label: string; total: number }[];
 };
 
-export type TermSummary = TermRow & { finances: TermFinances; officerCount: number; outstandingCount: number };
+export type TermSummary = TermRow & {
+  finances: TermFinances;
+  officerCount: number;
+  outstandingCount: number;
+  masterCouncilor: string | null;
+  officerNames: string[];
+};
 export type TermReport = TermRow & { finances: TermFinances; officers: TermOfficer[] };
 
 const money = (value: unknown) => Math.round(Number(value ?? 0) * 100) / 100;
@@ -120,6 +126,14 @@ export async function listTermSummaries(): Promise<TermSummary[]> {
      FROM term_officers GROUP BY term_id`,
   );
   const countMap = new Map(counts.map((c) => [Number(c.term_id), c]));
+  const masters = await query<{ term_id: number; name: string }>(
+    `SELECT DISTINCT ON (term_id) term_id, name FROM term_officers
+     WHERE LOWER(TRIM(position)) = 'master councilor' ORDER BY term_id, sort_order, id`,
+  );
+  const masterMap = new Map(masters.map((m) => [Number(m.term_id), m.name]));
+  const names = await query<{ term_id: number; name: string }>('SELECT term_id, name FROM term_officers ORDER BY sort_order, id');
+  const namesMap = new Map<number, string[]>();
+  for (const n of names) namesMap.set(Number(n.term_id), [...(namesMap.get(Number(n.term_id)) ?? []), n.name]);
   return Promise.all(
     rows.map(async (row) => {
       const term = normalizeTerm(row);
@@ -129,6 +143,8 @@ export async function listTermSummaries(): Promise<TermSummary[]> {
         finances: await termFinances(term),
         officerCount: Number(c?.total ?? 0),
         outstandingCount: Number(c?.outstanding ?? 0),
+        masterCouncilor: masterMap.get(term.id) ?? null,
+        officerNames: namesMap.get(term.id) ?? [],
       };
     }),
   );

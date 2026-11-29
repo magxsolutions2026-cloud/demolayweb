@@ -25,7 +25,9 @@ export type TermBaseDto = {
   finances: TermFinancesDto;
 };
 
-export type TermSummaryDto = TermBaseDto & { officerCount: number; outstandingCount: number };
+export type TermSummaryDto = TermBaseDto & { officerCount: number; outstandingCount: number; masterCouncilor: string | null;
+  officerNames: string[];
+};
 
 export type TermOfficerDto = {
   id?: number;
