@@ -83,7 +83,7 @@ export function NewsSection() {
       <PageHeader
         kicker="Content"
         title="News"
-        lead="Posts for the public news feed. Publishing a new post emails the newsletter to subscribers."
+        lead="Posts for the public news feed."
         meta={
           <>
             <StatusChip tone="green">{counts.published} published</StatusChip>

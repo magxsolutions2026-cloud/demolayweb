@@ -13,14 +13,12 @@ import type {
   NewsItem,
   OfficerItem,
   PetitionerItem,
-  SubscriberItem,
 } from '@/components/admin/types';
 
 export type PetitionerStatus = 'Pending' | 'Approved' | 'Declined';
 export type DeletableKind = 'event' | 'officer' | 'news';
 
 export type PetitionerNotifPreview = { id: number; name: string; submittedAt: string; read: boolean };
-export type SubscriberNotifPreview = { id: number; email: string; dateSubscribed: string; read: boolean };
 export type OrderNotifPreview = {
   id: number;
   brotherName: string;
@@ -32,7 +30,6 @@ export type OrderNotifPreview = {
   read: boolean;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const NOTIF_PREVIEW_LIMIT = 8;
 
 const deletePath: Record<DeletableKind, string> = {
@@ -79,7 +76,6 @@ function useAdminDataState(username: string) {
   const [officers, setOfficers] = useState<OfficerItem[]>([]);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [petitioners, setPetitioners] = useState<PetitionerItem[]>([]);
-  const [subscribers, setSubscribers] = useState<SubscriberItem[]>([]);
   const [orders, setOrders] = useState<CampaignOrderItem[]>([]);
   const [admins, setAdmins] = useState<AdminUserItem[]>([]);
   const [landing, setLanding] = useState<LandingData>({});
@@ -91,7 +87,7 @@ function useAdminDataState(username: string) {
     async (opts?: { boot?: boolean; silent?: boolean }) => {
       if (!opts?.silent) setRefreshing(true);
       try {
-        const endpoints = ['landing', 'events', 'officers', 'news', 'petitioners', 'subscribers', 'accounts'];
+        const endpoints = ['landing', 'events', 'officers', 'news', 'petitioners', 'accounts'];
         const [core, ord] = await Promise.all([
           Promise.all(endpoints.map((name) => fetch(`/api/admin/${name}`, { credentials: 'include' }))),
           fetch('/api/admin/funds/orders', { credentials: 'include' }),
@@ -99,7 +95,7 @@ function useAdminDataState(username: string) {
         const failed = core.flatMap((r, i) => (r.ok ? [] : [`${endpoints[i]} ${r.status}`]));
         if (failed.length) throw new Error(failed.join(', '));
 
-        const [ld, ev, of, nw, pt, sb, ac] = await Promise.all(core.map((r) => r.json()));
+        const [ld, ev, of, nw, pt, ac] = await Promise.all(core.map((r) => r.json()));
         const ordJson = ord.ok ? await ord.json() : { orders: [] };
 
         setLanding(ld.landing || {});
@@ -107,7 +103,6 @@ function useAdminDataState(username: string) {
         setOfficers(of.officers || []);
         setNews(nw.news || []);
         setPetitioners(pt.petitioners || []);
-        setSubscribers(sb.subscribers || []);
         setAdmins(ac.admins || []);
         setOrders(ordJson.orders || []);
         setLoadError('');
@@ -128,7 +123,7 @@ function useAdminDataState(username: string) {
     void fetchAll({ boot: true });
   }, [fetchAll]);
 
-  // Live updates: the server pushes an event whenever petitions, subscribers or orders change.
+  // Live updates: the server pushes an event whenever petitions or orders change.
   useEffect(() => {
     let disposed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -157,7 +152,6 @@ function useAdminDataState(username: string) {
       source = new EventSource('/api/admin/realtime');
       const onData = () => void refreshQuietly();
       source.addEventListener('petitioners', onData);
-      source.addEventListener('subscribers', onData);
       source.addEventListener('orders', () => {
         setFundsRefreshSignal((value) => value + 1);
         void refreshQuietly();
@@ -204,14 +198,11 @@ function useAdminDataState(username: string) {
     [fetchAll],
   );
 
-  /** Returns the API payload so the caller can report whether the newsletter went out. */
   const saveNews = useCallback(
     async (form: Record<string, unknown> & { id: number }) => {
-      const payload = form.id
-        ? await sendJson(`/api/admin/news/${form.id}`, 'PUT', form, 'Could not update news.')
-        : await sendJson('/api/admin/news', 'POST', form, 'Could not create news.');
+      if (form.id) await sendJson(`/api/admin/news/${form.id}`, 'PUT', form, 'Could not update news.');
+      else await sendJson('/api/admin/news', 'POST', form, 'Could not create news.');
       await fetchAll({ silent: true });
-      return payload as { mailSent?: boolean; mailError?: string };
     },
     [fetchAll],
   );
@@ -297,16 +288,12 @@ function useAdminDataState(username: string) {
   );
 
   const notifications = useMemo(() => {
-    const weekAgo = Date.now() - 7 * DAY_MS;
     const byNewest = (a?: string, b?: string) =>
       (b ? new Date(b).getTime() : 0) - (a ? new Date(a).getTime() : 0);
 
     const pending = petitioners
       .filter((p) => p.status.toLowerCase() === 'pending')
       .sort((a, b) => byNewest(a.submitted_at, b.submitted_at) || b.id - a.id);
-    const recentSubs = subscribers
-      .filter((s) => notificationEventTimeOrMin(s.date_subscribed) >= weekAgo)
-      .sort((a, b) => byNewest(a.date_subscribed, b.date_subscribed));
     const sortedOrders = [...orders].sort((a, b) => byNewest(a.created_at, b.created_at) || b.id - a.id);
 
     const petitionerPreviews: PetitionerNotifPreview[] = pending.slice(0, NOTIF_PREVIEW_LIMIT).map((p) => ({
@@ -314,12 +301,6 @@ function useAdminDataState(username: string) {
       name: p.name,
       submittedAt: p.submitted_at ?? '',
       read: notificationEventTimeOrMin(p.submitted_at) <= lastReadAt,
-    }));
-    const subscriberPreviews: SubscriberNotifPreview[] = recentSubs.slice(0, NOTIF_PREVIEW_LIMIT).map((s) => ({
-      id: s.id,
-      email: s.email,
-      dateSubscribed: s.date_subscribed,
-      read: notificationEventTimeOrMin(s.date_subscribed) <= lastReadAt,
     }));
     const orderPreviews: OrderNotifPreview[] = sortedOrders.slice(0, NOTIF_PREVIEW_LIMIT).map((o) => ({
       id: o.id,
@@ -333,22 +314,19 @@ function useAdminDataState(username: string) {
     }));
 
     const unreadPetitions = pending.filter((p) => notificationEventTimeOrMin(p.submitted_at) > lastReadAt).length;
-    const unreadSubscribers = recentSubs.filter((s) => notificationEventTimeOrMin(s.date_subscribed) > lastReadAt).length;
     const unreadOrders = orders.filter((o) => notificationEventTimeOrMin(o.created_at) > lastReadAt).length;
     const pendingOrders = orders.filter((o) => o.status === 'pending').length;
 
     return {
       petitionerPreviews,
-      subscriberPreviews,
       orderPreviews,
       unreadPetitions,
-      unreadSubscribers,
       unreadOrders,
       pendingOrders,
-      unreadTotal: unreadPetitions + unreadSubscribers + unreadOrders,
+      unreadTotal: unreadPetitions + unreadOrders,
       markAllRead,
     };
-  }, [petitioners, subscribers, orders, lastReadAt, markAllRead]);
+  }, [petitioners, orders, lastReadAt, markAllRead]);
 
   return {
     booting,
@@ -360,7 +338,6 @@ function useAdminDataState(username: string) {
     officers,
     news,
     petitioners,
-    subscribers,
     orders,
     updateOrders,
     admins,

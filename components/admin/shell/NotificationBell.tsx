@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, HandCoins, Mail, User } from 'lucide-react';
+import { Bell, HandCoins, User } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
@@ -28,7 +28,7 @@ function Section({ icon: Icon, title, children }: { icon: typeof Bell; title: st
 
 const rowClass = 'flex w-full gap-3 px-4 py-2.5 text-left transition hover:bg-white/[0.05]';
 
-/** Bell with an unread badge; the popover lists pending petitions, new subscribers and fundraiser orders. */
+/** Bell with an unread badge; the popover lists pending petitions and fundraiser orders. */
 export function NotificationBell() {
   const { notifications: n } = useAdminData();
   const [open, setOpen] = useState(false);
@@ -69,7 +69,7 @@ export function NotificationBell() {
           <div className="flex shrink-0 items-start justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
             <div>
               <p className="cs-tile-title">Notifications</p>
-              <p className="cs-tile-sub">Petitions, subscribers and orders</p>
+              <p className="cs-tile-sub">Petitions and orders</p>
             </div>
             {n.unreadTotal > 0 ? (
               <button type="button" onClick={n.markAllRead} className="cs-btn cs-btn-ghost cs-btn-sm">
@@ -98,33 +98,6 @@ export function NotificationBell() {
                     </span>
                     <time className="shrink-0 pt-0.5 text-[11px] tabular-nums text-white/35">
                       {formatRelativeTime(item.submittedAt)}
-                    </time>
-                  </Link>
-                ))
-              )}
-            </Section>
-
-            <Section icon={Mail} title="Subscribers">
-              {n.subscriberPreviews.length === 0 ? (
-                <p className="px-4 py-3 text-xs text-white/40">No new subscribers this week.</p>
-              ) : (
-                n.subscriberPreviews.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`${ADMIN_BASE}/subscribers`}
-                    onClick={close}
-                    className={`${rowClass} ${item.read ? 'opacity-60' : ''}`}
-                  >
-                    <Dot read={item.read} />
-                    <span className="cs-avatar-sm">
-                      <Mail className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-white/85">{item.email}</span>
-                      <span className="block text-xs text-white/40">Joined the newsletter</span>
-                    </span>
-                    <time className="shrink-0 pt-0.5 text-[11px] tabular-nums text-white/35">
-                      {formatRelativeTime(item.dateSubscribed)}
                     </time>
                   </Link>
                 ))

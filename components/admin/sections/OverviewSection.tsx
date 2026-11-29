@@ -1,8 +1,8 @@
 'use client';
 
-import { CalendarDays, Check, ChevronRight, Mail, ShieldCheck, Timer, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, ShieldCheck, Timer, UsersRound, X } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import { ApprovalRing } from '@/components/admin/ui/ApprovalRing';
@@ -13,7 +13,6 @@ import { formatSqlDate } from '@/lib/formatDb';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
 import { ActivityChart } from './ActivityChart';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function todayYmd() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
@@ -36,9 +35,8 @@ function TileHead({ title, sub, href, linkLabel }: { title: string; sub: string;
 }
 
 export function OverviewSection() {
-  const { username, landing, petitioners, subscribers, events, news, setPetitionerStatus } = useAdminData();
+  const { username, landing, petitioners, officers, events, news, setPetitionerStatus } = useAdminData();
 
-  const [now] = useState(() => Date.now());
   const stats = useMemo(() => {
     const status = (s: string) => petitioners.filter((p) => p.status.toLowerCase() === s);
     const pending = status('pending').sort(
@@ -50,10 +48,8 @@ export function OverviewSection() {
     const upcoming = events
       .filter((e) => formatSqlDate(e.event_date) >= today)
       .sort((a, b) => formatSqlDate(a.event_date).localeCompare(formatSqlDate(b.event_date)));
-    const weekAgo = now - 7 * DAY_MS;
-    const newSubs = subscribers.filter((s) => new Date(s.date_subscribed).getTime() >= weekAgo).length;
-    return { pending, approved, declined, upcoming, newSubs };
-  }, [petitioners, events, subscribers, now]);
+    return { pending, approved, declined, upcoming };
+  }, [petitioners, events]);
 
   const firstName = username.trim().split(/\s+/)[0] || username;
   const published = news.filter((n) => n.is_published).length;
@@ -115,12 +111,12 @@ export function OverviewSection() {
         </div>
         <div className="xl:col-span-3">
           <KpiTile
-            label="Subscribers"
-            value={subscribers.length}
-            note={`+${stats.newSubs} this week`}
-            icon={Mail}
+            label="Officers"
+            value={officers.length}
+            note="Open term reports"
+            icon={UsersRound}
             color="var(--cs-green)"
-            href={`${ADMIN_BASE}/subscribers`}
+            href={`${ADMIN_BASE}/terms`}
           />
         </div>
 
@@ -189,10 +185,9 @@ export function OverviewSection() {
         </section>
 
         <section className="cs-tile p-5 sm:col-span-2 xl:col-span-8">
-          <TileHead title="Activity" sub="Petitions and newsletter signups per week" />
+          <TileHead title="Activity" sub="Membership petitions per week" />
           <ActivityChart
             petitionDates={petitioners.map((p) => p.submitted_at)}
-            subscriberDates={subscribers.map((s) => s.date_subscribed)}
           />
         </section>
 

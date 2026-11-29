@@ -1,9 +1,9 @@
 import {
   CalendarDays,
   LayoutDashboard,
-  Mail,
   Newspaper,
   ReceiptText,
+  ScrollText,
   Settings2,
   ShieldCheck,
   ShoppingBag,
@@ -15,7 +15,7 @@ import {
 
 export const ADMIN_BASE = '/admin/dashboard';
 
-export type BadgeKey = 'petitions' | 'subscribers' | 'orders';
+export type BadgeKey = 'petitions' | 'orders';
 
 export type ConsoleNavItem = {
   href: string;
@@ -33,6 +33,7 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
     items: [
       { href: `${ADMIN_BASE}/members`, label: 'Members', icon: ShieldCheck, badge: 'petitions' },
       { href: `${ADMIN_BASE}/officers`, label: 'Officers', icon: UsersRound },
+      { href: `${ADMIN_BASE}/terms`, label: 'Term reports', icon: ScrollText },
     ],
   },
   {
@@ -50,7 +51,6 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
       { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
     ],
   },
-  { title: 'Audience', items: [{ href: `${ADMIN_BASE}/subscribers`, label: 'Subscribers', icon: Mail, badge: 'subscribers' }] },
   {
     title: 'System',
     items: [

@@ -171,7 +171,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const badges: Record<BadgeKey, number> = {
     petitions: data.notifications.unreadPetitions,
-    subscribers: data.notifications.unreadSubscribers,
     orders: data.notifications.pendingOrders,
   };
   const current = ALL_NAV_ITEMS.find((item) => isNavActive(item.href, pathname));

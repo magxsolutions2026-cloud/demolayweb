@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
-import { NewsletterSubscribeForm } from '@/components/site/NewsletterSubscribeForm';
 import { LODGE_ADDRESS, googleMapsEmbedSrc, googleMapsLodgeUrl, googleStreetViewOpenUrl } from '@/lib/lodgeLocation';
 import SectionHeading from './SectionHeading';
 
-/** Closing section: where we meet (map) and the newsletter, side by side. */
+/** Closing section: where we meet (map) and how to reach the chapter, side by side. */
 export default function HomeConnect() {
   return (
     <section id="connect" className="home-section" aria-labelledby="connect-heading">
@@ -14,7 +13,7 @@ export default function HomeConnect() {
             id="connect-heading"
             eyebrow="Visit & stay connected"
             title="Find us in Ilagan."
-            subtitle="Chapter meetings are held at Isabela Lodge No. 60. Drop by, or follow along from home."
+            subtitle="Chapter meetings are held at Isabela Lodge No. 60. Drop by, or send us a message."
           />
         </div>
 
@@ -43,25 +42,23 @@ export default function HomeConnect() {
             </div>
           </div>
 
-          <div id="newsletter" className="reveal glass flex scroll-mt-24 flex-col justify-between rounded-[var(--frame-radius)] p-6 md:p-8">
+          <div className="reveal glass flex flex-col justify-between rounded-[var(--frame-radius)] p-6 md:p-8">
             <div className="relative z-10">
-              <p className="font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold/80">Newsletter</p>
+              <p className="font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold/80">Get in touch</p>
               <h3 className="font-serif mt-3 text-2xl font-bold leading-tight text-foreground md:text-3xl">
-                Never miss a chapter moment.
+                Questions about joining?
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-foreground/65">
-                Events, announcements and milestones, straight to your inbox. No spam.
+                Young men, parents and guardians are welcome to reach out. We reply by email.
               </p>
             </div>
-            <div className="relative z-10 mt-8">
-              <NewsletterSubscribeForm />
-              <p className="mt-4 text-xs text-foreground/45">
-                Prefer to talk?{' '}
-                <Link href="/contact" className="text-gold hover:text-amber-200">
-                  Contact the chapter
-                </Link>
-                .
-              </p>
+            <div className="relative z-10 mt-8 flex flex-wrap gap-3">
+              <Link href="/contact" className="cta-primary text-sm uppercase tracking-[0.18em]">
+                Contact the chapter
+              </Link>
+              <Link href="/events" className="cta-ghost text-sm uppercase tracking-[0.18em]">
+                See events
+              </Link>
             </div>
           </div>
         </div>

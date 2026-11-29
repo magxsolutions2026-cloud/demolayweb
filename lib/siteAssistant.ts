@@ -28,7 +28,6 @@ const OFFICERS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Meet th
 const CONTACT_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Contact the chapter', href: '/contact' };
 const SHOP_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'See fundraisers', href: '/#shop' };
 const FEED_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'See the chapter feed', href: '/#feed' };
-const NEWSLETTER_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Go to newsletter', href: '/#newsletter' };
 const MAPS_ACTION: SiteAssistantAction = { kind: 'external', label: 'Open Google Maps', href: googleMapsLodgeUrl };
 const STREET_VIEW_ACTION: SiteAssistantAction = {
   kind: 'external',
@@ -56,7 +55,7 @@ const WELCOME_REPLY: SiteAssistantReply = {
 const FALLBACK_REPLY: SiteAssistantReply = {
   title: 'I can help with the public side of the chapter',
   paragraphs: [
-    'I can best help with DeMolay, T. De Leon Chapter No. 47, how to join, lodge location, chapter history, events, news, fundraising campaigns, officers, virtues, and newsletter updates.',
+    'I can best help with DeMolay, T. De Leon Chapter No. 47, how to join, lodge location, chapter history, events, news, fundraising campaigns, officers, and virtues.',
     'If your question is broader, try asking it in a simpler way and I will guide you to the closest section of the website.',
   ],
   actions: [FEED_ACTION, JOIN_ACTION, CONTACT_ACTION],
@@ -70,9 +69,9 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     keywords: ['what can you do', 'what can i ask', 'help me', 'website', 'site', 'who are you', 'where should i start'],
     paragraphs: [
       'This website is the public home of T. De Leon Chapter No. 47, Order of DeMolay. I can guide you through the chapter feed, public routes, joining, chapter background, virtues, events, news, campaigns, and contact details.',
-      'If you want the fastest starting point, the landing page highlights the chapter identity, current feed, Seven Cardinal Virtues, lodge location, and newsletter signup.',
+      'If you want the fastest starting point, the landing page highlights the chapter identity, current feed, Seven Cardinal Virtues, and lodge location.',
     ],
-    actions: [FEED_ACTION, JOIN_ACTION, NEWSLETTER_ACTION],
+    actions: [FEED_ACTION, JOIN_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['What is DeMolay?', 'Tell me about the chapter', 'Where is the lodge?', 'How do I join?'],
   },
   {
@@ -206,14 +205,14 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     suggestedPrompts: ['Tell me about the chapter', 'What is DeMolay?', 'How do I join?', 'Where is the lodge?'],
   },
   {
-    id: 'newsletter',
-    title: 'Newsletter and updates',
+    id: 'updates',
+    title: 'Staying updated',
     keywords: ['newsletter', 'subscribe', 'updates', 'stay updated', 'milestones', 'email updates'],
     paragraphs: [
-      'The landing page includes a newsletter signup for visitors who want updates about events, announcements, and chapter milestones.',
-      'If someone wants to follow along without asking for direct contact first, the newsletter area on the home page is the best public option.',
+      'Chapter announcements are posted on the News page, and meetings, ceremonies and service projects appear on the Events calendar.',
+      'For a direct question, the Contact page has the chapter email.',
     ],
-    actions: [NEWSLETTER_ACTION, NEWS_ACTION, EVENTS_ACTION],
+    actions: [NEWS_ACTION, EVENTS_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['What events do you have?', 'Do you have news too?', 'How do I contact the chapter?', 'How do I join?'],
   },
 ];

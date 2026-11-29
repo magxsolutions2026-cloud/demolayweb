@@ -3,11 +3,20 @@ import JoinButton from '@/components/site/home/JoinButton';
 import { officerPhotoBackgroundStyle } from '@/lib/officerPhoto';
 import { sortOfficersByRank } from '@/lib/officerRank';
 import { listOfficersOrderedByName, type OfficerRow } from '@/lib/officersDb';
+import { listOutstandingOfficers } from '@/lib/termReport';
 
 /** Cached and refreshed in the background at most once a minute, so navigation is instant. */
 export const revalidate = 60;
 
 const ELECTED = ['senior councilor', 'junior councilor'];
+
+async function fetchOutstanding() {
+  try {
+    return await listOutstandingOfficers();
+  } catch {
+    return [];
+  }
+}
 
 async function fetchOfficers() {
   try {
@@ -20,7 +29,8 @@ async function fetchOfficers() {
 const isPosition = (officer: OfficerRow, position: string) => officer.position.trim().toLowerCase() === position;
 
 export default async function OfficersPage() {
-  const officers = sortOfficersByRank(await fetchOfficers());
+  const [current, outstanding] = await Promise.all([fetchOfficers(), fetchOutstanding()]);
+  const officers = sortOfficersByRank(current);
   const master = officers.find((o) => isPosition(o, 'master councilor'));
   const elected = officers.filter((o) => ELECTED.some((p) => isPosition(o, p)));
   const others = officers.filter((o) => o !== master && !elected.includes(o));
@@ -86,6 +96,37 @@ export default async function OfficersPage() {
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {others.map((officer) => (
                 <OfficerCard key={officer.id} officer={officer} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {outstanding.length > 0 ? (
+          <section className="mt-24" aria-labelledby="outstanding-heading">
+            <div className="reveal">
+              <Eyebrow>Hall of honor</Eyebrow>
+              <h2 id="outstanding-heading" className="font-serif mt-4 text-3xl font-bold leading-tight md:text-5xl">
+                Outstanding officers
+              </h2>
+              <p className="mt-3 max-w-2xl text-foreground/60">Recognized at the close of each term for exceptional service to the chapter.</p>
+            </div>
+            <ul className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {outstanding.map((o) => (
+                <li key={`${o.term}-${o.name}-${o.position}`} className="reveal glass flex gap-4 rounded-3xl p-5">
+                  <div
+                    className="h-20 w-20 shrink-0 rounded-2xl border border-gold/40"
+                    style={officerPhotoBackgroundStyle({ photo_url: o.photo_url })}
+                    role="img"
+                    aria-label={o.name}
+                  />
+                  <div className="min-w-0">
+                    <p className="font-mono text-[0.62rem] uppercase tracking-[0.2em] text-gold">
+                      ★ {o.term} · {o.position}
+                    </p>
+                    <p className="font-serif mt-1 text-lg font-bold leading-tight">{o.name}</p>
+                    {o.citation ? <p className="mt-2 text-sm leading-relaxed text-foreground/65">{o.citation}</p> : null}
+                  </div>
+                </li>
               ))}
             </ul>
           </section>

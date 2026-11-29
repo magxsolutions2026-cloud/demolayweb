@@ -1,6 +1,6 @@
 import 'server-only';
 
-export type AdminRealtimeChannel = 'petitioners' | 'subscribers' | 'orders';
+export type AdminRealtimeChannel = 'petitioners' | 'orders';
 
 export type AdminRealtimeEvent = {
   id: number;

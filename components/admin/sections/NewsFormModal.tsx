@@ -68,10 +68,8 @@ export function NewsFormModal({ item, onClose }: { item: NewsItem | null; onClos
     }
     setSaving(true);
     try {
-      const payload = await saveNews(form);
+      await saveNews(form);
       toast('success', form.id ? 'News updated.' : 'News published.');
-      if (payload?.mailError) toast('error', payload.mailError);
-      else if (payload?.mailSent) toast('success', 'Newsletter sent to subscribers.');
       onClose();
     } catch (e) {
       toast('error', e instanceof Error ? e.message : 'Could not save news.');

@@ -118,12 +118,11 @@ export default function HomeHappenings({ events, news }: { events: HomeEvent[]; 
                 <CalendarDays className="h-8 w-8 text-gold/70" aria-hidden />
                 <h3 className="font-serif mt-4 text-2xl font-bold text-foreground">No upcoming events yet.</h3>
                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-foreground/60">
-                  New meetings, ceremonies and service projects are posted here first. Subscribe to the newsletter to
-                  hear about them.
+                  New meetings, ceremonies and service projects are posted here first. Check back soon.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href="#newsletter" className="cta-ghost text-sm uppercase tracking-[0.18em]">
-                    Get updates
+                  <Link href="/contact" className="cta-ghost text-sm uppercase tracking-[0.18em]">
+                    Contact us
                   </Link>
                   <Link href="/events" className="cta-ghost text-sm uppercase tracking-[0.18em]">
                     Past events

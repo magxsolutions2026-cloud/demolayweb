@@ -2,9 +2,7 @@ import { NextResponse } from 'next/server';
 import { execute, query } from '@/lib/db';
 import { parseNewsImageUrls, serializeNewsImageUrls } from '@/lib/newsImages';
 import { requireAdmin } from '@/lib/auth';
-import { NewsletterMailError, sendNewsPublishedEmail } from '@/lib/newsletterEmail';
 import { htmlToPlainText } from '@/lib/plainText';
-import { resolveSiteUrl } from '@/lib/siteUrl';
 import { cleanBoolean, cleanLongText, cleanText } from '@/lib/validation';
 
 function toSlug(input: string) {
@@ -63,32 +61,5 @@ export async function POST(request: Request) {
     [title, safeSlug, summary || '', content || '', imageUrls, is_published ? 1 : 0, published_at || new Date()]
   );
 
-  const recordId = Number(inserted[0]?.id || 0);
-  let mailSent = false;
-  let mailError: string | null = null;
-
-  if (is_published && recordId) {
-    try {
-      const subscribers = await query<{ email: string }>('SELECT email FROM subscribers ORDER BY date_subscribed DESC');
-      const recipients = subscribers.map((row) => row.email);
-      const siteUrl = resolveSiteUrl(request);
-      const mailResult = await sendNewsPublishedEmail({
-        recipients,
-        news: { title, summary, publishedAt: published_at },
-        siteUrl,
-      });
-      mailSent = mailResult.sent > 0 || recipients.length === 0;
-      if (mailSent) {
-        await query('UPDATE news SET newsletter_sent_at = ? WHERE id = ?', [new Date(), recordId]);
-      }
-    } catch (error) {
-      console.error('Failed to send news newsletter email', error);
-      mailError =
-        error instanceof NewsletterMailError
-          ? error.message
-          : 'News was published, but the newsletter email could not be sent.';
-    }
-  }
-
-  return NextResponse.json({ success: true, mailSent, mailError });
+  return NextResponse.json({ success: true, id: Number(inserted[0]?.id || 0) });
 }

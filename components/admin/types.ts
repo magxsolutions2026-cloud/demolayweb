@@ -47,12 +47,6 @@ export interface PetitionerItem {
   submitted_at?: string;
 }
 
-export interface SubscriberItem {
-  id: number;
-  email: string;
-  date_subscribed: string;
-}
-
 export type OrderStatus = 'pending' | 'paid' | 'ready' | 'claimed' | 'cancelled';
 
 export interface OrderLineItem {

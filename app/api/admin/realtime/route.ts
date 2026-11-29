@@ -57,7 +57,7 @@ export async function GET(request: Request) {
         safeEnqueue(writeComment('connected'));
         safeEnqueue(
           writeSseEvent('ready', {
-            channels: ['petitioners', 'subscribers', 'orders'],
+            channels: ['petitioners', 'orders'],
             at: new Date().toISOString(),
           }),
         );

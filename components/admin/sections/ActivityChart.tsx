@@ -20,13 +20,11 @@ function weeklyCounts(dates: Array<string | undefined>, now: number) {
   return counts;
 }
 
-/** Petitions and newsletter signups per week over the last eight weeks. */
+/** Membership petitions per week over the last eight weeks. */
 export function ActivityChart({
   petitionDates,
-  subscriberDates,
 }: {
   petitionDates: Array<string | undefined>;
-  subscriberDates: Array<string | undefined>;
 }) {
   const [now] = useState(() => Date.now());
   const data = useMemo(() => {
@@ -44,16 +42,9 @@ export function ActivityChart({
           borderRadius: 6,
           maxBarThickness: 18,
         },
-        {
-          label: 'Subscribers',
-          data: weeklyCounts(subscriberDates, now),
-          backgroundColor: 'rgba(163, 25, 44, 0.85)',
-          borderRadius: 6,
-          maxBarThickness: 18,
-        },
       ],
     };
-  }, [petitionDates, subscriberDates, now]);
+  }, [petitionDates, now]);
 
   return (
     <div className="h-[230px]">

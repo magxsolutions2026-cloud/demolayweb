@@ -1,11 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { ArrowUp, Mail, MapPin } from 'lucide-react';
 import Logo from './Logo';
 import { LODGE_ADDRESS, googleMapsLodgeUrl } from '@/lib/lodgeLocation';
-import { NewsletterSubscribeForm } from './site/NewsletterSubscribeForm';
 import { useJoinUsModal } from './site/JoinUsModalContext';
 
 const CONTACT_EMAIL = 'tdeleonchapter47@gmail.com';
@@ -19,16 +17,14 @@ const LINKS = [
   { label: 'Contact', href: '/contact' },
 ] as const;
 
-/** Site footer on a solid backdrop. The home page has its own newsletter section, so the footer form is hidden there. */
+/** Site footer on a solid backdrop. */
 export default function Footer() {
-  const pathname = usePathname();
   const { open: openJoin } = useJoinUsModal();
-  const showNewsletter = pathname !== '/';
 
   return (
     <footer className="relative z-10 border-t border-gold/15 bg-[var(--background)]">
       <div className="home-container py-16 md:py-20">
-        <div className={`grid gap-12 md:grid-cols-2 ${showNewsletter ? 'lg:grid-cols-[1.3fr_0.8fr_1fr_1.2fr]' : 'lg:grid-cols-[1.4fr_0.8fr_1.2fr]'}`}>
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1.2fr]">
           <div>
             <div className="flex items-center gap-3">
               <Logo className="h-11 w-11" />
@@ -84,13 +80,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {showNewsletter ? (
-            <div>
-              <p className="font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold/80">Stay updated</p>
-              <p className="mt-5 text-sm text-foreground/60">Events and chapter news in your inbox.</p>
-              <NewsletterSubscribeForm variant="compact" placeholder="Your email" className="mt-4 max-w-md" />
-            </div>
-          ) : null}
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-foreground/10 pt-6 sm:flex-row">

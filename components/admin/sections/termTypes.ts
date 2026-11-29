@@ -1,0 +1,51 @@
+/** Client-side shapes of the /api/admin/terms responses (see lib/termReport.ts). */
+
+export type TermFinancesDto = {
+  opening: number;
+  fundSources: number;
+  orders: number;
+  income: number;
+  expenses: number;
+  ending: number;
+  incomeBySource: { label: string; total: number }[];
+  expensesByCategory: { label: string; total: number }[];
+};
+
+export type TermBaseDto = {
+  id: number;
+  title: string;
+  start_date: string;
+  end_date: string;
+  opening_balance: number;
+  turnover_amount: number | null;
+  turnover_note: string | null;
+  highlights: string | null;
+  status: 'open' | 'closed';
+  closed_at: string | null;
+  finances: TermFinancesDto;
+};
+
+export type TermSummaryDto = TermBaseDto & { officerCount: number; outstandingCount: number };
+
+export type TermOfficerDto = {
+  id?: number;
+  name: string;
+  position: string;
+  photo_url: string | null;
+  is_outstanding: boolean;
+  citation: string | null;
+};
+
+export type TermReportDto = TermBaseDto & { officers: TermOfficerDto[] };
+
+export const peso = (n: number) =>
+  `₱${Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+function formatDay(key: string) {
+  const [y, m, d] = key.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+export function formatTermDates(start: string, end: string) {
+  return `${formatDay(start)} – ${formatDay(end)}`;
+}
