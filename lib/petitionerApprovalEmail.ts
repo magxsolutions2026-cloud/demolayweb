@@ -3,6 +3,7 @@ import 'server-only';
 import { jsPDF } from 'jspdf';
 import nodemailer from 'nodemailer';
 
+import { BRAND_SPONSOR, BRAND_TITLE, brandLogos, emailHeaderHtml, emailLogoAttachments } from '@/lib/emailBrand';
 import { cleanEmail, cleanText, isValidEmail } from '@/lib/validation';
 
 const DEFAULT_CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
@@ -76,97 +77,154 @@ function getMailConfig() {
   return { host, port, secure, user, pass, from, replyTo };
 }
 
-function buildParentConsentPdf(recipient: PetitionerApprovalRecipient, contactEmail: string) {
+const MAROON: [number, number, number] = [115, 14, 27];
+const GOLD: [number, number, number] = [212, 175, 55];
+const BLANK = '';
+
+export function buildParentConsentPdf(recipient: PetitionerApprovalRecipient, contactEmail: string) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 54;
-  const maxWidth = pageWidth - margin * 2;
-  let y = 58;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 56;
+  const contentWidth = pageWidth - margin * 2;
+  const center = pageWidth / 2;
 
-  const petitionerName = cleanText(recipient.name, 255) || '______________________________';
-  const petitionerAge = recipient.age ?? null;
-  const petitionerEmail = cleanEmail(recipient.email, 255);
-  const petitionerPhone = cleanText(recipient.phone, 80) || '______________________________';
-  const petitionerSchool = cleanText(recipient.school, 255) || '______________________________';
-  const petitionerAddress = cleanText(recipient.address, 500) || '______________________________';
+  const petitionerName = cleanText(recipient.name, 255);
+  const petitionerAge = recipient.age ? String(recipient.age) : BLANK;
+  const petitionerPhone = cleanText(recipient.phone, 80);
+  const petitionerSchool = cleanText(recipient.school, 255);
+  const petitionerAddress = cleanText(recipient.address, 500);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.text('T. De Leon Chapter 47', margin, y);
-  y += 22;
+  // ── Letterhead ──────────────────────────────────────────────
+  const logos = brandLogos();
+  const logoSize = 66;
+  const logoTop = 40;
+  doc.addImage(new Uint8Array(logos.demolay), 'PNG', margin, logoTop, logoSize, logoSize);
+  doc.addImage(new Uint8Array(logos.lodge), 'JPEG', pageWidth - margin - logoSize, logoTop, logoSize, logoSize);
 
-  doc.setFontSize(14);
-  doc.text('Parent / Guardian Consent Form', margin, y);
-  y += 20;
+  doc.setTextColor(...MAROON);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(17);
+  doc.text(BRAND_TITLE, center, logoTop + 26, { align: 'center' });
 
-  doc.setDrawColor(40, 40, 40);
+  doc.setTextColor(40, 40, 40);
+  doc.setFont('times', 'italic');
+  doc.setFontSize(10.5);
+  const sponsorLines = doc.splitTextToSize(BRAND_SPONSOR, contentWidth - logoSize * 2 - 24);
+  doc.text(sponsorLines, center, logoTop + 44, { align: 'center' });
+
+  let y = logoTop + logoSize + 16;
+  doc.setDrawColor(...MAROON);
+  doc.setLineWidth(1.6);
   doc.line(margin, y, pageWidth - margin, y);
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.6);
+  doc.line(margin, y + 3.5, pageWidth - margin, y + 3.5);
+
+  // ── Title ───────────────────────────────────────────────────
+  y += 38;
+  doc.setTextColor(0, 0, 0);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(15);
+  doc.text('PARENT / GUARDIAN CONSENT FORM', center, y, { align: 'center' });
+
+  y += 28;
+  doc.setFont('times', 'normal');
+  doc.setFontSize(11.5);
+  doc.text(`Date: ${formatDate(new Date())}`, pageWidth - margin, y, { align: 'right' });
+
+  // ── Petitioner details ──────────────────────────────────────
+  const field = (label: string, value: string, x: number, width: number, top: number) => {
+    doc.setFont('times', 'bold');
+    doc.text(`${label}:`, x, top);
+    const labelWidth = doc.getTextWidth(`${label}: `);
+    doc.setFont('times', 'normal');
+    const fitted = doc.splitTextToSize(value, width - labelWidth - 4)[0] ?? '';
+    doc.text(fitted, x + labelWidth + 2, top - 1);
+    doc.setDrawColor(60, 60, 60);
+    doc.setLineWidth(0.5);
+    doc.line(x + labelWidth, top + 3, x + width, top + 3);
+  };
+
+  y += 26;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.text('PETITIONER INFORMATION', margin, y);
+
+  doc.setFontSize(11.5);
+  const gap = 20;
+  const half = (contentWidth - gap) / 2;
   y += 24;
+  field('Name of Petitioner', petitionerName, margin, contentWidth, y);
+  y += 24;
+  field('Age', petitionerAge, margin, half, y);
+  field('Contact No.', petitionerPhone, margin + half + gap, half, y);
+  y += 24;
+  field('School', petitionerSchool, margin, contentWidth, y);
+  y += 24;
+  field('Address', petitionerAddress, margin, contentWidth, y);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  const intro = doc.splitTextToSize(
-    'Please print, complete, and sign this form. Return the signed copy to the chapter leadership to continue the petitioner approval process.',
-    maxWidth,
-  );
-  doc.text(intro, margin, y);
-  y += intro.length * 14 + 16;
+  // ── Consent statement ───────────────────────────────────────
+  y += 34;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.text('CONSENT', margin, y);
 
-  const fields: Array<[string, string]> = [
-    ['Petitioner Name', petitionerName],
-    ['Age', petitionerAge ? String(petitionerAge) : '______________________________'],
-    ['Email', petitionerEmail || '______________________________'],
-    ['Phone', petitionerPhone],
-    ['School', petitionerSchool],
-    ['Address', petitionerAddress],
-    ['Approval Date', formatDate(new Date())],
-    ['Submitted', formatDate(recipient.submitted_at)],
+  y += 20;
+  doc.setFont('times', 'normal');
+  doc.setFontSize(11.5);
+  const lineHeight = 16;
+  const paragraphs = [
+    `I, ____________________________, of legal age, being the parent / legal guardian of ${
+      petitionerName || '______________________________'
+    }, hereby give my full consent for him to petition for membership in, and to take part in the meetings, ceremonies, activities and functions of, the ${BRAND_TITLE}, sponsored by Isabela Masonic Lodge No. 60 of Free and Accepted Masons.`,
+    'I understand that all chapter activities are conducted under the supervision of the Chapter Advisory Council. I agree that the Chapter, its officers and advisors shall not be held liable for any accident or injury that is not due to their negligence, and I allow the chapter to use photographs taken during its activities.',
+    'I further certify that the information stated above is true and correct to the best of my knowledge.',
   ];
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('Petitioner Information', margin, y);
-  y += 18;
-
-  doc.setFont('helvetica', 'normal');
-  fields.forEach(([label, value]) => {
-    const line = `${label}: ${value}`;
-    const wrapped = doc.splitTextToSize(line, maxWidth);
-    doc.text(wrapped, margin, y);
-    y += wrapped.length * 13 + 6;
+  paragraphs.forEach((text) => {
+    const lines = doc.splitTextToSize(text, contentWidth);
+    doc.text(text, margin, y, { maxWidth: contentWidth, align: 'justify' });
+    y += lines.length * lineHeight + 8;
   });
 
-  y += 8;
-  doc.setFont('helvetica', 'bold');
-  doc.text('Consent Statement', margin, y);
-  y += 18;
+  // ── Signatures ──────────────────────────────────────────────
+  const signLine = (caption: string, x: number, width: number, top: number) => {
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.7);
+    doc.line(x, top, x + width, top);
+    doc.setFont('times', 'normal');
+    doc.setFontSize(10);
+    doc.text(caption, x + width / 2, top + 13, { align: 'center' });
+  };
 
-  doc.setFont('helvetica', 'normal');
-  const statement = doc.splitTextToSize(
-    `I, ________________________________________, am the parent / legal guardian of ${petitionerName}. I give my consent for my child to continue the membership process and participate in the activities of T. De Leon Chapter 47, Order of DeMolay. I understand that chapter officers may contact me if additional information is needed.`,
-    maxWidth,
+  y += 40;
+  signLine('Signature over Printed Name of Parent / Guardian', margin, half, y);
+  signLine('Date Signed', margin + half + gap, half, y);
+  y += 46;
+  signLine('Relationship to Petitioner', margin, half, y);
+  signLine('Contact Number of Parent / Guardian', margin + half + gap, half, y);
+
+  y += 66;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(11.5);
+  doc.text('Noted by:', margin + half + gap, y - 30);
+  signLine('Signature of Petitioner', margin, half, y);
+  signLine('Chapter Advisor', margin + half + gap, half, y);
+
+  // ── Footer ──────────────────────────────────────────────────
+  const footerY = pageHeight - 42;
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.6);
+  doc.line(margin, footerY - 14, pageWidth - margin, footerY - 14);
+  doc.setFont('times', 'italic');
+  doc.setFontSize(9.5);
+  doc.setTextColor(90, 90, 90);
+  doc.text(
+    `Please return the signed form to the chapter officers. For questions, email ${contactEmail}.`,
+    center,
+    footerY,
+    { align: 'center' },
   );
-  doc.text(statement, margin, y);
-  y += statement.length * 14 + 28;
-
-  const signatureLines = [
-    'Parent / Guardian Name: _________________________________________________',
-    'Relationship to Petitioner: ______________________________________________',
-    'Signature: _______________________________________________________________',
-    'Date Signed: _____________________________________________________________',
-    'Parent / Guardian Contact Number: ________________________________________',
-  ];
-
-  signatureLines.forEach((line) => {
-    doc.text(line, margin, y);
-    y += 24;
-  });
-
-  y += 8;
-  const note = doc.splitTextToSize(
-    `Questions or completed-form follow-up: ${contactEmail}`,
-    maxWidth,
-  );
-  doc.text(note, margin, y);
 
   return Buffer.from(doc.output('arraybuffer'));
 }
@@ -190,6 +248,7 @@ export async function sendPetitionerApprovalEmail(recipient: PetitionerApprovalR
 
   const attachment = buildParentConsentPdf({ ...recipient, email: safeEmail }, config.replyTo);
   const petitionerName = cleanText(recipient.name, 255) || 'Petitioner';
+  const safeName = escapeHtml(petitionerName);
 
   try {
     await transporter.sendMail({
@@ -211,19 +270,24 @@ export async function sendPetitionerApprovalEmail(recipient: PetitionerApprovalR
         `If you have questions, reply to ${config.replyTo}.`,
         '',
         'Sincerely,',
-        'T. De Leon Chapter 47',
+        BRAND_TITLE,
       ].join('\n'),
       html: [
-        `<p>Hello ${petitionerName},</p>`,
+        '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">',
+        emailHeaderHtml(),
+        '<div style="border:1px solid #eee;border-top:0;padding:24px;border-radius:0 0 12px 12px;font-size:14px;line-height:1.5">',
+        `<p>Hello ${safeName},</p>`,
         '<p>Thank you for submitting your membership petition to T. De Leon Chapter 47.</p>',
         '<p>We reviewed your petition and attached the <strong>parent / guardian consent form</strong> needed for the next step.</p>',
         '<p>Please print the form, ask your parent or guardian to sign it, and send the signed copy back to the chapter.</p>',
         '<p>If the attachment does not open or you need another copy, just reply to this email.</p>',
-        `<p>This message was sent to <strong>${safeEmail}</strong> because this address was used on the petition form.</p>`,
-        `<p>If you have questions, reply to <a href="mailto:${config.replyTo}">${config.replyTo}</a>.</p>`,
-        '<p>Sincerely,<br />T. De Leon Chapter 47</p>',
+        `<p style="font-size:12px;color:#666">This message was sent to <strong>${safeEmail}</strong> because this address was used on the petition form.</p>`,
+        `<p>If you have questions, reply to <a href="mailto:${config.replyTo}" style="color:#730e1b">${config.replyTo}</a>.</p>`,
+        `<p>Sincerely,<br />${BRAND_TITLE}</p>`,
+        '</div></div>',
       ].join(''),
       attachments: [
+        ...emailLogoAttachments(),
         {
           filename: `parent-consent-${toFileSlug(petitionerName)}.pdf`,
           content: attachment,
@@ -237,4 +301,8 @@ export async function sendPetitionerApprovalEmail(recipient: PetitionerApprovalR
       'The petitioner was not approved because the consent email could not be sent. Check your SMTP settings and try again.',
     );
   }
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 }

@@ -2,6 +2,7 @@ import 'server-only';
 
 import nodemailer from 'nodemailer';
 
+import { emailHeaderHtml, emailLogoAttachments } from '@/lib/emailBrand';
 import { cleanEmail, cleanText, isValidEmail } from '@/lib/validation';
 
 const DEFAULT_CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
@@ -123,6 +124,9 @@ export async function sendNewsPublishedEmail({
           .filter(Boolean)
           .join('\n'),
         html: [
+          '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">',
+          emailHeaderHtml(),
+          '<div style="border:1px solid #eee;border-top:0;padding:24px;border-radius:0 0 12px 12px;font-size:14px;line-height:1.5">',
           '<p>Hello,</p>',
           `<p>A new chapter update was published on <strong>${publishedLabel}</strong>.</p>`,
           `<p><strong>${title}</strong></p>`,
@@ -131,9 +135,11 @@ export async function sendNewsPublishedEmail({
           `<p>This message was sent to <strong>${email}</strong> because you subscribed to chapter updates.</p>`,
           `<p>To stop receiving these emails, reply to <a href="mailto:${config.replyTo}">${config.replyTo}</a>.</p>`,
           '<p>T. De Leon Chapter 47</p>',
+          '</div></div>',
         ]
           .filter(Boolean)
           .join(''),
+        attachments: emailLogoAttachments(),
         headers: {
           'List-Unsubscribe': `<mailto:${config.replyTo}>`,
         },

@@ -248,7 +248,7 @@ function PaymentView({
       <div className="flex items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3 ring-1 ring-emerald-400/30">
         <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
         <p className="text-sm text-foreground/80">
-          Order placed{placed.emailed ? ' — a copy was sent to your email.' : '.'}
+          Order placed.
         </p>
       </div>
 

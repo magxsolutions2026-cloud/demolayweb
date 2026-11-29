@@ -13,7 +13,6 @@ import {
   sanitizeText,
   sanitizeTitle,
 } from '@/lib/fundsValidation';
-import { sendOrderConfirmationEmail, siteUrl } from '@/lib/orderEmail';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
 
 type CampaignRow = {
@@ -206,17 +205,6 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
     revalidatePath('/');
     const paymentMethods = parsePaymentMethods(campaign.payment_methods);
 
-    const emailed = await sendOrderConfirmationEmail({
-      to: email,
-      buyerName,
-      chapter,
-      campaignName: campaign.name,
-      campaignUrl: `${siteUrl()}/#shop`,
-      referenceCode: result.referenceCode,
-      items: result.lines,
-      total: result.total,
-      paymentMethods,
-    });
 
     return NextResponse.json({
       success: true,
@@ -225,7 +213,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
       totalAmount: result.total,
       items: result.lines,
       paymentMethods,
-      emailed,
+      emailed: false,
     });
   } catch (error) {
     if (error instanceof OrderError) {
