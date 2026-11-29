@@ -2,31 +2,13 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { OfficerRow } from '@/lib/officersDb';
 import { officerPhotoBackgroundStyle } from '@/lib/officerPhoto';
+import { sortOfficersByRank } from '@/lib/officerRank';
 import SectionHeading from './SectionHeading';
-
-/** Chapter offices in order of rank; unknown positions follow alphabetically. */
-const RANK = [
-  'master councilor',
-  'senior councilor',
-  'junior councilor',
-  'scribe',
-  'treasurer',
-  'chaplain',
-  'senior deacon',
-  'junior deacon',
-];
-
-function rankOf(position: string) {
-  const index = RANK.indexOf(position.trim().toLowerCase());
-  return index === -1 ? RANK.length : index;
-}
 
 /** Officer teaser: up to eight faces in order of rank, linking to the full officers page. */
 export default function HomeOfficers({ officers }: { officers: OfficerRow[] }) {
   if (!officers.length) return null;
-  const shown = [...officers]
-    .sort((a, b) => rankOf(a.position) - rankOf(b.position) || a.position.localeCompare(b.position))
-    .slice(0, 8);
+  const shown = sortOfficersByRank(officers).slice(0, 8);
 
   return (
     <section id="officers" className="home-section" aria-labelledby="officers-heading">
