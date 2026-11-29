@@ -22,6 +22,43 @@ export type CampaignProduct = {
   is_active: boolean;
 };
 
+export type PaymentMethod = {
+  label: string;
+  account_name: string | null;
+  account_number: string | null;
+  qr_url: string | null;
+};
+
+const clean = (v: unknown, max: number) => {
+  const t = String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return t || null;
+};
+
+/** Payment QR codes saved on a drive (JSON array). Invalid entries are dropped; max 6. */
+export function parsePaymentMethods(value: unknown): PaymentMethod[] {
+  let raw: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      raw = JSON.parse(value);
+    } catch {
+      raw = [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((m: Record<string, unknown>) => {
+      const qr = clean(m?.qr_url, 512);
+      return {
+        label: clean(m?.label, 40) ?? 'Payment',
+        account_name: clean(m?.account_name, 120),
+        account_number: clean(m?.account_number, 60),
+        qr_url: qr && /^https?:\/\//i.test(qr) ? qr : null,
+      };
+    })
+    .filter((m) => m.qr_url || m.account_number)
+    .slice(0, 6);
+}
+
 export type PublicCampaign = {
   id: number;
   name: string;
@@ -35,6 +72,7 @@ export type PublicCampaign = {
   goal_amount: number;
   raised: number;
   image_urls: string[];
+  payment_methods: PaymentMethod[];
   products: CampaignProduct[];
   /** True when orders can be placed today. */
   is_open: boolean;
@@ -106,13 +144,14 @@ function toPublicCampaign(row: Record<string, unknown>, products: CampaignProduc
     goal_amount: Number(row.goal_amount ?? 0),
     raised: Number(row.raised ?? 0),
     image_urls: parseCampaignImageUrls(row.image_urls, row.cover_image_url),
+    payment_methods: parsePaymentMethods(row.payment_methods),
     products: products.filter((p) => p.campaign_id === Number(row.id)),
     is_open: row.status === 'active' && today >= start && today <= end,
   };
 }
 
 const CAMPAIGN_SELECT = `SELECT c.id, c.name, c.slug, c.summary, c.description, c.campaign_type, c.status,
-       c.start_date, c.end_date, c.goal_amount, c.image_urls, c.cover_image_url, ${RAISED_SQL} AS raised
+       c.start_date, c.end_date, c.goal_amount, c.image_urls, c.cover_image_url, c.payment_methods, ${RAISED_SQL} AS raised
 FROM campaigns c`;
 
 /** Product sales that are live (or opening soon) — what the landing page shows. */

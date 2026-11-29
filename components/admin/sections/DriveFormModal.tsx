@@ -1,13 +1,13 @@
 'use client';
 
-import { Gift, HandHeart, ShoppingBag, X } from 'lucide-react';
+import { Gift, HandHeart, Plus, QrCode, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { sendJson } from '@/components/admin/AdminDataProvider';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
-import type { CampaignItem } from '@/components/admin/types';
+import type { CampaignItem, PaymentMethodItem } from '@/components/admin/types';
 import { PhotoPicker } from '@/components/admin/ui/PhotoPicker';
 
 type ProductDraft = {
@@ -69,6 +69,7 @@ function fromCampaign(c: CampaignItem | null) {
       summary: '',
       description: '',
       image_urls: [] as string[],
+      payment_methods: [] as PaymentMethodItem[],
       product: emptyProduct(),
     };
   }
@@ -83,6 +84,7 @@ function fromCampaign(c: CampaignItem | null) {
     summary: c.summary ?? '',
     description: c.description ?? '',
     image_urls: c.image_urls ?? [],
+    payment_methods: c.payment_methods ?? [],
     product: ((p) => (p ? {
       key: newKey(),
       id: p.id,
@@ -270,6 +272,86 @@ function ProductCard({
   );
 }
 
+/** Payment QR codes buyers see after placing an order (GCash, Maya, bank…). */
+function PaymentMethodsEditor({
+  value,
+  onChange,
+  onBusyChange,
+}: {
+  value: PaymentMethodItem[];
+  onChange: (next: PaymentMethodItem[]) => void;
+  onBusyChange: (busy: boolean) => void;
+}) {
+  const patch = (i: number, p: Partial<PaymentMethodItem>) => onChange(value.map((m, j) => (j === i ? { ...m, ...p } : m)));
+  return (
+    <div className="grid gap-3">
+      {value.map((m, i) => (
+        <div key={i} className="grid gap-3 rounded-2xl bg-black/25 p-4 shadow-[inset_0_0_0_1px_var(--cs-line)] sm:grid-cols-[140px_1fr]">
+          <PhotoPicker
+            label="QR image"
+            max={1}
+            value={m.qr_url ? [m.qr_url] : []}
+            onChange={(next) => {
+              const list = typeof next === 'function' ? next(m.qr_url ? [m.qr_url] : []) : next;
+              patch(i, { qr_url: list[0] ?? null });
+            }}
+            onBusyChange={onBusyChange}
+          />
+          <div className="grid content-start gap-3">
+            <div className="flex items-end gap-2">
+              <AdminField label="Label" htmlFor={`pm-label-${i}`} className="flex-1">
+                <input
+                  id={`pm-label-${i}`}
+                  className={adminInputClass()}
+                  value={m.label}
+                  placeholder="GCash, Maya, BPI…"
+                  onChange={(e) => patch(i, { label: e.target.value })}
+                />
+              </AdminField>
+              <button
+                type="button"
+                className="cs-icon-btn mb-1 !h-9 !w-9 hover:!text-[var(--cs-red)]"
+                title="Remove"
+                aria-label="Remove payment method"
+                onClick={() => onChange(value.filter((_, j) => j !== i))}
+              >
+                <Trash2 />
+              </button>
+            </div>
+            <AdminField label="Account name" htmlFor={`pm-name-${i}`}>
+              <input
+                id={`pm-name-${i}`}
+                className={adminInputClass()}
+                value={m.account_name ?? ''}
+                placeholder="Juan D."
+                onChange={(e) => patch(i, { account_name: e.target.value })}
+              />
+            </AdminField>
+            <AdminField label="Number" htmlFor={`pm-no-${i}`}>
+              <input
+                id={`pm-no-${i}`}
+                className={adminInputClass()}
+                value={m.account_number ?? ''}
+                placeholder="09xx xxx xxxx"
+                onChange={(e) => patch(i, { account_number: e.target.value })}
+              />
+            </AdminField>
+          </div>
+        </div>
+      ))}
+      {value.length < 6 ? (
+        <button
+          type="button"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-gold/30 py-3 text-sm text-gold/80 transition hover:border-gold/60 hover:bg-gold/[0.05]"
+          onClick={() => onChange([...value, { label: value.length ? '' : 'GCash', account_name: '', account_number: '', qr_url: null }])}
+        >
+          <Plus className="h-4 w-4" /> Add payment QR
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /** Create or edit a fundraising drive and the products it sells. */
 export function DriveFormModal({
   campaign,
@@ -304,6 +386,7 @@ export function DriveFormModal({
       summary: form.summary,
       description: form.description,
       image_urls: form.image_urls,
+      payment_methods: isSale ? form.payment_methods.filter((m) => m.qr_url || m.account_number) : [],
       products: isSale
         ? [
             {
@@ -476,6 +559,21 @@ export function DriveFormModal({
               <span className="text-xs text-white/45">What this drive sells</span>
             </div>
             <ProductCard product={form.product} onChange={patchProduct} onBusyChange={setBusy} />
+          </section>
+        ) : null}
+
+        {isSale ? (
+          <section className="grid gap-3">
+            <div className="flex items-center gap-2">
+              <QrCode className="h-4 w-4 text-gold" />
+              <span className="cs-tile-title">Payment QR codes</span>
+              <span className="text-xs text-white/45">Shown to buyers right after they order</span>
+            </div>
+            <PaymentMethodsEditor
+              value={form.payment_methods}
+              onChange={(payment_methods) => setForm((f) => ({ ...f, payment_methods }))}
+              onBusyChange={setBusy}
+            />
           </section>
         ) : null}
         <button type="submit" hidden />

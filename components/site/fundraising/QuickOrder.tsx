@@ -1,15 +1,15 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, CheckCircle2, Copy, Minus, Plus, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Download, IdCard, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import type { CampaignProduct, PublicCampaign } from '@/lib/campaigns';
+import type { CampaignProduct, PaymentMethod, PublicCampaign } from '@/lib/campaigns';
 import { CHAPTERS } from '@/lib/chapters';
+import { shrinkImage } from '@/lib/shrinkImage';
 import { peso } from './format';
 
 const MAX_QTY = 24;
-
 
 type Placed = {
   referenceCode: string;
@@ -120,6 +120,169 @@ function ChapterInput({ value, onChange }: { value: string; onChange: (v: string
   );
 }
 
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={`Copy ${label}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(text);
+        setDone(true);
+        setTimeout(() => setDone(false), 1500);
+      }}
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-gold ring-1 ring-gold/30 hover:bg-gold/10"
+    >
+      {done ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+      {done ? 'Copied' : 'Copy'}
+    </button>
+  );
+}
+
+/** Shown after ordering: amount, reference code and the drive's payment QR codes. */
+function PaymentView({ placed, methods, onDone }: { placed: Placed; methods: PaymentMethod[]; onDone: () => void }) {
+  const [tab, setTab] = useState(0);
+  const method = methods[Math.min(tab, methods.length - 1)];
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 rounded-2xl bg-emerald-500/10 px-4 py-3 ring-1 ring-emerald-400/30">
+        <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
+        <p className="text-sm text-foreground/80">
+          Order placed{placed.emailed ? ' — a copy was sent to your email.' : '.'}
+        </p>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-2xl bg-black/30 p-3 ring-1 ring-white/10">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-foreground/50">Amount to pay</p>
+          <p className="mt-1 font-serif text-2xl font-bold text-gold">{peso(placed.totalAmount)}</p>
+        </div>
+        <div className="rounded-2xl bg-black/30 p-3 ring-1 ring-white/10">
+          <p className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-foreground/50">
+            Reference <CopyButton text={placed.referenceCode} label="reference code" />
+          </p>
+          <p className="mt-1 font-mono text-lg font-bold tracking-[0.12em] text-foreground">{placed.referenceCode}</p>
+        </div>
+      </div>
+
+      {method ? (
+        <div className="mt-4">
+          {methods.length > 1 ? (
+            <div className="mb-3 flex flex-wrap gap-2" role="tablist">
+              {methods.map((m, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === tab}
+                  onClick={() => setTab(i)}
+                  className={`rounded-full px-4 py-1.5 text-sm transition ${
+                    i === tab ? 'bg-gold font-semibold text-[#140a0c]' : 'bg-white/5 text-foreground/75 ring-1 ring-white/10 hover:ring-gold/50'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className="rounded-2xl bg-white p-3">
+            {method.qr_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={method.qr_url} alt={`${method.label} QR code`} className="mx-auto aspect-square w-full max-w-[260px] object-contain" />
+            ) : null}
+            <div className="mt-2 text-center text-[#140a0c]">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#730e1b]">{method.label}</p>
+              {method.account_name ? <p className="text-sm font-semibold">{method.account_name}</p> : null}
+              {method.account_number ? (
+                <p className="mt-0.5 flex items-center justify-center gap-2 font-mono text-sm">
+                  {method.account_number}
+                  <button
+                    type="button"
+                    className="text-[#730e1b] underline"
+                    onClick={() => void navigator.clipboard?.writeText(method.account_number ?? '')}
+                  >
+                    copy
+                  </button>
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {method.qr_url ? (
+            <a
+              href={method.qr_url}
+              download
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-1.5 text-xs text-gold hover:underline"
+            >
+              <Download className="h-3.5 w-3.5" /> Save QR image
+            </a>
+          ) : null}
+          <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-foreground/75">
+            <li>Scan the QR in your {method.label} app, or send to the number above.</li>
+            <li>
+              Pay exactly <strong className="text-gold">{peso(placed.totalAmount)}</strong> and put{' '}
+              <strong className="font-mono text-foreground">{placed.referenceCode}</strong> in the message.
+            </li>
+            <li>We’ll confirm your payment and tell you when it’s ready to claim.</li>
+          </ol>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-2xl border-l-2 border-gold bg-gold/5 p-4 text-sm leading-relaxed text-foreground/75">
+          <strong className="text-foreground">Next:</strong> pay any chapter officer and show your reference code. We’ll let you know
+          when it’s ready to claim.
+        </div>
+      )}
+
+      <button type="button" onClick={onDone} className="cta-primary mt-6 w-full text-sm uppercase tracking-[0.18em]">
+        Done
+      </button>
+    </div>
+  );
+}
+
+/** Optional DeMolay ID photo: pick, preview, remove. */
+function IdPhotoField({ file, onChange }: { file: File | null; onChange: (f: File | null) => void }) {
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+
+  return (
+    <div className={labelClass}>
+      <span>
+        DeMolay ID <span className="normal-case tracking-normal text-foreground/35">(optional)</span>
+      </span>
+      {file && preview ? (
+        <div className="flex items-center gap-3 rounded-xl bg-black/40 p-2 ring-1 ring-white/10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="Your DeMolay ID" className="h-14 w-20 rounded-lg object-cover" />
+          <span className="min-w-0 flex-1 truncate text-sm normal-case tracking-normal text-foreground/75">{file.name}</span>
+          <button type="button" onClick={() => onChange(null)} className="px-2 text-xs normal-case tracking-normal text-rose-300 hover:underline">
+            Remove
+          </button>
+        </div>
+      ) : (
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-gold/30 px-3.5 py-3 text-sm normal-case tracking-normal text-foreground/60 transition hover:border-gold/60 hover:bg-gold/[0.04]">
+          <IdCard className="h-5 w-5 text-gold/70" />
+          Upload a photo of your ID
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              onChange(e.currentTarget.files?.[0] ?? null);
+              e.currentTarget.value = '';
+            }}
+          />
+        </label>
+      )}
+      <span className="normal-case tracking-normal text-[11px] text-foreground/35">Only chapter officers can see it.</span>
+    </div>
+  );
+}
+
 const emptyForm = { name: '', chapter: '', email: '', phone: '', notes: '' };
 
 /** Buyer details modal: summary, form, then the reference code. Rendered into <body>. */
@@ -140,7 +303,7 @@ function OrderModal({
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [idFile, setIdFile] = useState<File | null>(null);
   const total = product.price * selection.quantity;
   const summary = `${selection.option ? `${selection.option} × ` : '× '}${selection.quantity}`;
 
@@ -163,11 +326,21 @@ function OrderModal({
     setError('');
     setSending(true);
     try {
+      let idPhotoPath: string | null = null;
+      if (idFile) {
+        const body = new FormData();
+        body.append('file', await shrinkImage(idFile));
+        const up = await fetch(`/api/campaigns/${campaign.slug}/id-upload`, { method: 'POST', body });
+        const upData = await up.json().catch(() => ({}));
+        if (!up.ok) throw new Error(upData.error || 'Could not upload your ID photo.');
+        idPhotoPath = upData.path;
+      }
       const res = await fetch(`/api/campaigns/${campaign.slug}/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
+          id_photo_path: idPhotoPath,
           items: [{ productId: product.id, option: selection.option, quantity: selection.quantity }],
         }),
       });
@@ -193,7 +366,7 @@ function OrderModal({
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label="Place your order"
+        aria-label={placed ? 'Pay for your order' : 'Place your order'}
         className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-gold/25 bg-[#0f0b0d] shadow-2xl sm:max-w-md sm:rounded-3xl"
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -218,29 +391,7 @@ function OrderModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           {placed ? (
-            <div className="text-center">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
-              <p className="mt-3 text-sm text-foreground/65">Order placed! Your reference code:</p>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(placed.referenceCode);
-                  setCopied(true);
-                }}
-                className="mx-auto mt-3 flex items-center gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-5 py-3 font-mono text-2xl font-bold tracking-[0.15em] text-gold"
-              >
-                {placed.referenceCode}
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4 opacity-60" />}
-              </button>
-              <div className="mt-5 rounded-2xl border-l-2 border-gold bg-gold/5 p-4 text-left text-sm leading-relaxed text-foreground/75">
-                <strong className="text-foreground">Next:</strong> pay any chapter officer (cash or GCash) and show this code.
-                We’ll let you know when it’s ready to claim.
-                {placed.emailed ? <span className="mt-2 block text-xs text-foreground/50">A copy was sent to your email.</span> : null}
-              </div>
-              <button type="button" onClick={onClose} className="cta-primary mt-6 w-full text-sm uppercase tracking-[0.18em]">
-                Done
-              </button>
-            </div>
+            <PaymentView placed={placed} methods={campaign.payment_methods} onDone={onClose} />
           ) : (
             <form id="quick-order-form" onSubmit={submit} className="grid gap-3">
               <label className={labelClass}>
@@ -283,6 +434,7 @@ function OrderModal({
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
               </label>
+              <IdPhotoField file={idFile} onChange={setIdFile} />
               {error ? <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p> : null}
             </form>
           )}
@@ -298,7 +450,11 @@ function OrderModal({
             >
               {sending ? 'Placing order…' : `Place order · ${peso(total)}`}
             </button>
-            <p className="mt-2.5 text-center text-[11px] text-foreground/40">No online payment. Pay an officer after ordering.</p>
+            <p className="mt-2.5 text-center text-[11px] text-foreground/40">
+              {campaign.payment_methods.length
+                ? `You’ll see the ${campaign.payment_methods.map((m) => m.label).join(' / ')} QR after placing your order.`
+                : 'Pay a chapter officer after ordering.'}
+            </p>
           </div>
         ) : null}
       </motion.div>

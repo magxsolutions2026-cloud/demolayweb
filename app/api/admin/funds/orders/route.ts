@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { execute, query } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { parseOrderStatus, sanitizeText } from '@/lib/fundsValidation';
+import { signedUrls } from '@/lib/storage';
 
 type OrderRow = Record<string, unknown> & { id: number };
 type ItemRow = {
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
 
   const orders = await query<OrderRow>(
     `SELECT o.id, o.campaign_id, c.name AS campaign_name, c.slug AS campaign_slug, o.reference_code, o.status,
-            o.brother_name, o.buyer_chapter, o.email, o.phone, o.total_amount, o.notes, o.admin_note,
+            o.brother_name, o.buyer_chapter, o.email, o.phone, o.total_amount, o.notes, o.admin_note, o.id_photo_path,
             o.created_at, o.paid_at, o.claimed_at, o.updated_at
      FROM campaign_orders o
      INNER JOIN campaigns c ON c.id = o.campaign_id
@@ -48,9 +49,14 @@ export async function GET(request: Request) {
     byOrder.set(Number(item.order_id), list);
   }
 
+  // ID photos live in a private bucket: hand admins links that expire in an hour.
+  const idLinks = await signedUrls(orders.map((o) => String(o.id_photo_path ?? '')).filter(Boolean));
+
   return NextResponse.json({
-    orders: orders.map((o) => ({
+    orders: orders.map(({ id_photo_path, ...o }) => ({
       ...o,
+      has_id_photo: !!id_photo_path,
+      id_photo_url: id_photo_path ? idLinks.get(String(id_photo_path)) ?? null : null,
       total_amount: Number(o.total_amount ?? 0),
       items: (byOrder.get(Number(o.id)) ?? []).map((i) => ({
         ...i,

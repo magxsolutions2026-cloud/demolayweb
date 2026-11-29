@@ -23,6 +23,7 @@ export type OrderEmail = {
   referenceCode: string;
   items: OrderEmailItem[];
   total: number;
+  paymentMethods?: { label: string; account_name: string | null; account_number: string | null; qr_url: string | null }[];
 };
 
 const peso = (n: number) =>
@@ -75,7 +76,14 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
     ...lines.map((l) => `- ${l.text} — ${l.total}`),
     `Total: ${peso(order.total)}`,
     '',
-    'Next step: pay any chapter officer (cash or GCash) and show your reference code.',
+    ...(order.paymentMethods?.length
+      ? [
+          `Next step: pay ${peso(order.total)} using any of these, with ${order.referenceCode} in the message:`,
+          ...order.paymentMethods.map(
+            (m) => `- ${m.label}: ${[m.account_name, m.account_number].filter(Boolean).join(' · ')}${m.qr_url ? ` (QR: ${m.qr_url})` : ''}`,
+          ),
+        ]
+      : ['Next step: pay any chapter officer (cash or GCash) and show your reference code.']),
     'We will let you know when your order is ready to claim.',
     '',
     `Drive page: ${order.campaignUrl}`,
@@ -107,9 +115,22 @@ export async function sendOrderConfirmationEmail(order: OrderEmail): Promise<boo
         <td style="padding:12px 0;text-align:right;font-weight:bold">${peso(order.total)}</td></tr>
       </table>
       <p style="background:#faf6e8;border-left:3px solid #d4af37;padding:12px;font-size:14px">
-        <strong>Next step:</strong> pay any chapter officer (cash or GCash) and show your reference code.
+        <strong>Next step:</strong> ${
+          order.paymentMethods?.length
+            ? `pay <strong>${peso(order.total)}</strong> using any option below and put <strong>${escapeHtml(order.referenceCode)}</strong> in the message.`
+            : 'pay any chapter officer (cash or GCash) and show your reference code.'
+        }
         We will let you know when your order is ready to claim.
       </p>
+      ${(order.paymentMethods ?? [])
+        .map(
+          (m) => `<div style="border:1px solid #eee;border-radius:10px;padding:12px;margin:8px 0;text-align:center">
+        <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#730e1b;font-weight:bold">${escapeHtml(m.label)}</div>
+        ${m.qr_url ? `<img src="${escapeHtml(m.qr_url)}" alt="${escapeHtml(m.label)} QR" width="180" style="margin:8px auto;display:block" />` : ''}
+        <div style="font-size:14px">${escapeHtml([m.account_name, m.account_number].filter(Boolean).join(' · '))}</div>
+      </div>`,
+        )
+        .join('')}
       <p style="font-size:13px"><a href="${escapeHtml(order.campaignUrl)}" style="color:#730e1b">View the fundraiser</a></p>
       <p style="font-size:12px;color:#888">T. De Leon Chapter 47, Order of DeMolay</p>
     </div>

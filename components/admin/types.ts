@@ -75,6 +75,9 @@ export interface CampaignOrderItem {
   status: OrderStatus;
   brother_name: string;
   buyer_chapter: string | null;
+  has_id_photo?: boolean;
+  /** Signed link to the buyer's DeMolay ID photo (expires after an hour). */
+  id_photo_url?: string | null;
   email: string;
   phone: string | null;
   total_amount: number;
@@ -102,6 +105,13 @@ export interface CampaignProductItem {
   is_active: boolean;
 }
 
+export interface PaymentMethodItem {
+  label: string;
+  account_name: string | null;
+  account_number: string | null;
+  qr_url: string | null;
+}
+
 export interface CampaignItem {
   id: number;
   name: string;
@@ -114,6 +124,7 @@ export interface CampaignItem {
   summary: string | null;
   description: string | null;
   image_urls: string[];
+  payment_methods: PaymentMethodItem[];
   raised: number;
   order_count: number;
   pending_count: number;

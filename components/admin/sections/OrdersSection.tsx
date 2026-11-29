@@ -392,6 +392,22 @@ export function OrdersSection() {
                 <dt>Chapter</dt>
                 <dd>{open.buyer_chapter || '—'}</dd>
               </div>
+              <div className="is-wide">
+                <dt>DeMolay ID</dt>
+                <dd>
+                  {open.id_photo_url ? (
+                    <a href={open.id_photo_url} target="_blank" rel="noreferrer" className="block w-fit">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={open.id_photo_url} alt={`DeMolay ID of ${open.brother_name}`} className="max-h-48 rounded-xl ring-1 ring-white/10" />
+                      <span className="mt-1 block text-xs text-gold hover:underline">Open full size</span>
+                    </a>
+                  ) : open.has_id_photo ? (
+                    <span className="text-white/50">Uploaded, but the link could not be created. Refresh the page.</span>
+                  ) : (
+                    <span className="text-white/40">Not provided</span>
+                  )}
+                </dd>
+              </div>
               <div>
                 <dt>Email</dt>
                 <dd>

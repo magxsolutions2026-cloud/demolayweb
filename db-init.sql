@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS campaigns (
   description TEXT,
   cover_image_url VARCHAR(512),
   image_urls JSONB,
+  payment_methods JSONB,             -- [{label, account_name, account_number, qr_url}]
   unit_price DECIMAL(12,2),
   size_options TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -147,6 +148,7 @@ CREATE TABLE IF NOT EXISTS campaign_orders (
   unit_price DECIMAL(12,2),          -- legacy
   total_amount DECIMAL(12,2) NOT NULL,
   notes TEXT,
+  id_photo_path VARCHAR(512),        -- private bucket path of the buyer's DeMolay ID photo
   status VARCHAR(16) NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'paid', 'claimed', 'cancelled')),
   reference_code VARCHAR(16),

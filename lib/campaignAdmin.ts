@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { parseCampaignImageUrls, serializeCampaignImageUrls } from '@/lib/campaignImages';
-import { loadProducts, RAISED_SQL } from '@/lib/campaigns';
+import { loadProducts, parsePaymentMethods, RAISED_SQL, type PaymentMethod } from '@/lib/campaigns';
 import { query, type TxClient } from '@/lib/db';
 import {
   parseAmount,
@@ -17,7 +17,7 @@ import {
 } from '@/lib/fundsValidation';
 
 export const ADMIN_CAMPAIGN_SELECT = `SELECT c.id, c.name, c.slug, c.goal_amount, c.start_date, c.end_date, c.status, c.campaign_type,
-       c.summary, c.description, c.cover_image_url, c.image_urls, c.created_at, c.updated_at,
+       c.summary, c.description, c.cover_image_url, c.image_urls, c.payment_methods, c.created_at, c.updated_at,
        ${RAISED_SQL} AS raised,
        COALESCE((SELECT COUNT(*) FROM campaign_orders WHERE campaign_id = c.id AND status <> 'cancelled'), 0) AS order_count,
        COALESCE((SELECT COUNT(*) FROM campaign_orders WHERE campaign_id = c.id AND status = 'pending'), 0) AS pending_count,
@@ -33,6 +33,7 @@ export async function loadAdminCampaigns(where = '', params: (string | number)[]
     goal_amount: Number(row.goal_amount ?? 0),
     cover_image_url: row.cover_image_url != null ? String(row.cover_image_url) : null,
     image_urls: parseCampaignImageUrls(row.image_urls, row.cover_image_url),
+    payment_methods: parsePaymentMethods(row.payment_methods),
     raised: Number(row.raised ?? 0),
     order_count: Number(row.order_count ?? 0),
     pending_count: Number(row.pending_count ?? 0),
@@ -74,6 +75,7 @@ export type CampaignInput = {
   summary: string | null;
   description: string | null;
   imageUrls: string[];
+  paymentMethods: PaymentMethod[];
   products: ProductInput[];
 };
 
@@ -136,6 +138,7 @@ export function parseCampaignBody(body: Record<string, unknown>): CampaignInput 
     summary: sanitizeText(body.summary || '').slice(0, 600) || null,
     description: sanitizeText(body.description) || null,
     imageUrls,
+    paymentMethods: campaignType === 'sale' ? parsePaymentMethods(body.payment_methods) : [],
     products,
   };
 }
@@ -155,6 +158,7 @@ export async function saveCampaign(tx: TxClient, input: CampaignInput, id?: numb
     input.description,
     input.imageUrls[0] || null,
     serializeCampaignImageUrls(input.imageUrls),
+    input.paymentMethods.length ? JSON.stringify(input.paymentMethods) : null,
   ];
 
   let campaignId = id ?? 0;
@@ -162,7 +166,7 @@ export async function saveCampaign(tx: TxClient, input: CampaignInput, id?: numb
     const { rowCount } = await tx.execute(
       `UPDATE campaigns
        SET name=?, slug=?, goal_amount=?, start_date=?, end_date=?, status=?, campaign_type=?, summary=?, description=?,
-           cover_image_url=?, image_urls=?, updated_at=CURRENT_TIMESTAMP
+           cover_image_url=?, image_urls=?, payment_methods=?, updated_at=CURRENT_TIMESTAMP
        WHERE id=?`,
       [...values, id],
     );
@@ -170,8 +174,8 @@ export async function saveCampaign(tx: TxClient, input: CampaignInput, id?: numb
   } else {
     const { rows } = await tx.execute(
       `INSERT INTO campaigns
-        (name, slug, goal_amount, start_date, end_date, status, campaign_type, summary, description, cover_image_url, image_urls)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (name, slug, goal_amount, start_date, end_date, status, campaign_type, summary, description, cover_image_url, image_urls, payment_methods)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id`,
       values,
     );

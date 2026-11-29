@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
-import { generateReferenceCode, todayIsoDate } from '@/lib/campaigns';
+import { generateReferenceCode, parsePaymentMethods, todayIsoDate } from '@/lib/campaigns';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { query, withTransaction } from '@/lib/db';
 import {
@@ -22,6 +22,7 @@ type CampaignRow = {
   status: string;
   start_date: string;
   end_date: string;
+  payment_methods: unknown;
 };
 
 type ProductRow = {
@@ -54,7 +55,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   }
 
   const [campaign] = await query<CampaignRow>(
-    `SELECT id, name, slug, campaign_type, status, start_date, end_date
+    `SELECT id, name, slug, campaign_type, status, start_date, end_date, payment_methods
      FROM campaigns WHERE slug = ? LIMIT 1`,
     [slug],
   );
@@ -72,6 +73,10 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   const email = sanitizeEmail(payload.email);
   const phone = sanitizePhone(payload.phone) || null;
   const notes = sanitizeText(payload.notes).slice(0, 1000) || null;
+  // Optional DeMolay ID photo, uploaded first to the private bucket under this drive's folder.
+  const rawIdPath = String(payload.id_photo_path ?? '').trim();
+  const idPhotoPath =
+    rawIdPath && rawIdPath.startsWith(`${slug}/`) && /^[a-z0-9-]+\/[A-Za-z0-9._-]+$/.test(rawIdPath) ? rawIdPath.slice(0, 512) : null;
 
   if (!buyerName) return NextResponse.json({ error: 'Please enter your name.' }, { status: 400 });
   if (!chapter) return NextResponse.json({ error: 'Please enter your chapter.' }, { status: 400 });
@@ -164,11 +169,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
       for (let attempt = 0; attempt < 5 && !orderId; attempt += 1) {
         referenceCode = generateReferenceCode();
         const { rows } = await tx.execute(
-          `INSERT INTO campaign_orders (campaign_id, brother_name, buyer_chapter, email, phone, total_amount, notes, status, reference_code)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+          `INSERT INTO campaign_orders (campaign_id, brother_name, buyer_chapter, email, phone, total_amount, notes, id_photo_path, status, reference_code)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
            ON CONFLICT (reference_code) DO NOTHING
            RETURNING id`,
-          [campaign.id, buyerName, chapter, email, phone, total, notes, referenceCode],
+          [campaign.id, buyerName, chapter, email, phone, total, notes, idPhotoPath, referenceCode],
         );
         orderId = Number(rows[0]?.id ?? 0);
       }
@@ -198,6 +203,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
       referenceCode: result.referenceCode,
       items: result.lines,
       total: result.total,
+      paymentMethods: parsePaymentMethods(campaign.payment_methods),
     });
 
     return NextResponse.json({
