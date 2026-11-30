@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Compass, RefreshCw, SendHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Compass, RefreshCw, SendHorizontal, X } from 'lucide-react';
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Logo from '@/components/Logo';
@@ -290,22 +290,6 @@ export default function Chatbot() {
               >
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold/75">Chapter guide</span>
                 <span className="block text-sm font-semibold text-foreground">Ask the chapter</span>
-              </motion.span>
-            )}
-          </AnimatePresence>
-          <AnimatePresence initial={false} mode="popLayout">
-            {shouldCompactLauncher ? null : (
-              <motion.span
-                layout
-                initial={prefersReducedMotion ? false : { opacity: 0, width: 0, scale: 0.84, x: -10, filter: 'blur(6px)', marginLeft: 0 }}
-                animate={{ opacity: 1, width: 32, scale: 1, x: 0, filter: 'blur(0px)', marginLeft: 12 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, width: 0, scale: 0.84, x: -10, filter: 'blur(6px)', marginLeft: 0 }}
-                transition={launcherTransition}
-                className="overflow-hidden"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-gold transition group-hover:border-gold/35 group-hover:bg-gold/10">
-                  <Sparkles className="h-4 w-4" />
-                </span>
               </motion.span>
             )}
           </AnimatePresence>
