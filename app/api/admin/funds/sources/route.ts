@@ -35,7 +35,24 @@ export async function GET(request: Request) {
       })
     : rows;
 
-  return NextResponse.json({ sources: filtered });
+  // Paid fundraiser orders, one row per drive per payment day (same rule as the funds totals and term
+  // reports). Shown read-only in the Fund sources list; never stored, so nothing is counted twice.
+  let orderDays: Record<string, unknown>[] = [];
+  try {
+    orderDays = (await query(
+      `SELECT o.campaign_id, c.name AS campaign_name, COALESCE(o.paid_at, o.created_at)::date AS day,
+              COUNT(*) AS count, COALESCE(SUM(o.total_amount), 0) AS amount
+       FROM campaign_orders o
+       LEFT JOIN campaigns c ON c.id = o.campaign_id
+       WHERE o.status IN ('paid', 'ready', 'claimed')
+       GROUP BY o.campaign_id, c.name, day
+       ORDER BY day DESC`,
+    )) as Record<string, unknown>[];
+  } catch (error) {
+    console.error('[funds] order days failed', error);
+  }
+
+  return NextResponse.json({ sources: filtered, orderDays });
 }
 
 export async function POST(request: Request) {

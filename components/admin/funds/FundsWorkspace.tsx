@@ -58,7 +58,28 @@ type FundSourceRow = {
   description: string | null;
   campaign_id: number | null;
   campaign_name?: string | null;
+  /** Set on read-only rows built from paid fundraiser orders (one per drive per payment day). */
+  auto?: { count: number; campaignId: number | null };
 };
+
+type OrderDay = { campaign_id: number | null; campaign_name: string | null; day: string; count: number | string; amount: number | string };
+
+/** Paid orders as read-only Fund sources rows; negative ids never clash with real ones. */
+function orderDayRows(days: OrderDay[]): FundSourceRow[] {
+  return days.map((d, i) => {
+    const count = Number(d.count) || 0;
+    return {
+      id: -(i + 1),
+      title: `${d.campaign_name || 'Fundraiser'} — ${count} paid ${count === 1 ? 'order' : 'orders'}`,
+      amount: num(d.amount),
+      source_type: 'orders',
+      source_date: String(d.day).slice(0, 10),
+      description: null,
+      campaign_id: d.campaign_id,
+      auto: { count, campaignId: d.campaign_id },
+    };
+  });
+}
 
 type DisbursementRow = {
   id: number;
@@ -137,6 +158,7 @@ const SOURCE_TYPE_LABEL: Record<string, string> = {
   contributions: 'Contributions',
   sponsors: 'Sponsors',
   other: 'Other',
+  orders: 'Fundraiser orders',
 };
 
 function fundSourceTypeLabel(row: FundSourceRow): string {
@@ -217,6 +239,7 @@ export function FundsWorkspace({
 
   const [summary, setSummary] = useState<FundsSummary | null>(null);
   const [sources, setSources] = useState<FundSourceRow[]>([]);
+  const [orderRows, setOrderRows] = useState<FundSourceRow[]>([]);
   const [disbursements, setDisbursements] = useState<DisbursementRow[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
   const [terms, setTerms] = useState<LedgerTerm[]>([]);
@@ -275,6 +298,7 @@ export function FundsWorkspace({
         activity: sJson.activity || [],
       });
       setSources(srcJson.sources || []);
+      setOrderRows(orderDayRows(srcJson.orderDays || []));
       setDisbursements(dJson.disbursements || []);
       setCampaigns(cJson.campaigns || []);
       // Terms are optional: the ledger still loads if the terms migration has not been applied.
@@ -317,7 +341,7 @@ export function FundsWorkspace({
 
   const filteredSources = useMemo(() => {
     const q = srcSearch.trim().toLowerCase();
-    let rows = [...sources];
+    let rows = [...sources, ...orderRows];
     if (q) {
       rows = rows.filter((r) => {
         const spec = String(r.source_specify || '').toLowerCase();
@@ -341,7 +365,7 @@ export function FundsWorkspace({
       return srcOrder === 'asc' ? d : -d;
     });
     return rows;
-  }, [sources, srcSearch, srcSort, srcOrder, terms, srcTerm]);
+  }, [sources, orderRows, srcSearch, srcSort, srcOrder, terms, srcTerm]);
 
   const srcPages = Math.max(1, Math.ceil(filteredSources.length / PAGE));
   const srcSlice = filteredSources.slice((srcPage - 1) * PAGE, srcPage * PAGE);
@@ -423,8 +447,9 @@ export function FundsWorkspace({
       return `${JSON.stringify(t?.title ?? '')},${JSON.stringify(t?.mc ?? '')}`;
     };
     lines.push('Fund sources (title,amount,type,date,term,master_councilor)');
-    sources.forEach((s) => {
-      lines.push(`${JSON.stringify(s.title)},${num(s.amount)},${s.source_type},${s.source_date},${csvTerm(s.source_date)}`);
+    [...sources, ...orderRows].forEach((s) => {
+      const type = s.auto ? 'fundraiser orders' : s.source_type;
+      lines.push(`${JSON.stringify(s.title)},${num(s.amount)},${type},${s.source_date},${csvTerm(s.source_date)}`);
     });
     lines.push('');
     lines.push('Disbursements (title,amount,category,date,term,master_councilor)');
@@ -677,25 +702,43 @@ export function FundsWorkspace({
                         {fundSourceTypeLabel(row)} · {row.source_date}
                         {row.campaign_name ? ` · ${row.campaign_name}` : ''}
                       </p>
-                      <TermChip term={termFor(terms, row.source_date)} />
+                      <span className="flex flex-wrap gap-2">
+                        <TermChip term={termFor(terms, row.source_date)} />
+                        {row.auto ? (
+                          <span className="mt-2 inline-flex">
+                            <StatusChip tone="muted">Auto from Orders</StatusChip>
+                          </span>
+                        ) : null}
+                      </span>
                       {row.description ? (
                         <p className="text-foreground/45 mt-1 line-clamp-2 text-sm">{row.description}</p>
                       ) : null}
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-gold text-lg font-bold tabular-nums">{formatCurrency(num(row.amount))}</span>
-                      <button
-                        type="button"
-                        className="text-foreground/50 hover:text-gold rounded-lg p-2 transition"
-                        onClick={() => {
-                          setSourceEdit(row);
-                          setSourceModal(true);
-                        }}
-                        aria-label="Edit"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      {canDelete ? (
+                      {row.auto ? (
+                        <Link
+                          href={`${ADMIN_BASE}/orders${row.auto.campaignId ? `?drive=${row.auto.campaignId}` : ''}`}
+                          className="cs-btn cs-btn-ghost cs-btn-sm"
+                          title="Order rows come from paid orders. Change the order to change this row."
+                        >
+                          View orders
+                        </Link>
+                      ) : null}
+                      {row.auto ? null : (
+                        <button
+                          type="button"
+                          className="text-foreground/50 hover:text-gold rounded-lg p-2 transition"
+                          onClick={() => {
+                            setSourceEdit(row);
+                            setSourceModal(true);
+                          }}
+                          aria-label="Edit"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
+                      {canDelete && !row.auto ? (
                         <button
                           type="button"
                           className="text-foreground/50 hover:text-rose-400 rounded-lg p-2 transition"
