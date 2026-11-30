@@ -9,9 +9,9 @@ const geometry = (w: number, h: number): BezelFrame => {
   const lg = w >= 520;
   const inset = lg ? 12 : 9;
   const radius = lg ? 24 : 18;
-  const top = Math.min(lg ? 118 : 92, w * 0.24);
-  // Notch sits toward the top-left corner (just past the rounded corner), not centered.
-  return { w, h, inset, radius, top, bottom: Math.min(lg ? 90 : 70, w * 0.18), depth: lg ? 34 : 28, cx: inset + radius + top + 6 };
+  // Status tab flush with the top-left edge; its flat part fits the label, then it slants up.
+  const bottom = Math.min(lg ? 106 : 88, w * 0.3);
+  return { w, h, inset, radius, top: bottom + (lg ? 26 : 22), bottom, depth: lg ? 34 : 28, notch: 'left' };
 };
 
 /**
@@ -142,7 +142,7 @@ export default function ProductVitrine({
           {(() => {
             const o = frame.inset + 12;
             const l = 14;
-            const t = frame.inset + frame.depth + 10;
+            const t = frame.inset + frame.depth + 12;
             return (
               <g stroke="rgba(212,175,55,0.75)" strokeWidth="1.5" fill="none">
                 <path d={`M${o} ${t + l}V${t}H${o + l}`} />
@@ -158,8 +158,8 @@ export default function ProductVitrine({
       {/* Status in the notch */}
       {frame ? (
         <p
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap font-mono text-[0.6rem] uppercase tracking-[0.24em] text-gold sm:text-[0.65rem]"
-          style={{ top: frame.inset + frame.depth / 2, left: frame.cx }}
+          className="absolute flex -translate-y-1/2 items-center gap-2 whitespace-nowrap font-mono text-[0.6rem] uppercase tracking-[0.24em] text-gold sm:text-[0.65rem]"
+          style={{ top: frame.inset + frame.depth / 2, left: frame.inset + 14 }}
         >
           <span className={`vitrine-dot h-1.5 w-1.5 rounded-full ${live ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-foreground/40'}`} aria-hidden />
           {status}
