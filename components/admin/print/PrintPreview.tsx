@@ -1,49 +1,48 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { Download, Minus, Plus, Printer, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { AlertCircle, Download, ExternalLink, FileText, LoaderCircle, Printer, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BRAND_SPONSOR, BRAND_TITLE } from '@/lib/brand';
+import type { BuiltPdf } from './pdfKit';
 
-const ZOOMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3];
+/** Result of one build; it is stale (still loading) while its `key` differs from the current buildKey. */
+type Built = { key: string } & ({ status: 'error'; message: string } | { status: 'ready'; url: string; pdf: BuiltPdf });
 
 /**
- * Shared full-screen print preview: a glass control bar (title, page controls, zoom, Print, PDF, close)
- * over a live A4 sheet on a gold grid. Printing uses the browser dialog and prints only the sheet.
+ * Print preview dialog (same flow as the dispatch app): builds the real PDF, shows it in the browser's
+ * PDF viewer, and offers Print, Download and Open in new tab. What you see is exactly what prints.
+ * `buildKey` changes whenever the options behind `build` change, so the PDF is rebuilt.
  * Styles live in admin-theme.css under `.pp-*`. Mount it only while open.
  */
 export function PrintPreview({
   title,
-  kicker = 'Print preview',
-  onClose,
+  subtitle,
+  build,
+  buildKey = '',
   controls,
-  onPdf,
-  pdfBusy,
-  canPrint = true,
-  pageMargin = '12mm',
-  footer,
-  children,
+  onClose,
 }: {
   title: string;
-  kicker?: string;
-  onClose: () => void;
-  /** Filters and options shown in the bar. */
+  subtitle?: string;
+  build: () => Promise<BuiltPdf>;
+  buildKey?: string;
+  /** Filters and options, shown in a row under the header. */
   controls?: React.ReactNode;
-  /** Shows a PDF button when given. */
-  onPdf?: () => void;
-  pdfBusy?: boolean;
-  canPrint?: boolean;
-  pageMargin?: string;
-  /** Short line under the sheet (screen only), e.g. a record count. */
-  footer?: React.ReactNode;
-  children: React.ReactNode;
+  onClose: () => void;
 }) {
   const reduce = useReducedMotion();
-  const [zoom, setZoom] = useState(3);
+  const [built, setBuilt] = useState<Built | null>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const buildRef = useRef(build);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    buildRef.current = build;
+    closeRef.current = onClose;
+  });
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
@@ -51,86 +50,114 @@ export function PrintPreview({
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let url = '';
+    buildRef
+      .current()
+      .then((pdf) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(pdf.blob);
+        setBuilt({ key: buildKey, status: 'ready', url, pdf });
+      })
+      .catch((err: unknown) => {
+        console.error(err);
+        if (!cancelled) setBuilt({ key: buildKey, status: 'error', message: err instanceof Error ? err.message : 'Something went wrong.' });
+      });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [buildKey]);
+
+  const current = built?.key === buildKey ? built : null;
+  const ready = current?.status === 'ready' ? current : null;
+
+  const print = () => {
+    if (!ready) return;
+    try {
+      frameRef.current?.contentWindow?.focus();
+      frameRef.current?.contentWindow?.print();
+    } catch {
+      window.open(ready.url, '_blank', 'noopener');
+    }
+  };
+
+  const download = () => {
+    if (!ready) return;
+    const a = document.createElement('a');
+    a.href = ready.url;
+    a.download = ready.pdf.name;
+    a.click();
+  };
 
   return createPortal(
-    <motion.div
-      className="pp-root"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      initial={reduce ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-    >
-      <style>{`@page { size: A4; margin: ${pageMargin}; }`}</style>
-
-      <div className="pp-bar">
-        <div className="pp-title">
-          <span className="pp-kicker">{kicker}</span>
-          <h2>{title}</h2>
-        </div>
-        {controls ? <div className="pp-controls">{controls}</div> : null}
-        <div className="pp-actions">
-          <div className="pp-zoom" aria-label="Zoom">
-            <button type="button" onClick={() => setZoom((z) => z - 1)} disabled={zoom === 0} aria-label="Zoom out">
-              <Minus />
+    <div className="pp-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <motion.div
+        className="pp-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pp-title"
+        initial={reduce ? false : { opacity: 0, y: 10, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="pp-head">
+          <span className="pp-chip-icon">
+            <FileText />
+          </span>
+          <div className="pp-heading">
+            <h2 id="pp-title">{title}</h2>
+            {subtitle ? <p>{subtitle}</p> : null}
+          </div>
+          <div className="pp-tools">
+            <button type="button" className="cs-btn cs-btn-primary cs-btn-sm" onClick={print} disabled={!ready}>
+              <Printer /> <span>Print</span>
             </button>
-            <span>{Math.round(ZOOMS[zoom] * 100)}%</span>
-            <button type="button" onClick={() => setZoom((z) => z + 1)} disabled={zoom === ZOOMS.length - 1} aria-label="Zoom in">
-              <Plus />
+            <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={download} disabled={!ready}>
+              <Download /> <span>Download</span>
+            </button>
+            <a
+              className="cs-btn cs-btn-ghost cs-btn-sm"
+              href={ready?.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!ready}
+              onClick={(e) => !ready && e.preventDefault()}
+            >
+              <ExternalLink /> <span>Open in new tab</span>
+            </a>
+            <button type="button" className="pp-close" onClick={onClose} aria-label="Close preview">
+              <X />
             </button>
           </div>
-          {onPdf ? (
-            <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={onPdf} disabled={!canPrint || pdfBusy}>
-              <Download /> {pdfBusy ? 'Building…' : 'PDF'}
-            </button>
-          ) : null}
-          <button type="button" className="cs-btn cs-btn-primary cs-btn-sm" onClick={() => window.print()} disabled={!canPrint}>
-            <Printer /> Print
-          </button>
-          <button type="button" className="pp-close" onClick={onClose} aria-label="Close print preview">
-            <X />
-          </button>
         </div>
-      </div>
 
-      <div className="pp-stage">
-        <motion.div
-          className="pp-sheet-wrap"
-          style={{ zoom: ZOOMS[zoom] }}
-          initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <article className="pp-sheet font-serif">{children}</article>
-          <div className="pp-meta">
-            <span>A4 · Portrait</span>
-            <span>{footer ?? 'Esc to close'}</span>
+        {controls ? <div className="pp-filters">{controls}</div> : null}
+
+        {ready ? (
+          <iframe ref={frameRef} className="pp-frame" title={title} src={ready.url} />
+        ) : (
+          <div className="pp-status" role="status">
+            {current?.status === 'error' ? (
+              <div className="pp-empty">
+                <span className="pp-chip-icon is-danger">
+                  <AlertCircle />
+                </span>
+                <h3>Could not generate the report</h3>
+                <p>{current.message}</p>
+              </div>
+            ) : (
+              <span className="pp-loading">
+                <LoaderCircle /> Generating report…
+              </span>
+            )}
           </div>
-        </motion.div>
-      </div>
-    </motion.div>,
+        )}
+      </motion.div>
+    </div>,
     document.body,
-  );
-}
-
-/** Chapter letterhead used on every printed sheet. */
-export function PrintLetterhead() {
-  return (
-    <>
-      <header className="flex items-center justify-between gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-192.png" alt="" className="h-[4.6rem] w-[4.6rem] object-contain" />
-        <div className="text-center font-serif">
-          <p className="text-[1.4rem] font-bold leading-tight text-[#730e1b]">{BRAND_TITLE}</p>
-          <p className="mt-1 text-[13px] italic text-[#282828]">{BRAND_SPONSOR}</p>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/isabela-masonic-lodge-60-logo.jpg" alt="" className="h-[4.6rem] w-[4.6rem] object-contain" />
-      </header>
-      <div className="mt-4 border-t-2 border-[#730e1b]" />
-      <div className="mt-[3px] border-t border-[#d4af37]" />
-    </>
   );
 }
