@@ -46,7 +46,7 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
     title: 'Fundraising',
     items: [
       { href: `${ADMIN_BASE}/orders`, label: 'Orders', icon: ReceiptText, badge: 'orders' },
-      { href: `${ADMIN_BASE}/drives`, label: 'Drives', icon: ShoppingBag },
+      { href: `${ADMIN_BASE}/fundraisers`, label: 'Fundraisers', icon: ShoppingBag },
       { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
     ],
   },

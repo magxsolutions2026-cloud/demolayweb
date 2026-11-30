@@ -195,7 +195,7 @@ export function OrdersSection() {
       : (linkedOrderId ? orders.find((o) => o.id === linkedOrderId)?.campaign_id : undefined) ??
         (driveCards.length === 1 ? driveCards[0].id : null));
   const picking = !allDrives && !driveId;
-  const driveName = allDrives ? 'All drives' : drives.find(([id]) => id === driveId)?.[1] ?? 'Drive';
+  const driveName = allDrives ? 'All fundraisers' : drives.find(([id]) => id === driveId)?.[1] ?? 'Fundraiser';
   /** Keeps the current drive (or "all") on links within Orders. */
   const driveQuery = allDrives ? '&drive=all' : driveId ? `&drive=${driveId}` : '';
 
@@ -351,7 +351,7 @@ export function OrdersSection() {
   if (picking) {
     return (
       <>
-        <PageHeader kicker="Fundraising" title="Orders" lead="Choose a drive to see its orders." />
+        <PageHeader kicker="Fundraising" title="Orders" lead="Choose a fundraiser to see its orders." />
         <OrdersDrivePicker
           drives={driveCards}
           loading={booting || driveRows === null}
@@ -372,7 +372,7 @@ export function OrdersSection() {
           <>
             {driveCards.length > 1 ? (
               <button type="button" className="cs-btn cs-btn-ghost" onClick={() => set({ drive: null, status: null, order: null })}>
-                <ArrowLeftRight /> Change drive
+                <ArrowLeftRight /> Change fundraiser
               </button>
             ) : null}
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportOrdersCsv(rows, exportTitle)} disabled={!rows.length}>
@@ -715,7 +715,7 @@ export function OrdersSection() {
         open={cancelIds.length > 0}
         onClose={() => !busy && setCancelIds([])}
         title="Cancel this order?"
-        message="The items go back into stock and the order will not count toward the drive. You can restore it later."
+        message="The items go back into stock and the order will not count toward the fundraiser. You can restore it later."
         confirmLabel="Cancel order"
         danger
         loading={busy}

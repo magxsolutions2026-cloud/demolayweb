@@ -182,8 +182,8 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
 
     autoTable(doc, {
       ...tableOpts,
-      startY: annex('ANNEX B · FUNDRAISER ORDERS BY DRIVE'),
-      head: [['#', 'Drive', 'Paid orders', 'Amount']],
+      startY: annex('ANNEX B · ORDERS BY FUNDRAISER'),
+      head: [['#', 'Fundraiser', 'Paid orders', 'Amount']],
       body: orders.length
         ? orders.map((r, i) => [String(i + 1), r.drive, String(r.count), pdfMoney(r.amount)])
         : none(4, 'No paid fundraiser orders in this term.'),

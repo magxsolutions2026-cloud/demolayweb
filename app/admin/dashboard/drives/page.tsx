@@ -1,13 +1,7 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { DrivesSection } from '@/components/admin/sections/DrivesSection';
+import { redirect } from 'next/navigation';
+import { ADMIN_BASE } from '@/components/admin/shell/nav';
 
-export const metadata: Metadata = { title: 'Drives · Admin console' };
-
+/** Old address of the Fundraisers page; keeps bookmarks working. */
 export default function Page() {
-  return (
-    <Suspense>
-      <DrivesSection />
-    </Suspense>
-  );
+  redirect(`${ADMIN_BASE}/fundraisers`);
 }

@@ -47,7 +47,7 @@ export function OrderPrintPreview({
   );
   const amount = rows.reduce((n, o) => n + (o.status === 'cancelled' ? 0 : o.total_amount), 0);
 
-  const driveName = drive ? drives.find(([id]) => id === drive)?.[1] ?? 'Drive' : 'All drives';
+  const driveName = drive ? drives.find(([id]) => id === drive)?.[1] ?? 'Fundraiser' : 'All fundraisers';
   const statusText = status === 'all' ? 'All orders' : STATUSES.find((s) => s.value === status)?.label ?? '';
   const title = `${driveName} — ${statusText}`;
 
@@ -55,7 +55,7 @@ export function OrderPrintPreview({
     buildOrdersPdf({
       title,
       details: [
-        ['Drive', driveName],
+        ['Fundraiser', driveName],
         ['Status', statusText],
         ['Orders', String(rows.length)],
         ['Date prepared', longDate(new Date())],
@@ -73,8 +73,8 @@ export function OrderPrintPreview({
       onClose={onClose}
       controls={
         <>
-          <select className="pp-select" aria-label="Drive" value={drive ?? ''} onChange={(e) => setDrive(Number(e.target.value) || null)}>
-            <option value="">All drives</option>
+          <select className="pp-select" aria-label="Fundraiser" value={drive ?? ''} onChange={(e) => setDrive(Number(e.target.value) || null)}>
+            <option value="">All fundraisers</option>
             {drives.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}

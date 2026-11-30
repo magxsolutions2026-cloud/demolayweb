@@ -17,8 +17,8 @@ export async function POST(request: Request) {
   if (typeof input === 'string') return NextResponse.json({ error: input }, { status: 400 });
 
   const id = await withTransaction((tx) => saveCampaign(tx, input));
-  await logFundActivity('campaign', `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation drive'}: ${input.name}`);
-  await logActivity(request, admin, { action: 'create', entity: 'drive', entityId: id, summary: `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation drive'}: ${input.name}` });
+  await logFundActivity('campaign', `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation fundraiser'}: ${input.name}`);
+  await logActivity(request, admin, { action: 'create', entity: 'drive', entityId: id, summary: `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation fundraiser'}: ${input.name}` });
   revalidatePath('/');
   return NextResponse.json({ ok: true, id });
 }

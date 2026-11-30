@@ -406,13 +406,13 @@ export function DriveFormModal({
     };
     setSaving(true);
     try {
-      if (campaign) await sendJson(`/api/admin/funds/campaigns/${campaign.id}`, 'PUT', payload, 'Could not save the drive.');
-      else await sendJson('/api/admin/funds/campaigns', 'POST', payload, 'Could not create the drive.');
-      toast('success', status === 'active' ? 'Drive saved and open for orders.' : 'Drive saved.');
+      if (campaign) await sendJson(`/api/admin/funds/campaigns/${campaign.id}`, 'PUT', payload, 'Could not save the fundraiser.');
+      else await sendJson('/api/admin/funds/campaigns', 'POST', payload, 'Could not create the fundraiser.');
+      toast('success', status === 'active' ? 'Fundraiser saved and open for orders.' : 'Fundraiser saved.');
       onSaved();
       onClose();
     } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Could not save the drive.');
+      toast('error', e instanceof Error ? e.message : 'Could not save the fundraiser.');
     } finally {
       setSaving(false);
     }
@@ -424,8 +424,8 @@ export function DriveFormModal({
     <DashboardModal
       open
       onClose={() => !saving && !uploading && onClose()}
-      title={campaign ? 'Edit drive' : 'New fundraising drive'}
-      description={isSale ? 'One product per drive. It shows on the home page while the drive is Active.' : 'A donation drive tracks money toward a goal.'}
+      title={campaign ? 'Edit fundraiser' : 'New fundraiser'}
+      description={isSale ? 'One product per fundraiser. It shows on the home page while the fundraiser is Active.' : 'A donation fundraiser tracks money toward a goal.'}
       size="xl"
       footer={
         <>
@@ -458,7 +458,7 @@ export function DriveFormModal({
           {(
             [
               ['sale', ShoppingBag, 'Product sale', 'Sell items like shirts, food, merch'],
-              ['general', HandHeart, 'Donation drive', 'Collect money toward a goal'],
+              ['general', HandHeart, 'Donation fundraiser', 'Collect money toward a goal'],
             ] as const
           ).map(([value, Icon, title, sub]) => (
             <button
@@ -479,13 +479,13 @@ export function DriveFormModal({
         </div>
 
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <AdminField label="Drive name" htmlFor="dr-name" required className="md:col-span-2">
+          <AdminField label="Fundraiser name" htmlFor="dr-name" required className="md:col-span-2">
             <input
               id="dr-name"
               autoFocus={!campaign}
               className={adminInputClass()}
               value={form.name}
-              placeholder="e.g. Brotherhood Merch Drive 2026"
+              placeholder="e.g. Brotherhood Merch 2026"
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
           </AdminField>
@@ -557,7 +557,7 @@ export function DriveFormModal({
             <div className="flex items-center gap-2">
               <Gift className="h-4 w-4 text-gold" />
               <span className="cs-tile-title">Product</span>
-              <span className="text-xs text-white/45">What this drive sells</span>
+              <span className="text-xs text-white/45">What this fundraiser sells</span>
             </div>
             <ProductCard product={form.product} onChange={patchProduct} onBusyChange={setBusy} />
           </section>

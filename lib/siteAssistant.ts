@@ -93,7 +93,7 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     paragraphs: [
       'T. De Leon Chapter No. 47 is a DeMolay chapter in Ilagan City, Isabela, Philippines. It was established on September 21, 1986 and is sponsored by Isabela Masonic Lodge No. 60 of Free and Accepted Masons.',
       'The chapter meets at the Isabela Masonic Lodge No. 60 on Rizal Street, Ilagan City. Its motto is “Timeless Devotion, Lasting Camaraderie.” A new set of officers is installed every year.',
-      'Chapter life includes regular meetings and degree work, service projects in Ilagan, and fundraising drives that support chapter programs. Initiated members of the chapter are called Sir Knights.',
+      'Chapter life includes regular meetings and degree work, service projects in Ilagan, and fundraisers that support chapter programs. Initiated members of the chapter are called Sir Knights.',
     ],
     actions: [ABOUT_ACTION, OFFICERS_ACTION, FEED_ACTION],
     suggestedPrompts: ['What is DeMolay?', 'What is your chapter history?', 'Where is the lodge?', 'How can I join?'],
@@ -157,7 +157,7 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     keywords: ['campaign', 'campaigns', 'fundraiser', 'fundraising', 'support', 'donate', 'shirt', 'tshirt', 'merch', 'buy', 'order', 'order now', 'product', 'shop'],
     paragraphs: [
       'When the chapter runs a fundraiser, it appears in the "Support the chapter" section of the home page with every item for sale, such as shirts, food or other merch.',
-      'Open the drive, pick your items and options, and place an order. You get a reference code by email; pay any chapter officer in cash or GCash and show the code to claim your items.',
+      'Open the fundraiser, pick your items and options, and place an order. You get a reference code by email; pay any chapter officer in cash or GCash and show the code to claim your items.',
     ],
     actions: [SHOP_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['What events do you have?', 'How can supporters help?', 'Where is the lodge?', 'How do I contact the chapter?'],

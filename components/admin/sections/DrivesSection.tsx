@@ -36,10 +36,10 @@ export function DrivesSection() {
     try {
       const res = await fetch('/api/admin/funds/campaigns', { credentials: 'include' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not load drives.');
+      if (!res.ok) throw new Error(data?.error || 'Could not load fundraisers.');
       setCampaigns(data.campaigns || []);
     } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Could not load drives.');
+      toast('error', e instanceof Error ? e.message : 'Could not load fundraisers.');
     } finally {
       setLoading(false);
     }
@@ -67,12 +67,12 @@ export function DrivesSection() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      await sendJson(`/api/admin/funds/campaigns/${pendingDelete.id}`, 'DELETE', {}, 'Could not delete the drive.');
+      await sendJson(`/api/admin/funds/campaigns/${pendingDelete.id}`, 'DELETE', {}, 'Could not delete the fundraiser.');
       toast('success', `Deleted “${pendingDelete.name}”.`);
       setPendingDelete(null);
       void load();
     } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Could not delete the drive.');
+      toast('error', e instanceof Error ? e.message : 'Could not delete the fundraiser.');
     } finally {
       setDeleting(false);
     }
@@ -81,7 +81,7 @@ export function DrivesSection() {
   const columns: DataColumn<CampaignItem>[] = [
     {
       key: 'name',
-      header: 'Drive',
+      header: 'Fundraiser',
       sortValue: (c) => c.name.toLowerCase(),
       render: (c) => {
         const cover = c.image_urls[0] || c.products.find((p) => p.image_urls[0])?.image_urls[0];
@@ -102,7 +102,7 @@ export function DrivesSection() {
                       const p = c.products.find((x) => x.is_active) ?? c.products[0];
                       return p ? `${p.name} · ${peso(p.price)} · ${c.items_sold} sold` : 'No product yet';
                     })()
-                  : 'Donation drive'}
+                  : 'Donation fundraiser'}
               </span>
             </span>
           </span>
@@ -159,8 +159,8 @@ export function DrivesSection() {
     <>
       <PageHeader
         kicker="Fundraising"
-        title="Drives"
-        lead="One drive, one product. Active sales appear on the home page automatically."
+        title="Fundraisers"
+        lead="One fundraiser, one product. Active sales appear on the home page automatically."
         meta={
           <>
             <StatusChip tone="green">{counts.active} active</StatusChip>
@@ -169,7 +169,7 @@ export function DrivesSection() {
         }
         actions={
           <button type="button" className="cs-btn cs-btn-primary" onClick={() => set({ new: '1', edit: null })}>
-            <Plus /> New drive
+            <Plus /> New fundraiser
           </button>
         }
       />
@@ -179,7 +179,7 @@ export function DrivesSection() {
         columns={columns}
         getRowId={(c) => c.id}
         searchText={(c) => `${c.name} ${c.summary ?? ''} ${c.products.map((p) => p.name).join(' ')}`}
-        searchPlaceholder="Search drives or products…"
+        searchPlaceholder="Search fundraisers or products…"
         tabs={TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts[t] }))}
         activeTab={tab}
         onTabChange={(value) => set({ status: value })}
@@ -197,18 +197,18 @@ export function DrivesSection() {
                 <ExternalLink />
               </a>
             ) : null}
-            <AdminIconButton label="Edit drive" onClick={() => set({ edit: String(c.id), new: null })}>
+            <AdminIconButton label="Edit fundraiser" onClick={() => set({ edit: String(c.id), new: null })}>
               <Pencil />
             </AdminIconButton>
             {canDelete ? (
-              <AdminIconButton label="Delete drive" destructive onClick={() => setPendingDelete(c)}>
+              <AdminIconButton label="Delete fundraiser" destructive onClick={() => setPendingDelete(c)}>
                 <Trash2 />
               </AdminIconButton>
             ) : null}
           </>
         )}
-        emptyTitle={loading ? 'Loading drives…' : 'No drives yet'}
-        emptyDescription={loading ? undefined : 'Create a drive, add the products you are selling, and open orders.'}
+        emptyTitle={loading ? 'Loading fundraisers…' : 'No fundraisers yet'}
+        emptyDescription={loading ? undefined : 'Create a fundraiser, add the products you are selling, and open orders.'}
       />
 
       {formOpen ? (
@@ -223,7 +223,7 @@ export function DrivesSection() {
       <ConfirmModal
         open={!!pendingDelete}
         onClose={() => !deleting && setPendingDelete(null)}
-        title="Delete this drive?"
+        title="Delete this fundraiser?"
         message={
           pendingDelete
             ? pendingDelete.order_count > 0

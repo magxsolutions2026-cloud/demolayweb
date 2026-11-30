@@ -68,7 +68,7 @@ export const ORDER_STATUS_TEXT: Record<CampaignOrderItem['status'], string> = {
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export function exportOrdersCsv(orders: CampaignOrderItem[], title: string) {
-  const header = ['Reference', 'Status', 'Payment ref', 'Name', 'Chapter', 'Email', 'Phone', 'Drive', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
+  const header = ['Reference', 'Status', 'Payment ref', 'Name', 'Chapter', 'Email', 'Phone', 'Fundraiser', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
   const lines = orders.map((o) =>
     [
       o.reference_code,
@@ -95,9 +95,9 @@ export function exportOrdersCsv(orders: CampaignOrderItem[], title: string) {
 export type OrderSheetShow = { contact: boolean; signature: boolean };
 
 export type OrderSheetOptions = {
-  /** e.g. "Official Shirt Drive — Ready to claim" */
+  /** e.g. "Official Shirt — Ready to claim" */
   title: string;
-  /** Label/value pairs printed in the summary line (Drive, Status, Orders, Date prepared). */
+  /** Label/value pairs printed in the summary line (Fundraiser, Status, Orders, Date prepared). */
   details: [string, string][];
   orders: CampaignOrderItem[];
   show: OrderSheetShow;

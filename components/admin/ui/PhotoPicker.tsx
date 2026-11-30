@@ -70,7 +70,7 @@ function FramingEditor({ url, onChange }: { url: string; onChange: (next: string
             />
           </label>
         ))}
-        <p className="text-xs leading-relaxed text-white/45">This square is how the photo is cropped on the drive card.</p>
+        <p className="text-xs leading-relaxed text-white/45">This square is how the photo is cropped on the fundraiser card.</p>
       </div>
     </div>
   );

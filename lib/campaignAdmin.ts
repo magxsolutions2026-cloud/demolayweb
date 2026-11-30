@@ -82,7 +82,7 @@ export type CampaignInput = {
 /** Returns the parsed body, or an error message for the admin. */
 export function parseCampaignBody(body: Record<string, unknown>): CampaignInput | string {
   const name = sanitizeTitle(body.name);
-  if (!name) return 'Give the drive a name.';
+  if (!name) return 'Give the fundraiser a name.';
 
   const goal = parseAmount(body.goal_amount);
   if (goal === null || goal === 0) return 'Enter a goal amount above zero.';

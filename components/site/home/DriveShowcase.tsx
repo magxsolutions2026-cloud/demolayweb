@@ -83,7 +83,7 @@ export default function DriveShowcase({ drives }: { drives: PublicCampaign[] }) 
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Fundraiser drives"
+      aria-label="Fundraisers"
       onKeyDown={(e) => {
         const tag = (e.target as HTMLElement).tagName;
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
@@ -96,7 +96,7 @@ export default function DriveShowcase({ drives }: { drives: PublicCampaign[] }) 
         <p className="shrink-0 font-mono text-sm tracking-[0.2em] text-foreground/60" aria-live="polite">
           <span className="text-2xl font-bold text-gold">{pad(index + 1)}</span> / {pad(count)}
         </p>
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Choose a drive">
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Choose a fundraiser">
           {drives.map((d, i) => (
             <button
               key={d.id}
@@ -119,10 +119,10 @@ export default function DriveShowcase({ drives }: { drives: PublicCampaign[] }) 
           ))}
         </div>
         <div className="flex shrink-0 gap-2">
-          <button type="button" className="cta-ghost h-10 w-12 !p-0" onClick={() => go(index - 1)} aria-label="Previous drive">
+          <button type="button" className="cta-ghost h-10 w-12 !p-0" onClick={() => go(index - 1)} aria-label="Previous fundraiser">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" className="cta-ghost h-10 w-12 !p-0" onClick={() => go(index + 1)} aria-label="Next drive">
+          <button type="button" className="cta-ghost h-10 w-12 !p-0" onClick={() => go(index + 1)} aria-label="Next fundraiser">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>

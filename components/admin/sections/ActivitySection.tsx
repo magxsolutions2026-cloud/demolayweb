@@ -37,7 +37,7 @@ const ENTITY_LABEL: Record<string, string> = {
   officer: 'Officer',
   petition: 'Member',
   order: 'Order',
-  drive: 'Drive',
+  drive: 'Fundraiser',
   fund_source: 'Fund source',
   disbursement: 'Disbursement',
   term: 'Term report',

@@ -52,10 +52,10 @@ export function OrdersDrivePicker({
   if (!drives.length) {
     return (
       <div className="cs-tile flex flex-col items-start gap-3 p-6">
-        <span className="cs-tile-title">No drives yet</span>
-        <p className="text-sm text-white/60">Create a product sale under Drives. Its orders will appear here.</p>
-        <Link href={`${ADMIN_BASE}/drives`} className="cs-btn cs-btn-primary cs-btn-sm">
-          Go to Drives <ArrowRight />
+        <span className="cs-tile-title">No fundraisers yet</span>
+        <p className="text-sm text-white/60">Create a product sale under Fundraisers. Its orders will appear here.</p>
+        <Link href={`${ADMIN_BASE}/fundraisers`} className="cs-btn cs-btn-primary cs-btn-sm">
+          Go to Fundraisers <ArrowRight />
         </Link>
       </div>
     );
@@ -127,7 +127,7 @@ export function OrdersDrivePicker({
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold/10 text-gold">
           <Layers className="h-5 w-5" />
         </span>
-        <span className="font-semibold text-[var(--cs-ink)]">All drives</span>
+        <span className="font-semibold text-[var(--cs-ink)]">All fundraisers</span>
         <span className="text-xs text-white/45">
           Every order together · {totalOrders} {totalOrders === 1 ? 'order' : 'orders'}
         </span>

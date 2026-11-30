@@ -545,7 +545,7 @@ export function FundsWorkspace({
                 glow="from-rose-500/15 to-transparent"
               />
               <StatCard
-                label="Active drives"
+                label="Active fundraisers"
                 value={String(Math.round(campAnim))}
                 sub="In date range · active"
                 icon={Target}
@@ -616,8 +616,8 @@ export function FundsWorkspace({
                   >
                     <Plus className="mr-2 h-4 w-4" /> Record disbursement
                   </AdminGhostButton>
-                  <Link href={`${ADMIN_BASE}/drives?new=1`} className="cs-btn cs-btn-ghost justify-center">
-                    <Plus className="h-4 w-4" /> New drive
+                  <Link href={`${ADMIN_BASE}/fundraisers?new=1`} className="cs-btn cs-btn-ghost justify-center">
+                    <Plus className="h-4 w-4" /> New fundraiser
                   </Link>
                   <Link href={`${ADMIN_BASE}/orders`} className="cs-btn cs-btn-ghost justify-center">
                     <HandCoins className="h-4 w-4" /> Review orders
@@ -918,7 +918,7 @@ export function FundsWorkspace({
             </div>
 
             <div>
-              <h4 className="text-gold/90 mb-2 text-sm font-semibold">Drive progress</h4>
+              <h4 className="text-gold/90 mb-2 text-sm font-semibold">Fundraiser progress</h4>
               <div className="grid gap-2 sm:grid-cols-2">
                 {campaigns.map((c) => {
                   const goal = num(c.goal_amount);
@@ -1160,7 +1160,7 @@ function FundSourceModal({
             />
           </AdminField>
         ) : null}
-        <AdminField label="Link to a drive (optional)" htmlFor="fund-src-campaign" className="sm:col-span-2">
+        <AdminField label="Link to a fundraiser (optional)" htmlFor="fund-src-campaign" className="sm:col-span-2">
           <select id="fund-src-campaign" className={adminInputClass()} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
             <option value="">— None —</option>
             {campaigns.map((c) => (

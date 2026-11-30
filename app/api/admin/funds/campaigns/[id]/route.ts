@@ -44,8 +44,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
     }
     throw error;
   }
-  await logFundActivity('campaign', `Updated drive: ${input.name}`);
-  await logActivity(request, admin, { action: 'update', entity: 'drive', entityId: id, summary: `Updated drive: ${input.name}` });
+  await logFundActivity('campaign', `Updated fundraiser: ${input.name}`);
+  await logActivity(request, admin, { action: 'update', entity: 'drive', entityId: id, summary: `Updated fundraiser: ${input.name}` });
   revalidatePath('/');
   return NextResponse.json({ ok: true });
 }
@@ -63,7 +63,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   );
   if (Number(total) > 0) {
     return NextResponse.json(
-      { error: 'This drive already has orders. Set its status to Completed instead of deleting it.' },
+      { error: 'This fundraiser already has orders. Set its status to Completed instead of deleting it.' },
       { status: 409 },
     );
   }
@@ -72,8 +72,8 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   const { rowCount } = await execute('DELETE FROM campaigns WHERE id = ?', [id]);
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  await logFundActivity('campaign', `Removed drive: ${prev[0]?.name ?? id}`);
-  await logActivity(request, admin, { action: 'delete', entity: 'drive', entityId: id, summary: `Removed drive: ${prev[0]?.name ?? id}` });
+  await logFundActivity('campaign', `Removed fundraiser: ${prev[0]?.name ?? id}`);
+  await logActivity(request, admin, { action: 'delete', entity: 'drive', entityId: id, summary: `Removed fundraiser: ${prev[0]?.name ?? id}` });
   revalidatePath('/');
   return NextResponse.json({ ok: true });
 }
