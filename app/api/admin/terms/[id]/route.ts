@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { query, withTransaction } from '@/lib/db';
-import { getTermReport, getTermRow, termFinances } from '@/lib/termReport';
+import { getTermReport, getTermRow, termFinances, termLedger } from '@/lib/termReport';
 import { cleanBoolean, cleanLongText, cleanNumber, cleanText } from '@/lib/validation';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,6 +19,10 @@ export async function GET(request: Request, context: Params) {
   const id = await termId(context);
   const report = id ? await getTermReport(id) : null;
   if (!report) return NextResponse.json({ error: 'Term not found.' }, { status: 404 });
+  // ?detail=1 adds the itemized ledger rows for the detailed printed report.
+  if (new URL(request.url).searchParams.get('detail') === '1') {
+    return NextResponse.json({ report, ledger: await termLedger(report) });
+  }
   return NextResponse.json({ report });
 }
 

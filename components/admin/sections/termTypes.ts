@@ -40,6 +40,13 @@ export type TermOfficerDto = {
 
 export type TermReportDto = TermBaseDto & { officers: TermOfficerDto[] };
 
+/** Itemized ledger rows of a term (GET /api/admin/terms/[id]?detail=1), for the detailed report. */
+export type TermLedgerDto = {
+  sources: { id: number; title: string; amount: number; source_type: string; source_specify: string | null; source_date: string }[];
+  orders: { drive: string; count: number; amount: number }[];
+  disbursements: { id: number; title: string; amount: number; category: string; purpose: string | null; disbursement_date: string }[];
+};
+
 export const peso = (n: number) =>
   `₱${Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

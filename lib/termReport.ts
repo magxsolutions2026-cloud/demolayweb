@@ -119,6 +119,58 @@ export async function termFinances(term: Pick<TermRow, 'start_date' | 'end_date'
   };
 }
 
+export type TermLedger = {
+  sources: { id: number; title: string; amount: number; source_type: string; source_specify: string | null; source_date: string }[];
+  orders: { drive: string; count: number; amount: number }[];
+  disbursements: { id: number; title: string; amount: number; category: string; purpose: string | null; disbursement_date: string }[];
+};
+
+/**
+ * Itemized ledger rows inside the term's dates (inclusive), for the detailed report's annexes.
+ * Uses the same date and status rules as `termFinances`, so the annex totals match its figures.
+ */
+export async function termLedger(term: Pick<TermRow, 'start_date' | 'end_date'>): Promise<TermLedger> {
+  const range = [term.start_date, term.end_date];
+  const [sources, orders, disbursements] = await Promise.all([
+    query<Record<string, unknown>>(
+      `SELECT id, title, amount, source_type, source_specify, source_date FROM fund_sources
+       WHERE source_date BETWEEN ? AND ? ORDER BY source_date, id`,
+      range,
+    ),
+    query<Record<string, unknown>>(
+      `SELECT COALESCE(c.name, 'Fundraiser') AS drive, COUNT(*) AS count, COALESCE(SUM(o.total_amount),0) AS amount
+       FROM campaign_orders o LEFT JOIN campaigns c ON c.id = o.campaign_id
+       WHERE o.status IN ('paid', 'ready', 'claimed') AND COALESCE(o.paid_at, o.created_at)::date BETWEEN ? AND ?
+       GROUP BY c.name ORDER BY amount DESC`,
+      range,
+    ),
+    query<Record<string, unknown>>(
+      `SELECT id, title, amount, category, purpose, disbursement_date FROM disbursements
+       WHERE disbursement_date BETWEEN ? AND ? ORDER BY disbursement_date, id`,
+      range,
+    ),
+  ]);
+  return {
+    sources: sources.map((r) => ({
+      id: Number(r.id),
+      title: String(r.title ?? ''),
+      amount: money(r.amount),
+      source_type: SOURCE_LABELS[String(r.source_type)] ?? String(r.source_type ?? ''),
+      source_specify: (r.source_specify as string | null) ?? null,
+      source_date: String(r.source_date ?? ''),
+    })),
+    orders: orders.map((r) => ({ drive: String(r.drive), count: Number(r.count ?? 0), amount: money(r.amount) })),
+    disbursements: disbursements.map((r) => ({
+      id: Number(r.id),
+      title: String(r.title ?? ''),
+      amount: money(r.amount),
+      category: String(r.category ?? ''),
+      purpose: (r.purpose as string | null) ?? null,
+      disbursement_date: String(r.disbursement_date ?? ''),
+    })),
+  };
+}
+
 export async function listTermSummaries(): Promise<TermSummary[]> {
   const rows = await query(`SELECT ${TERM_COLUMNS} FROM officer_terms ORDER BY start_date DESC, id DESC`);
   const counts = await query<{ term_id: number; total: number; outstanding: number }>(

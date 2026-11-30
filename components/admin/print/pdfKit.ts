@@ -9,6 +9,8 @@ export type BuiltPdf = { blob: Blob; name: string };
 
 export const MAROON: [number, number, number] = [115, 14, 27];
 export const GOLD: [number, number, number] = [212, 175, 55];
+/** Gold dark enough to read as text on white. */
+export const GOLD_DARK: [number, number, number] = [150, 118, 24];
 /** Page margin in points. */
 export const M = 56;
 
