@@ -169,6 +169,7 @@ function ProductCard({
       <div className="grid gap-3 md:grid-cols-[1fr_1.4fr]">
         <PhotoPicker
           max={4}
+          framing
           label="Product photos"
           value={product.image_urls}
           onChange={(next) => onChange({ image_urls: typeof next === 'function' ? next(product.image_urls) : next })}

@@ -14,6 +14,7 @@ import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
 import { PageHeader } from '@/components/admin/ui/PageHeader';
 import { StatusChip, toneFor } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
+import { framedBackgroundStyle } from '@/lib/imageFraming';
 import { DriveFormModal } from './DriveFormModal';
 
 const TABS = ['active', 'draft', 'completed', 'all'] as const;
@@ -89,7 +90,7 @@ export function DrivesSection() {
           <span className="flex min-w-0 items-center gap-3">
             <span
               className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/30 bg-cover bg-center shadow-[inset_0_0_0_1px_var(--cs-line)]"
-              style={cover ? { backgroundImage: `url(${cover})` } : undefined}
+              style={cover ? framedBackgroundStyle(cover) : undefined}
             >
               {cover ? null : <Icon className="h-5 w-5 text-gold/70" />}
             </span>

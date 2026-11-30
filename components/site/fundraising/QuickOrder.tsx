@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import type { CampaignProduct, PaymentMethod, PublicCampaign } from '@/lib/campaigns';
 import { CHAPTERS } from '@/lib/chapters';
 import { shrinkImage } from '@/lib/shrinkImage';
+import { framedBackgroundStyle } from '@/lib/imageFraming';
 import { peso } from './format';
 
 const MAX_QTY = 24;
@@ -476,7 +477,7 @@ function OrderModal({
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
           <span
             className="h-12 w-12 shrink-0 rounded-xl bg-black/40 bg-cover bg-center ring-1 ring-white/10"
-            style={product.image_urls[0] ? { backgroundImage: `url(${product.image_urls[0]})` } : undefined}
+            style={product.image_urls[0] ? framedBackgroundStyle(product.image_urls[0]) : undefined}
           />
           <div className="min-w-0 flex-1">
             <p className="truncate font-serif font-bold text-foreground">{product.name}</p>

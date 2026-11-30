@@ -4,6 +4,7 @@ import ProgressBar from '@/components/site/fundraising/ProgressBar';
 import { peso } from '@/components/site/fundraising/format';
 import QuickOrder from '@/components/site/fundraising/QuickOrder';
 import type { PublicCampaign } from '@/lib/campaigns';
+import { framedImageStyles } from '@/lib/imageFraming';
 import SectionHeading from './SectionHeading';
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -12,7 +13,9 @@ const fmt = (ymd: string) => dateFmt.format(new Date(`${ymd.slice(0, 10)}T00:00:
 /** One drive: product photo on one side; details, size, quantity and Order on the other. */
 function DriveCard({ campaign }: { campaign: PublicCampaign }) {
   const product = campaign.products[0];
-  const [photo, hoverPhoto] = product.image_urls;
+  const [photoUrl, hoverUrl] = product.image_urls;
+  const photo = photoUrl ? framedImageStyles(photoUrl) : null;
+  const hoverPhoto = hoverUrl ? framedImageStyles(hoverUrl) : null;
 
   return (
     <article
@@ -22,19 +25,26 @@ function DriveCard({ campaign }: { campaign: PublicCampaign }) {
       <div className="group relative z-10 aspect-square overflow-hidden bg-black/40 md:aspect-auto md:min-h-[480px]">
         {photo ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo}
-              alt={product.name}
-              className={`absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105 ${hoverPhoto ? 'group-hover:opacity-0' : ''}`}
-            />
-            {hoverPhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
+            {/* Wrappers carry each photo's saved zoom; the images keep their hover motion. */}
+            <div className="absolute inset-0" style={photo.wrapper}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={hoverPhoto}
-                alt=""
-                className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition duration-700 ease-out group-hover:scale-100 group-hover:opacity-100"
+                src={photo.src}
+                alt={product.name}
+                style={photo.img}
+                className={`absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105 ${hoverPhoto ? 'group-hover:opacity-0' : ''}`}
               />
+            </div>
+            {hoverPhoto ? (
+              <div className="absolute inset-0" style={hoverPhoto.wrapper}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={hoverPhoto.src}
+                  alt=""
+                  style={hoverPhoto.img}
+                  className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition duration-700 ease-out group-hover:scale-100 group-hover:opacity-100"
+                />
+              </div>
             ) : null}
           </>
         ) : (
