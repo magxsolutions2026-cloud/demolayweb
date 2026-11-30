@@ -28,6 +28,7 @@ import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminBu
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
+import { StatusChip } from '@/components/admin/ui/StatusChip';
 import { AdminEmptyState } from '@/components/admin/AdminEmptyState';
 import { AdminPagination } from '@/components/admin/AdminPagination';
 import { PageHeader } from '@/components/admin/ui/PageHeader';
@@ -155,6 +156,35 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 
+type LedgerTerm = { id: number; title: string; start: string; end: string; mc: string | null };
+
+/** The officers' term whose dates (inclusive) contain `date`; the latest-starting one wins on overlap. */
+function termFor(terms: LedgerTerm[], date: string): LedgerTerm | null {
+  const day = String(date ?? '').slice(0, 10);
+  let hit: LedgerTerm | null = null;
+  for (const t of terms) {
+    if (day >= t.start && day <= t.end && (!hit || t.start > hit.start)) hit = t;
+  }
+  return hit;
+}
+
+const termText = (t: LedgerTerm | null) => (t ? `${t.title}${t.mc ? ` · MC ${t.mc}` : ''}` : 'No term');
+
+/** Term filter value: 'all', 'none', or a term id. */
+function matchesTerm(t: LedgerTerm | null, filter: string) {
+  if (filter === 'all') return true;
+  if (filter === 'none') return !t;
+  return t?.id === Number(filter);
+}
+
+function TermChip({ term }: { term: LedgerTerm | null }) {
+  return (
+    <span className="mt-2 inline-flex">
+      <StatusChip tone={term ? 'gold' : 'muted'}>{termText(term)}</StatusChip>
+    </span>
+  );
+}
+
 export function FundsWorkspace({
   toast,
   chapterName,
@@ -189,6 +219,9 @@ export function FundsWorkspace({
   const [sources, setSources] = useState<FundSourceRow[]>([]);
   const [disbursements, setDisbursements] = useState<DisbursementRow[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
+  const [terms, setTerms] = useState<LedgerTerm[]>([]);
+  const [srcTerm, setSrcTerm] = useState('all');
+  const [disTerm, setDisTerm] = useState('all');
 
   const [srcSearch, setSrcSearch] = useState('');
   const [srcSort, setSrcSort] = useState<'date' | 'amount'>('date');
@@ -244,6 +277,20 @@ export function FundsWorkspace({
       setSources(srcJson.sources || []);
       setDisbursements(dJson.disbursements || []);
       setCampaigns(cJson.campaigns || []);
+      // Terms are optional: the ledger still loads if the terms migration has not been applied.
+      const tRes = await fetch('/api/admin/terms', { credentials: 'include' }).catch(() => null);
+      const tJson = tRes?.ok ? await tRes.json().catch(() => ({})) : {};
+      setTerms(
+        (Array.isArray(tJson.terms) ? tJson.terms : []).map(
+          (t: { id: number; title: string; start_date: string; end_date: string; masterCouncilor: string | null }) => ({
+            id: Number(t.id),
+            title: t.title,
+            start: String(t.start_date).slice(0, 10),
+            end: String(t.end_date).slice(0, 10),
+            mc: t.masterCouncilor ?? null,
+          }),
+        ),
+      );
     } catch (e) {
       setLoadErr(e instanceof Error ? e.message : 'Failed to load funds');
     } finally {
@@ -277,10 +324,12 @@ export function FundsWorkspace({
         return (
           String(r.title).toLowerCase().includes(q) ||
           String(r.description || '').toLowerCase().includes(q) ||
-          spec.includes(q)
+          spec.includes(q) ||
+          termText(termFor(terms, r.source_date)).toLowerCase().includes(q)
         );
       });
     }
+    rows = rows.filter((r) => matchesTerm(termFor(terms, r.source_date), srcTerm));
     rows.sort((a, b) => {
       if (srcSort === 'amount') {
         const d = num(a.amount) - num(b.amount);
@@ -292,7 +341,7 @@ export function FundsWorkspace({
       return srcOrder === 'asc' ? d : -d;
     });
     return rows;
-  }, [sources, srcSearch, srcSort, srcOrder]);
+  }, [sources, srcSearch, srcSort, srcOrder, terms, srcTerm]);
 
   const srcPages = Math.max(1, Math.ceil(filteredSources.length / PAGE));
   const srcSlice = filteredSources.slice((srcPage - 1) * PAGE, srcPage * PAGE);
@@ -305,9 +354,11 @@ export function FundsWorkspace({
         (r) =>
           String(r.title).toLowerCase().includes(q) ||
           String(r.purpose || '').toLowerCase().includes(q) ||
-          String(r.category).toLowerCase().includes(q),
+          String(r.category).toLowerCase().includes(q) ||
+          termText(termFor(terms, r.disbursement_date)).toLowerCase().includes(q),
       );
     }
+    rows = rows.filter((r) => matchesTerm(termFor(terms, r.disbursement_date), disTerm));
     rows.sort((a, b) => {
       if (disSort === 'amount') {
         const d = num(a.amount) - num(b.amount);
@@ -319,17 +370,17 @@ export function FundsWorkspace({
       return disOrder === 'asc' ? d : -d;
     });
     return rows;
-  }, [disbursements, disSearch, disSort, disOrder]);
+  }, [disbursements, disSearch, disSort, disOrder, terms, disTerm]);
 
   const disPages = Math.max(1, Math.ceil(filteredDis.length / PAGE));
   const disSlice = filteredDis.slice((disPage - 1) * PAGE, disPage * PAGE);
 
   useEffect(() => {
     setSrcPage(1);
-  }, [srcSearch, srcSort, srcOrder]);
+  }, [srcSearch, srcSort, srcOrder, srcTerm]);
   useEffect(() => {
     setDisPage(1);
-  }, [disSearch, disSort, disOrder]);
+  }, [disSearch, disSort, disOrder, disTerm]);
 
   const runDelete = async () => {
     if (!deleteTarget) return;
@@ -367,14 +418,18 @@ export function FundsWorkspace({
       lines.push(`${m.month},${m.raised},${m.disbursed}`);
     });
     lines.push('');
-    lines.push('Fund sources (title,amount,type,date)');
+    const csvTerm = (date: string) => {
+      const t = termFor(terms, date);
+      return `${JSON.stringify(t?.title ?? '')},${JSON.stringify(t?.mc ?? '')}`;
+    };
+    lines.push('Fund sources (title,amount,type,date,term,master_councilor)');
     sources.forEach((s) => {
-      lines.push(`${JSON.stringify(s.title)},${num(s.amount)},${s.source_type},${s.source_date}`);
+      lines.push(`${JSON.stringify(s.title)},${num(s.amount)},${s.source_type},${s.source_date},${csvTerm(s.source_date)}`);
     });
     lines.push('');
-    lines.push('Disbursements (title,amount,category,date)');
+    lines.push('Disbursements (title,amount,category,date,term,master_councilor)');
     disbursements.forEach((d) => {
-      lines.push(`${JSON.stringify(d.title)},${num(d.amount)},${d.category},${d.disbursement_date}`);
+      lines.push(`${JSON.stringify(d.title)},${num(d.amount)},${d.category},${d.disbursement_date},${csvTerm(d.disbursement_date)}`);
     });
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     downloadBlob(blob, `chapter-funds-${new Date().toISOString().slice(0, 10)}.csv`);
@@ -581,6 +636,20 @@ export function FundsWorkspace({
                   <option value="desc">Newest / largest first</option>
                   <option value="asc">Oldest / smallest first</option>
                 </select>
+                <select
+                  value={srcTerm}
+                  onChange={(e) => setSrcTerm(e.target.value)}
+                  aria-label="Filter by term"
+                  className={`${adminInputClass()} !w-auto min-w-[10rem] shrink-0`}
+                >
+                  <option value="all">All terms</option>
+                  {terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                  <option value="none">No term</option>
+                </select>
               </div>
               <AdminPrimaryButton
                 type="button"
@@ -608,6 +677,7 @@ export function FundsWorkspace({
                         {fundSourceTypeLabel(row)} · {row.source_date}
                         {row.campaign_name ? ` · ${row.campaign_name}` : ''}
                       </p>
+                      <TermChip term={termFor(terms, row.source_date)} />
                       {row.description ? (
                         <p className="text-foreground/45 mt-1 line-clamp-2 text-sm">{row.description}</p>
                       ) : null}
@@ -679,6 +749,20 @@ export function FundsWorkspace({
                   <option value="desc">Newest / largest first</option>
                   <option value="asc">Oldest / smallest first</option>
                 </select>
+                <select
+                  value={disTerm}
+                  onChange={(e) => setDisTerm(e.target.value)}
+                  aria-label="Filter by term"
+                  className={`${adminInputClass()} !w-auto min-w-[10rem] shrink-0`}
+                >
+                  <option value="all">All terms</option>
+                  {terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                  <option value="none">No term</option>
+                </select>
               </div>
               <AdminPrimaryButton
                 type="button"
@@ -705,6 +789,7 @@ export function FundsWorkspace({
                       <p className="text-foreground/55 mt-1 text-sm">
                         <span className="text-gold/90 font-medium">{row.category}</span> · {row.disbursement_date}
                       </p>
+                      <TermChip term={termFor(terms, row.disbursement_date)} />
                       {row.purpose ? (
                         <p className="text-foreground/45 mt-1 line-clamp-2 text-sm">{row.purpose}</p>
                       ) : null}
