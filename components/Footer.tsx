@@ -6,7 +6,7 @@ import Logo from './Logo';
 import { LODGE_ADDRESS, googleMapsLodgeUrl } from '@/lib/lodgeLocation';
 import { useJoinUsModal } from './site/JoinUsModalContext';
 
-const CONTACT_EMAIL = 'tdeleonchapter47@gmail.com';
+const CONTACT_EMAIL = 'tdlpscdemolay@gmail.com';
 
 const LINKS = [
   { label: 'Home', href: '/' },

@@ -105,8 +105,8 @@ const Contact: React.FC = () => {
     {
       icon: '✉️',
       title: 'Email',
-      content: 'tdeleonchapter47@gmail.com',
-      link: 'mailto:tdeleonchapter47@gmail.com',
+      content: 'tdlpscdemolay@gmail.com',
+      link: 'mailto:tdlpscdemolay@gmail.com',
     },
     {
       icon: '📍',

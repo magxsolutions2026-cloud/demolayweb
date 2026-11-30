@@ -71,8 +71,6 @@ export type PublicCampaign = {
   end_date: string;
   goal_amount: number;
   raised: number;
-  /** Orders placed for this drive, excluding cancelled ones. */
-  orders: number;
   image_urls: string[];
   payment_methods: PaymentMethod[];
   products: CampaignProduct[];
@@ -145,7 +143,6 @@ function toPublicCampaign(row: Record<string, unknown>, products: CampaignProduc
     end_date: end,
     goal_amount: Number(row.goal_amount ?? 0),
     raised: Number(row.raised ?? 0),
-    orders: Number(row.order_count ?? 0),
     image_urls: parseCampaignImageUrls(row.image_urls, row.cover_image_url),
     payment_methods: parsePaymentMethods(row.payment_methods),
     products: products.filter((p) => p.campaign_id === Number(row.id)),
@@ -154,8 +151,7 @@ function toPublicCampaign(row: Record<string, unknown>, products: CampaignProduc
 }
 
 const CAMPAIGN_SELECT = `SELECT c.id, c.name, c.slug, c.summary, c.description, c.campaign_type, c.status,
-       c.start_date, c.end_date, c.goal_amount, c.image_urls, c.cover_image_url, c.payment_methods, ${RAISED_SQL} AS raised,
-       (SELECT COUNT(*) FROM campaign_orders WHERE campaign_id = c.id AND status <> 'cancelled') AS order_count
+       c.start_date, c.end_date, c.goal_amount, c.image_urls, c.cover_image_url, c.payment_methods, ${RAISED_SQL} AS raised
 FROM campaigns c`;
 
 /** Product sales that are live (or opening soon) — what the landing page shows. */

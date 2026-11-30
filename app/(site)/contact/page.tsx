@@ -5,7 +5,7 @@ import Eyebrow from '@/components/site/Eyebrow';
 import JoinButton from '@/components/site/home/JoinButton';
 import { LODGE_ADDRESS, googleMapsLodgeUrl, googleStreetViewOpenUrl } from '@/lib/lodgeLocation';
 
-const CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
+const CHAPTER_EMAIL = 'tdlpscdemolay@gmail.com';
 const CHAPTER_FACEBOOK = 'https://www.facebook.com/T.DeLeonChapterIOD';
 
 /** Facebook "f" mark (lucide has no brand icons). */

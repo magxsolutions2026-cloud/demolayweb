@@ -6,7 +6,7 @@ import nodemailer from 'nodemailer';
 import { BRAND_SPONSOR, BRAND_TITLE, brandLogos, emailHeaderHtml, emailLogoAttachments } from '@/lib/emailBrand';
 import { cleanEmail, cleanText, isValidEmail } from '@/lib/validation';
 
-const DEFAULT_CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
+const DEFAULT_CHAPTER_EMAIL = 'tdlpscdemolay@gmail.com';
 const DEFAULT_SMTP_HOST = 'smtp.gmail.com';
 const DEFAULT_SMTP_PORT = 465;
 

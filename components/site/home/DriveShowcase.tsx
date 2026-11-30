@@ -54,7 +54,7 @@ function DriveSlide({ campaign }: { campaign: PublicCampaign }) {
 
         <div className="mt-auto pt-8">
           <div className="rounded-2xl border border-white/[0.07] bg-black/30 p-4 md:p-5">
-            <OrderStats orders={campaign.orders} sold={product.sold} stock={product.stock_limit} />
+            <OrderStats sold={product.sold} stock={product.stock_limit} />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
               <p className="inline-flex items-center gap-2 text-sm text-foreground/60">
                 <CalendarClock className="h-4 w-4 text-gold/80" aria-hidden /> Orders close {fmt(campaign.end_date)}

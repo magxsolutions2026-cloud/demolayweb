@@ -5,7 +5,7 @@ import nodemailer from 'nodemailer';
 import { emailHeaderHtml, emailLogoAttachments } from '@/lib/emailBrand';
 import { cleanEmail, cleanText } from '@/lib/validation';
 
-const DEFAULT_CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
+const DEFAULT_CHAPTER_EMAIL = 'tdlpscdemolay@gmail.com';
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);

@@ -18,7 +18,7 @@ type KnowledgeEntry = SiteAssistantReply & {
   keywords: string[];
 };
 
-const CONTACT_EMAIL = 'tdeleonchapter47@gmail.com' as const;
+const CONTACT_EMAIL = 'tdlpscdemolay@gmail.com' as const;
 
 const JOIN_ACTION: SiteAssistantAction = { kind: 'join', label: 'Open Join Us' };
 const ABOUT_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'About the chapter', href: '/about' };
