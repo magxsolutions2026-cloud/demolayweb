@@ -664,9 +664,6 @@ export default function QuickOrder({ campaign, product }: { campaign: PublicCamp
           {buttonLabel}
         </button>
       </div>
-      {remaining != null && remaining > 0 ? (
-        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-200/80">{remaining} left</p>
-      ) : null}
 
       {mounted ? (
         <AnimatePresence>

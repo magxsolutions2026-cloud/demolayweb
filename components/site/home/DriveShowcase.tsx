@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { CalendarClock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import Countdown from '@/components/site/fundraising/Countdown';
-import ProgressBar from '@/components/site/fundraising/ProgressBar';
+import OrderStats from '@/components/site/fundraising/OrderStats';
 import { peso } from '@/components/site/fundraising/format';
 import QuickOrder from '@/components/site/fundraising/QuickOrder';
 import type { PublicCampaign } from '@/lib/campaigns';
@@ -54,7 +54,7 @@ function DriveSlide({ campaign }: { campaign: PublicCampaign }) {
 
         <div className="mt-auto pt-8">
           <div className="rounded-2xl border border-white/[0.07] bg-black/30 p-4 md:p-5">
-            <ProgressBar raised={campaign.raised} goal={campaign.goal_amount} />
+            <OrderStats orders={campaign.orders} sold={product.sold} stock={product.stock_limit} />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
               <p className="inline-flex items-center gap-2 text-sm text-foreground/60">
                 <CalendarClock className="h-4 w-4 text-gold/80" aria-hidden /> Orders close {fmt(campaign.end_date)}

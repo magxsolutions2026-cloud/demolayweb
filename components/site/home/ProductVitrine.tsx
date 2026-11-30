@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import PhotoLightbox from '@/components/site/PhotoLightbox';
 import { bezelInnerPath, type BezelFrame } from '@/lib/bezelPath';
 import { framedBackgroundStyle, framedImageStyles } from '@/lib/imageFraming';
 
@@ -36,6 +37,7 @@ export default function ProductVitrine({
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [index, setIndex] = useState(0);
   const swipeFrom = useRef<number | null>(null);
+  const [viewer, setViewer] = useState<number | null>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -55,16 +57,18 @@ export default function ProductVitrine({
   return (
     <div
       ref={ref}
-      className="vitrine group relative h-full min-h-[22rem] w-full overflow-hidden sm:min-h-[28rem]"
+      className={`vitrine group relative h-full min-h-[22rem] w-full overflow-hidden sm:min-h-[28rem] ${count ? 'cursor-zoom-in' : ''}`}
       onPointerDown={(e) => {
         swipeFrom.current = e.clientX;
       }}
       onPointerUp={(e) => {
         const from = swipeFrom.current;
         swipeFrom.current = null;
-        if (from == null || count < 2) return;
+        if (from == null) return;
         const dx = e.clientX - from;
-        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        if (count > 1 && Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        // A tap (not a swipe, not on a thumbnail) opens the photo full screen.
+        else if (count && Math.abs(dx) < 8 && !(e.target as HTMLElement).closest('button')) setViewer(index);
       }}
     >
       {/* Glass: photos (or the crest) clipped to the bezel's inner edge */}
@@ -138,20 +142,6 @@ export default function ProductVitrine({
           <path d={`M0 0H${frame.w}V${frame.h}H0Z ${inner}`} fill={`url(#${uid}-bezel)`} fillRule="evenodd" />
           <path d={inner} fill="none" stroke="#000" strokeOpacity="0.6" strokeWidth="3" />
           <path d={inner} fill="none" stroke={`url(#${uid}-edge)`} strokeWidth="1.2" />
-          {/* HUD corner ticks inside the glass */}
-          {(() => {
-            const o = frame.inset + 12;
-            const l = 14;
-            const t = frame.inset + frame.depth + 12;
-            return (
-              <g stroke="rgba(212,175,55,0.75)" strokeWidth="1.5" fill="none">
-                <path d={`M${o} ${t + l}V${t}H${o + l}`} />
-                <path d={`M${frame.w - o - l} ${t}H${frame.w - o}V${t + l}`} />
-                <path d={`M${o} ${frame.h - o - l}V${frame.h - o}H${o + l}`} />
-                <path d={`M${frame.w - o - l} ${frame.h - o}H${frame.w - o}V${frame.h - o - l}`} />
-              </g>
-            );
-          })()}
         </svg>
       ) : null}
 
@@ -196,6 +186,16 @@ export default function ProductVitrine({
           {String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
         </p>
       ) : null}
+      <PhotoLightbox
+        photos={photos}
+        index={viewer}
+        alt={name}
+        onIndex={(i) => {
+          setViewer(i);
+          setIndex(i);
+        }}
+        onClose={() => setViewer(null)}
+      />
     </div>
   );
 }
