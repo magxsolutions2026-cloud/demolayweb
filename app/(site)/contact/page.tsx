@@ -6,6 +6,16 @@ import JoinButton from '@/components/site/home/JoinButton';
 import { LODGE_ADDRESS, googleMapsLodgeUrl, googleStreetViewOpenUrl } from '@/lib/lodgeLocation';
 
 const CHAPTER_EMAIL = 'tdeleonchapter47@gmail.com';
+const CHAPTER_FACEBOOK = 'https://www.facebook.com/T.DeLeonChapterIOD';
+
+/** Facebook "f" mark (lucide has no brand icons). */
+function FacebookIcon({ className }: { className?: string; 'aria-hidden'?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z" />
+    </svg>
+  );
+}
 
 const linkClass = 'inline-flex items-center gap-1 text-sm font-medium text-gold transition hover:text-amber-200';
 
@@ -20,15 +30,22 @@ export default function ContactPage() {
           <Eyebrow>Contact</Eyebrow>
           <h1 className="font-serif mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl">Reach the chapter.</h1>
           <p className="mt-4 text-lg leading-relaxed text-foreground/65">
-            Membership questions, visit requests and event inquiries. We reply by email.
+            Membership questions, visit requests and event inquiries. Email us or message us on Facebook.
           </p>
         </header>
 
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
+        <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           <ContactCard icon={Mail} title="Email us">
             <p className="break-all text-foreground/80">{CHAPTER_EMAIL}</p>
             <a href={`mailto:${CHAPTER_EMAIL}`} className={linkClass}>
               Send an email <ArrowUpRight className="h-4 w-4" aria-hidden />
+            </a>
+          </ContactCard>
+
+          <ContactCard icon={FacebookIcon} title="Facebook">
+            <p className="text-foreground/80">Follow the chapter for news and events, or send us a message.</p>
+            <a href={CHAPTER_FACEBOOK} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              Visit our page <ArrowUpRight className="h-4 w-4" aria-hidden />
             </a>
           </ContactCard>
 
