@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
+import { Check, Plus, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAdminData, type PetitionerStatus } from '@/components/admin/AdminDataProvider';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/admin/ui/PageHeader';
 import { StatusChip, toneFor } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
+import { AddMemberModal } from './AddMemberModal';
 
 const TABS = ['pending', 'approved', 'initiated', 'all'] as const;
 type Tab = (typeof TABS)[number];
@@ -113,6 +114,7 @@ export function MembersSection() {
   const [selected, setSelected] = useState<number[]>([]);
   const [confirm, setConfirm] = useState<{ ids: number[]; status: PetitionerStatus } | null>(null);
   const [toDelete, setToDelete] = useState<number[] | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const counts = useMemo(() => {
     const c: Record<Tab, number> = { pending: 0, approved: 0, initiated: 0, all: petitioners.length };
@@ -186,7 +188,14 @@ export function MembersSection() {
             <StatusChip tone="green">{counts.initiated} {counts.initiated === 1 ? 'Sir Knight' : 'Sir Knights'}</StatusChip>
           </>
         }
+        actions={
+          <button type="button" className="cs-btn cs-btn-primary" onClick={() => setAdding(true)}>
+            <Plus /> Add member
+          </button>
+        }
       />
+
+      {adding ? <AddMemberModal initialKind={tab === 'approved' ? 'Approved' : 'Initiated'} onClose={() => setAdding(false)} /> : null}
 
       {visibleSelection.length > 0 ? (
         <div className="cs-tile mb-3 flex flex-wrap items-center gap-3 px-4 py-3 shadow-[inset_0_0_0_1px_var(--cs-edge)]">
@@ -249,9 +258,13 @@ export function MembersSection() {
             <div>
               <dt>Email</dt>
               <dd>
-                <a href={`mailto:${open.email}`} className="text-gold hover:underline">
-                  {open.email}
-                </a>
+                {open.email ? (
+                  <a href={`mailto:${open.email}`} className="text-gold hover:underline">
+                    {open.email}
+                  </a>
+                ) : (
+                  '—'
+                )}
               </dd>
             </div>
             <div>

@@ -258,6 +258,15 @@ function useAdminDataState(username: string) {
     [fetchAll, toast],
   );
 
+  /** Adds a member by hand as a petitioner or Sir Knight. Throws so the form can show the error. */
+  const addMember = useCallback(
+    async (form: Record<string, unknown> & { status: 'Approved' | 'Initiated' }) => {
+      await sendJson('/api/admin/petitioners', 'POST', form, 'Could not add the member.');
+      await fetchAll({ silent: true });
+    },
+    [fetchAll],
+  );
+
   const deletePetitioners = useCallback(
     async (ids: number[]) => {
       const before = petitioners;
@@ -382,6 +391,7 @@ function useAdminDataState(username: string) {
     remove,
     setPetitionerStatus,
     setPetitionerDegreeYear,
+    addMember,
     deletePetitioners,
   };
 }

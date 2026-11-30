@@ -3,6 +3,7 @@ import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { requireAdmin, forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { query } from '@/lib/db';
+import { cleanEmail, cleanLongText, cleanText, isValidEmail } from '@/lib/validation';
 import {
   PetitionerApprovalMailError,
   sendPetitionerApprovalEmail,
@@ -24,6 +25,55 @@ export async function GET(request: Request) {
   await requireAdmin(request);
   const rows = await query('SELECT * FROM petitioners ORDER BY submitted_at DESC');
   return NextResponse.json({ petitioners: rows });
+}
+
+/**
+ * Add a member by hand as a petitioner (`Approved`) or Sir Knight (`Initiated`).
+ * No consent email is sent. Email is optional for older members without one on file.
+ */
+export async function POST(request: Request) {
+  const admin = await requireAdminSession(request);
+  const body = await request.json().catch(() => ({}));
+  const status = body.status === 'Initiated' ? 'Initiated' : body.status === 'Approved' ? 'Approved' : null;
+  const name = cleanText(body.name, 255);
+  const email = cleanEmail(body.email, 255);
+  const ageRaw = body.age === '' || body.age == null ? null : Number(body.age);
+  const yearRaw = body.degreeYear === '' || body.degreeYear == null ? null : Number(body.degreeYear);
+  const maxYear = new Date().getFullYear() + 1;
+
+  if (!status) return NextResponse.json({ error: 'Choose Petitioner or Sir Knight.' }, { status: 400 });
+  if (!name) return NextResponse.json({ error: 'Name is required.' }, { status: 400 });
+  if (email && !isValidEmail(email)) return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
+  if (ageRaw !== null && (!Number.isInteger(ageRaw) || ageRaw < 1 || ageRaw > 120)) {
+    return NextResponse.json({ error: 'Enter a valid age.' }, { status: 400 });
+  }
+  if (yearRaw !== null && (!Number.isInteger(yearRaw) || yearRaw < 1919 || yearRaw > maxYear)) {
+    return NextResponse.json({ error: `Enter a year from 1919 to ${maxYear}.` }, { status: 400 });
+  }
+
+  const rows = await query<{ id: number }>(
+    `INSERT INTO petitioners (name, age, email, phone, address, school, reason, status, degree_year)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    [
+      name,
+      ageRaw,
+      email,
+      cleanText(body.phone, 80),
+      cleanLongText(body.address, 500),
+      cleanText(body.school, 255),
+      cleanLongText(body.reason, 2000) || 'Added by an admin.',
+      status,
+      status === 'Initiated' ? yearRaw ?? new Date().getFullYear() : null,
+    ],
+  );
+  publishAdminRealtime('petitioners');
+  await logActivity(request, admin, {
+    action: 'create',
+    entity: 'petition',
+    entityId: rows[0]?.id ?? null,
+    summary: `Added ${name} as ${status === 'Initiated' ? 'a Sir Knight' : 'a petitioner'}`,
+  });
+  return NextResponse.json({ success: true, id: rows[0]?.id ?? null });
 }
 
 export async function PUT(request: Request) {
