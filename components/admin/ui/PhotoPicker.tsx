@@ -1,8 +1,9 @@
 'use client';
 
 import { Crop, ImagePlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { uploadAdminFile } from '@/components/admin/AdminDataProvider';
+import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import {
   DEFAULT_FRAMING,
@@ -19,21 +20,21 @@ const sliders = [
   { key: 'zoom', label: 'Zoom', min: 100, max: 200 },
 ] as const;
 
-/** Focal point + zoom editor for one photo; the preview matches the public square crop. */
-function FramingEditor({ url, onChange, onDone }: { url: string; onChange: (next: string) => void; onDone: () => void }) {
+/** Focal point + zoom controls for one photo; the preview matches the public square crop. */
+function FramingEditor({ url, onChange }: { url: string; onChange: (next: string) => void }) {
   const { framing } = parseFramedImage(url);
   const styles = framedImageStyles(url);
   const set = (patch: Partial<ImageFraming>) => onChange(withFraming(url, { ...framing, ...patch }));
   const pct = (v: number) => Math.min(100, Math.max(0, v));
 
   return (
-    <div className="mt-3 grid gap-4 rounded-2xl bg-black/30 p-4 shadow-[inset_0_0_0_1px_var(--cs-edge)]">
+    <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] sm:items-center">
       <div>
         <p className="cs-label mb-2">Preview · click to set focus</p>
         <div
           role="img"
           aria-label="Photo preview; click to set the focal point"
-          className="relative aspect-square w-full max-w-[240px] cursor-crosshair overflow-hidden rounded-xl bg-black/40 shadow-[inset_0_0_0_1px_rgba(212,175,55,0.26)]"
+          className="relative aspect-square w-full cursor-crosshair overflow-hidden rounded-xl bg-black/40 shadow-[inset_0_0_0_1px_rgba(212,175,55,0.26)]"
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             set({
@@ -47,12 +48,12 @@ function FramingEditor({ url, onChange, onDone }: { url: string; onChange: (next
             <img src={styles.src} alt="" className="h-full w-full object-cover" style={styles.img} />
           </div>
           <span
-            className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-gold bg-black/40"
+            className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-gold bg-black/40"
             style={{ left: `${framing.x}%`, top: `${framing.y}%` }}
           />
         </div>
       </div>
-      <div className="grid content-start gap-3">
+      <div className="grid content-start gap-4">
         {sliders.map((s) => (
           <label key={s.key} className="block text-xs text-white/70">
             <span className="cs-label flex justify-between">
@@ -69,14 +70,7 @@ function FramingEditor({ url, onChange, onDone }: { url: string; onChange: (next
             />
           </label>
         ))}
-        <div className="flex gap-2">
-          <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={() => onChange(withFraming(url, DEFAULT_FRAMING))}>
-            Reset framing
-          </button>
-          <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" onClick={onDone}>
-            Done
-          </button>
-        </div>
+        <p className="text-xs leading-relaxed text-white/45">This square is how the photo is cropped on the drive card.</p>
       </div>
     </div>
   );
@@ -84,7 +78,8 @@ function FramingEditor({ url, onChange, onDone }: { url: string; onChange: (next
 
 /**
  * Upload, reorder (set cover) and remove photos. The first photo is the cover.
- * With `framing`, each photo also gets an Adjust button to set its focal point and zoom.
+ * With `framing`, new uploads open a framing modal (one photo after another) and each photo gets an
+ * Adjust button that reopens it.
  */
 export function PhotoPicker({
   value,
@@ -106,10 +101,31 @@ export function PhotoPicker({
   const { toast } = useAdminToast();
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const uploading = progress.total > 0;
-  /** Base URL (without framing) of the photo being adjusted. */
-  const [editing, setEditing] = useState<string | null>(null);
+  /** Base URLs (without framing) waiting in the framing modal; the first one is shown. */
+  const [frameQueue, setFrameQueue] = useState<string[]>([]);
+  const [frameTotal, setFrameTotal] = useState(0);
   const baseOf = (u: string) => parseFramedImage(u).src;
+  const editing = frameQueue.find((b) => value.some((u) => baseOf(u) === b)) ?? null;
   const editingUrl = editing ? value.find((u) => baseOf(u) === editing) ?? null : null;
+  const openFraming = (bases: string[]) => {
+    setFrameQueue(bases);
+    setFrameTotal(bases.length);
+  };
+  const closeFraming = () => setFrameQueue([]);
+  const pending = frameQueue.filter((b) => value.some((u) => baseOf(u) === b)).length;
+  const nextPhoto = () => setFrameQueue((q) => q.filter((b) => b !== editing));
+
+  // Esc closes only the framing modal, not the form modal underneath it.
+  useEffect(() => {
+    if (!editingUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setFrameQueue([]);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [editingUrl]);
 
   const upload = async (files: FileList | null) => {
     const picked = Array.from(files ?? []);
@@ -120,11 +136,13 @@ export function PhotoPicker({
       return;
     }
     const queue = picked.slice(0, slots);
+    const uploaded: string[] = [];
     onBusyChange?.(true);
     try {
       for (const [index, file] of queue.entries()) {
         setProgress({ current: index + 1, total: queue.length });
         const url = await uploadAdminFile(file);
+        uploaded.push(url);
         onChange((prev) => (prev.some((u) => baseOf(u) === url) ? prev : [...prev, url].slice(0, max)));
       }
     } catch (e) {
@@ -132,6 +150,8 @@ export function PhotoPicker({
     } finally {
       setProgress({ current: 0, total: 0 });
       onBusyChange?.(false);
+      // Frame what was just uploaded, one photo at a time.
+      if (framing && uploaded.length) openFraming(uploaded);
     }
   };
 
@@ -164,7 +184,7 @@ export function PhotoPicker({
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white/85"
-                  onClick={() => setEditing((cur) => (cur === baseOf(url) ? null : baseOf(url)))}
+                  onClick={() => openFraming([baseOf(url)])}
                 >
                   <Crop className="h-3 w-3" /> Adjust
                 </button>
@@ -182,7 +202,7 @@ export function PhotoPicker({
                 type="button"
                 className="rounded-full bg-black/60 px-2 py-1 text-[10px] text-rose-300"
                 onClick={() => {
-                  if (editing === baseOf(url)) setEditing(null);
+                  setFrameQueue((q) => q.filter((b) => b !== baseOf(url)));
                   onChange((prev) => prev.filter((u) => u !== url));
                 }}
               >
@@ -215,12 +235,38 @@ export function PhotoPicker({
           </label>
         ) : null}
       </div>
-      {framing && editingUrl ? (
-        <FramingEditor
-          url={editingUrl}
-          onChange={(next) => onChange((prev) => prev.map((u) => (baseOf(u) === editing ? next : u)))}
-          onDone={() => setEditing(null)}
-        />
+      {framing ? (
+        <DashboardModal
+          open={!!editingUrl}
+          onClose={closeFraming}
+          size="lg"
+          title="Frame photo"
+          description={
+            frameTotal > 1
+              ? `Photo ${frameTotal - pending + 1} of ${frameTotal}. Click the preview to set the focus, then adjust the zoom.`
+              : 'Click the preview to set the focus, then adjust the zoom.'
+          }
+          footer={
+            editingUrl ? (
+              <>
+                <button
+                  type="button"
+                  className="cs-btn cs-btn-ghost mr-auto"
+                  onClick={() => onChange((prev) => prev.map((u) => (baseOf(u) === editing ? withFraming(u, DEFAULT_FRAMING) : u)))}
+                >
+                  Reset framing
+                </button>
+                <button type="button" className="cs-btn cs-btn-ok" onClick={pending > 1 ? nextPhoto : closeFraming}>
+                  {pending > 1 ? 'Next photo' : 'Done'}
+                </button>
+              </>
+            ) : null
+          }
+        >
+          {editingUrl ? (
+            <FramingEditor url={editingUrl} onChange={(next) => onChange((prev) => prev.map((u) => (baseOf(u) === editing ? next : u)))} />
+          ) : null}
+        </DashboardModal>
       ) : null}
     </div>
   );
