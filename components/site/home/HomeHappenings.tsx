@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, Clock, MapPin, Newspaper } from 'lucide-react';
-import { formatNewsDateLabel } from '@/lib/formatNewsDate';
-import type { HomeEvent, HomeNews } from '@/lib/homeData';
+import { ArrowUpRight, CalendarDays, Clock, MapPin } from 'lucide-react';
+import type { HomeEvent } from '@/lib/homeData';
 import SectionHeading from './SectionHeading';
 
 const monthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
@@ -40,8 +39,8 @@ function ColumnHead({ label, count, href, linkLabel }: { label: string; count: n
   );
 }
 
-/** "What's happening": one board with upcoming events (featured next event + timeline) and the latest news. */
-export default function HomeHappenings({ events, news }: { events: HomeEvent[]; news: HomeNews[] }) {
+/** "What's happening": one board with upcoming events (featured next event + timeline). */
+export default function HomeHappenings({ events }: { events: HomeEvent[] }) {
   const [next, ...later] = events;
   const nextDate = next ? calendarDate(next.event_date) : null;
 
@@ -53,11 +52,11 @@ export default function HomeHappenings({ events, news }: { events: HomeEvent[]; 
             id="happenings-heading"
             eyebrow="What's happening"
             title="Life in the chapter."
-            subtitle="Upcoming events and the latest news from T. De Leon Chapter No. 47."
+            subtitle="Upcoming meetings, ceremonies and service projects of T. De Leon Chapter No. 47."
           />
         </div>
 
-        <div className="reveal showcase-panel mt-12 grid lg:grid-cols-[1.1fr_auto_1fr]">
+        <div className="reveal showcase-panel mt-12">
           {/* Upcoming events */}
           <div className="flex flex-col p-6 md:p-8">
             <ColumnHead label="Upcoming events" count={events.length} href="/events" linkLabel="All events" />
@@ -124,61 +123,6 @@ export default function HomeHappenings({ events, news }: { events: HomeEvent[]; 
                 <Link href="/contact" className="cta-ghost mt-6 text-sm uppercase tracking-[0.18em]">
                   Contact us
                 </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Divider */}
-          <div className="mx-6 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent lg:mx-0 lg:my-8 lg:h-auto lg:w-px lg:bg-gradient-to-b" aria-hidden />
-
-          {/* Latest news */}
-          <div className="flex flex-col p-6 md:p-8">
-            <ColumnHead label="Latest news" count={news.length} href="/news" linkLabel="All news" />
-
-            {news.length ? (
-              <ul className="mt-2 divide-y divide-white/[0.06]">
-                {news.map((item) => (
-                  <li key={item.id}>
-                    <Link href="/news" className="group flex gap-4 py-4">
-                      <div className="vitrine-thumb relative h-20 w-20 shrink-0 overflow-hidden bg-gold/5">
-                        {item.image_urls[0] ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- remote storage URLs
-                          <img
-                            src={item.image_urls[0]}
-                            alt=""
-                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="flex h-full w-full items-center justify-center text-gold/60">
-                            <Newspaper className="h-6 w-6" aria-hidden />
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0 py-0.5">
-                        <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/75">
-                          {formatNewsDateLabel(item.published_at)}
-                        </p>
-                        <h3 className="mt-1 line-clamp-2 font-semibold leading-snug text-foreground transition group-hover:text-gold">
-                          {item.title}
-                        </h3>
-                        {item.summary ? (
-                          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-foreground/55">{item.summary}</p>
-                        ) : null}
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="flex flex-1 flex-col items-start justify-center py-8">
-                <span className="countdown-block grid h-12 w-12 place-items-center">
-                  <Newspaper className="h-5 w-5 text-gold" aria-hidden />
-                </span>
-                <h3 className="font-serif mt-5 text-2xl font-bold text-foreground">News is on the way.</h3>
-                <p className="mt-2 max-w-sm text-sm leading-relaxed text-foreground/60">
-                  Chapter announcements and stories will appear here as soon as they are published.
-                </p>
               </div>
             )}
           </div>

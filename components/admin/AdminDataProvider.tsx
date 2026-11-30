@@ -11,13 +11,12 @@ import type {
   OrderStatus,
   EventItem,
   LandingData,
-  NewsItem,
   OfficerItem,
   PetitionerItem,
 } from '@/components/admin/types';
 
 export type PetitionerStatus = 'Pending' | 'Approved' | 'Initiated';
-export type DeletableKind = 'event' | 'officer' | 'news';
+export type DeletableKind = 'event' | 'officer';
 
 export type PetitionerNotifPreview = { id: number; name: string; submittedAt: string; read: boolean };
 export type OrderNotifPreview = {
@@ -36,7 +35,6 @@ const NOTIF_PREVIEW_LIMIT = 8;
 const deletePath: Record<DeletableKind, string> = {
   event: '/api/admin/events',
   officer: '/api/admin/officers',
-  news: '/api/admin/news',
 };
 
 /** Parse a fetch response as JSON, throwing the API's `error` message when it is not OK. */
@@ -75,7 +73,6 @@ function useAdminDataState(username: string) {
 
   const [events, setEvents] = useState<EventItem[]>([]);
   const [officers, setOfficers] = useState<OfficerItem[]>([]);
-  const [news, setNews] = useState<NewsItem[]>([]);
   const [petitioners, setPetitioners] = useState<PetitionerItem[]>([]);
   const [orders, setOrders] = useState<CampaignOrderItem[]>([]);
   const [admins, setAdmins] = useState<AdminUserItem[]>([]);
@@ -88,7 +85,7 @@ function useAdminDataState(username: string) {
     async (opts?: { boot?: boolean; silent?: boolean }) => {
       if (!opts?.silent) setRefreshing(true);
       try {
-        const endpoints = ['landing', 'events', 'officers', 'news', 'petitioners', 'accounts'];
+        const endpoints = ['landing', 'events', 'officers', 'petitioners', 'accounts'];
         const [core, ord] = await Promise.all([
           Promise.all(endpoints.map((name) => fetch(`/api/admin/${name}`, { credentials: 'include' }))),
           fetch('/api/admin/funds/orders', { credentials: 'include' }),
@@ -96,13 +93,12 @@ function useAdminDataState(username: string) {
         const failed = core.flatMap((r, i) => (r.ok ? [] : [`${endpoints[i]} ${r.status}`]));
         if (failed.length) throw new Error(failed.join(', '));
 
-        const [ld, ev, of, nw, pt, ac] = await Promise.all(core.map((r) => r.json()));
+        const [ld, ev, of, pt, ac] = await Promise.all(core.map((r) => r.json()));
         const ordJson = ord.ok ? await ord.json() : { orders: [] };
 
         setLanding(ld.landing || {});
         setEvents(ev.events || []);
         setOfficers(of.officers || []);
-        setNews(nw.news || []);
         setPetitioners(pt.petitioners || []);
         setAdmins(ac.admins || []);
         setOrders(ordJson.orders || []);
@@ -194,15 +190,6 @@ function useAdminDataState(username: string) {
     async (form: OfficerItem) => {
       if (form.id) await sendJson(`/api/admin/officers/${form.id}`, 'PUT', form, 'Could not update officer.');
       else await sendJson('/api/admin/officers', 'POST', form, 'Could not add officer.');
-      await fetchAll({ silent: true });
-    },
-    [fetchAll],
-  );
-
-  const saveNews = useCallback(
-    async (form: Record<string, unknown> & { id: number }) => {
-      if (form.id) await sendJson(`/api/admin/news/${form.id}`, 'PUT', form, 'Could not update news.');
-      else await sendJson('/api/admin/news', 'POST', form, 'Could not create news.');
       await fetchAll({ silent: true });
     },
     [fetchAll],
@@ -377,7 +364,6 @@ function useAdminDataState(username: string) {
     landing,
     events,
     officers,
-    news,
     petitioners,
     orders,
     updateOrders,
@@ -387,7 +373,6 @@ function useAdminDataState(username: string) {
     refresh,
     saveEvent,
     saveOfficer,
-    saveNews,
     remove,
     setPetitionerStatus,
     setPetitionerDegreeYear,

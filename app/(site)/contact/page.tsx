@@ -43,7 +43,7 @@ export default function ContactPage() {
           </ContactCard>
 
           <ContactCard icon={FacebookIcon} title="Facebook">
-            <p className="text-foreground/80">Follow the chapter for news and events, or send us a message.</p>
+            <p className="text-foreground/80">Follow the chapter for events and updates, or send us a message.</p>
             <a href={CHAPTER_FACEBOOK} target="_blank" rel="noopener noreferrer" className={linkClass}>
               Visit our page <ArrowUpRight className="h-4 w-4" aria-hidden />
             </a>

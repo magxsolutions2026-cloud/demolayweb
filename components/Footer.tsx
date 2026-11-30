@@ -13,7 +13,6 @@ const LINKS = [
   { label: 'About', href: '/about' },
   { label: 'Officers', href: '/officers' },
   { label: 'Events', href: '/events' },
-  { label: 'News', href: '/news' },
   { label: 'Contact', href: '/contact' },
 ] as const;
 

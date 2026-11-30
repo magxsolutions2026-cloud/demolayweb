@@ -2,7 +2,6 @@ import {
   CalendarDays,
   History,
   LayoutDashboard,
-  Newspaper,
   ReceiptText,
   ScrollText,
   Settings2,
@@ -41,7 +40,6 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
     title: 'Content',
     items: [
       { href: `${ADMIN_BASE}/events`, label: 'Events', icon: CalendarDays },
-      { href: `${ADMIN_BASE}/news`, label: 'News', icon: Newspaper },
     ],
   },
   {

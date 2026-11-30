@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FilePlus2,
   LogOut,
   Menu,
   Plus,
@@ -54,7 +53,6 @@ function writeCollapsed(next: boolean) {
 
 const QUICK_ADD = [
   { href: `${ADMIN_BASE}/events?new=1`, label: 'Event', icon: CalendarPlus },
-  { href: `${ADMIN_BASE}/news?new=1`, label: 'News post', icon: FilePlus2 },
   { href: `${ADMIN_BASE}/officers?new=1`, label: 'Officer', icon: UserPlus },
 ];
 

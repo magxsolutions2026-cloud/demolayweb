@@ -22,17 +22,6 @@ export interface OfficerItem {
   photo_zoom?: number;
 }
 
-export interface NewsItem {
-  id: number;
-  title: string;
-  slug: string;
-  summary?: string;
-  content?: string;
-  image_urls?: string[];
-  is_published: number;
-  published_at?: string;
-}
-
 export interface PetitionerItem {
   id: number;
   name: string;

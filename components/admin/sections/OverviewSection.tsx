@@ -35,7 +35,7 @@ function TileHead({ title, sub, href, linkLabel }: { title: string; sub: string;
 }
 
 export function OverviewSection() {
-  const { username, landing, petitioners, officers, events, news, setPetitionerStatus } = useAdminData();
+  const { username, landing, petitioners, officers, events, setPetitionerStatus } = useAdminData();
 
   const stats = useMemo(() => {
     const status = (s: string) => petitioners.filter((p) => p.status.toLowerCase() === s);
@@ -52,7 +52,6 @@ export function OverviewSection() {
   }, [petitioners, events]);
 
   const firstName = username.trim().split(/\s+/)[0] || username;
-  const published = news.filter((n) => n.is_published).length;
 
   return (
     <>
@@ -64,14 +63,11 @@ export function OverviewSection() {
           <>
             <StatusChip tone="green">Live</StatusChip>
             <StatusChip tone={stats.pending.length ? 'amber' : 'muted'}>{stats.pending.length} awaiting review</StatusChip>
-            <StatusChip tone="muted">{published} news published</StatusChip>
+            <StatusChip tone="muted">{stats.upcoming.length} upcoming {stats.upcoming.length === 1 ? 'event' : 'events'}</StatusChip>
           </>
         }
         actions={
           <>
-            <Link href={`${ADMIN_BASE}/news?new=1`} className="cs-btn cs-btn-ghost">
-              New post
-            </Link>
             <Link href={`${ADMIN_BASE}/events?new=1`} className="cs-btn cs-btn-primary">
               New event
             </Link>

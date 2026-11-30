@@ -27,7 +27,7 @@ export default function HomePageSections({ data }: { data: HomeData }) {
       </section>
 
       <div className="relative z-10 w-full">
-        <HomeHappenings events={data.events} news={data.news} />
+        <HomeHappenings events={data.events} />
         <HomeFundraiser campaigns={data.campaigns} />
         <HomeGlobe />
         <HomeJoinBand />

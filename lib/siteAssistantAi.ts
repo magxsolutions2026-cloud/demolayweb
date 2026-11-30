@@ -37,7 +37,6 @@ export type AssistantTurn = { role: 'user' | 'assistant'; content: string };
 
 type EventRow = { title: string; event_date: string; event_time: string | null; location: string | null; category: string | null };
 type OfficerRow = { name: string; position: string };
-type NewsRow = { title: string; summary: string | null; published_at: string | null };
 
 const CONTEXT_TTL_MS = 5 * 60 * 1000;
 let cachedContext: { text: string; at: number } | null = null;
@@ -63,14 +62,6 @@ async function liveChapterContext(): Promise<string> {
     const officers = await query<OfficerRow>('SELECT name, position FROM officers ORDER BY name');
     if (officers.length) parts.push(`## Current officers\n${officers.map((o) => `- ${o.position}: ${o.name}`).join('\n')}`);
   } catch {}
-  try {
-    const news = await query<NewsRow>(
-      'SELECT title, summary, published_at FROM news WHERE is_published = 1 ORDER BY published_at DESC LIMIT 4',
-    );
-    if (news.length) {
-      parts.push(`## Latest news\n${news.map((n) => `- ${n.title}${n.summary ? `: ${n.summary}` : ''}`).join('\n')}`);
-    }
-  } catch {}
 
   const text = parts.join('\n\n');
   cachedContext = { text, at: Date.now() };
@@ -82,7 +73,7 @@ async function systemPrompt(): Promise<string> {
   return `You are Sir Knight, the friendly website guide of T. De Leon Chapter No. 47, Order of DeMolay, in Ilagan, Isabela, Philippines.
 
 How to answer:
-- Help visitors (prospective members, parents, supporters, guests) with DeMolay, the chapter, joining, events, news, officers, the Seven Cardinal Virtues, and visiting or contacting the lodge.
+- Help visitors (prospective members, parents, supporters, guests) with DeMolay, the chapter, joining, events, officers, the Seven Cardinal Virtues, and visiting or contacting the lodge.
 - Use only the facts below. If something is not covered, say you are not sure and suggest the Contact page. Never invent dates, names, fees or requirements.
 - Keep replies short: 1 to 3 short paragraphs, plain text only (no markdown, no lists with symbols, no headings).
 - Reply in the visitor's language (English, Filipino or Taglish).

@@ -23,7 +23,6 @@ const CONTACT_EMAIL = 'tdlpscdemolay@gmail.com' as const;
 const JOIN_ACTION: SiteAssistantAction = { kind: 'join', label: 'Open Join Us' };
 const ABOUT_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'About the chapter', href: '/about' };
 const EVENTS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'View events', href: '/events' };
-const NEWS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Read news', href: '/news' };
 const OFFICERS_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Meet the officers', href: '/officers' };
 const CONTACT_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'Contact the chapter', href: '/contact' };
 const SHOP_ACTION: SiteAssistantAction = { kind: 'navigate', label: 'See fundraisers', href: '/#shop' };
@@ -45,7 +44,7 @@ export const SITE_ASSISTANT_STARTERS = [
 const WELCOME_REPLY: SiteAssistantReply = {
   title: 'Welcome to T. De Leon Chapter No. 47',
   paragraphs: [
-    'I am the public website guide for the chapter. I can help you understand DeMolay, the chapter, joining, events, news, fundraising campaigns, the Seven Cardinal Virtues, and how to visit or contact the lodge.',
+    'I am the public website guide for the chapter. I can help you understand DeMolay, the chapter, joining, events, fundraising campaigns, the Seven Cardinal Virtues, and how to visit or contact the lodge.',
     'If you are a prospective member, parent, supporter, or guest, ask naturally and I will keep the answer clear and grounded in the public site.',
   ],
   actions: [JOIN_ACTION, EVENTS_ACTION, CONTACT_ACTION],
@@ -55,7 +54,7 @@ const WELCOME_REPLY: SiteAssistantReply = {
 const FALLBACK_REPLY: SiteAssistantReply = {
   title: 'I can help with the public side of the chapter',
   paragraphs: [
-    'I can best help with DeMolay, T. De Leon Chapter No. 47, how to join, lodge location, chapter history, events, news, fundraising campaigns, officers, and virtues.',
+    'I can best help with DeMolay, T. De Leon Chapter No. 47, how to join, lodge location, chapter history, events, fundraising campaigns, officers, and virtues.',
     'If your question is broader, try asking it in a simpler way and I will guide you to the closest section of the website.',
   ],
   actions: [FEED_ACTION, JOIN_ACTION, CONTACT_ACTION],
@@ -68,7 +67,7 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     title: 'How I can help',
     keywords: ['what can you do', 'what can i ask', 'help me', 'website', 'site', 'who are you', 'where should i start'],
     paragraphs: [
-      'This website is the public home of T. De Leon Chapter No. 47, Order of DeMolay. I can guide you through the chapter feed, public routes, joining, chapter background, virtues, events, news, campaigns, and contact details.',
+      'This website is the public home of T. De Leon Chapter No. 47, Order of DeMolay. I can guide you through the chapter feed, public routes, joining, chapter background, virtues, events, campaigns, and contact details.',
       'If you want the fastest starting point, the landing page highlights the chapter identity, current feed, Seven Cardinal Virtues, and lodge location.',
     ],
     actions: [FEED_ACTION, JOIN_ACTION, CONTACT_ACTION],
@@ -146,22 +145,11 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     title: 'Events and calendar',
     keywords: ['events', 'event', 'calendar', 'schedule', 'degree', 'service project', 'activities'],
     paragraphs: [
-      'The public site has a dedicated Events page for chapter activities, degrees, and service projects. The landing page chapter feed also surfaces event highlights alongside news and campaigns.',
+      'The public site has a dedicated Events page for chapter activities, degrees, and service projects. The landing page chapter feed also surfaces upcoming events alongside fundraising campaigns.',
       'If you want the most direct route for public event browsing, the Events page is the clearest destination.',
     ],
     actions: [EVENTS_ACTION, FEED_ACTION],
-    suggestedPrompts: ['Do you have news too?', 'How can I stay updated?', 'Where is the lodge?', 'Tell me about the chapter'],
-  },
-  {
-    id: 'news',
-    title: 'News and announcements',
-    keywords: ['news', 'announcement', 'announcements', 'stories', 'updates', 'bulletin'],
-    paragraphs: [
-      'The website includes a News & Announcements page and also features updates inside the landing-page chapter feed. This is where visitors can follow public chapter stories, announcements, and recent updates.',
-      'If someone asks what is happening now, the chapter feed and the news page are the best public sources on the site.',
-    ],
-    actions: [NEWS_ACTION, FEED_ACTION],
-    suggestedPrompts: ['What events do you have?', 'Do you have fundraisers?', 'How can I stay updated?', 'Tell me about the chapter'],
+    suggestedPrompts: ['Do you have fundraisers?', 'How can I stay updated?', 'Where is the lodge?', 'Tell me about the chapter'],
   },
   {
     id: 'campaigns',
@@ -299,13 +287,13 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
   {
     id: 'updates',
     title: 'Staying updated',
-    keywords: ['newsletter', 'subscribe', 'updates', 'stay updated', 'milestones', 'email updates'],
+    keywords: ['news', 'announcement', 'announcements', 'bulletin', 'newsletter', 'subscribe', 'updates', 'stay updated', 'milestones', 'email updates'],
     paragraphs: [
-      'Chapter announcements are posted on the News page, and meetings, ceremonies and service projects appear on the Events calendar.',
+      'Meetings, ceremonies and service projects are posted on the Events page and in the chapter feed on the home page.',
       'For a direct question, the Contact page has the chapter email.',
     ],
-    actions: [NEWS_ACTION, EVENTS_ACTION, CONTACT_ACTION],
-    suggestedPrompts: ['What events do you have?', 'Do you have news too?', 'How do I contact the chapter?', 'How do I join?'],
+    actions: [EVENTS_ACTION, FEED_ACTION, CONTACT_ACTION],
+    suggestedPrompts: ['What events do you have?', 'Do you have fundraisers?', 'How do I contact the chapter?', 'How do I join?'],
   },
 ];
 
