@@ -1,13 +1,14 @@
 'use client';
 
-import { Ban, CheckCheck, ClipboardList, Download, FileText, Hammer, HandCoins, Mail, PackageCheck, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
+import { Ban, CheckCheck, ClipboardList, Download, Hammer, HandCoins, Mail, PackageCheck, Printer, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
-import { exportOrdersCsv, exportOrdersPdf, itemLabel, peso, pickupSummary } from '@/components/admin/funds/orderExports';
+import { OrderPrintPreview } from '@/components/admin/funds/OrderPrintPreview';
+import { exportOrdersCsv, itemLabel, peso, pickupSummary } from '@/components/admin/funds/orderExports';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import type { CampaignOrderItem, OrderStatus } from '@/components/admin/types';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
@@ -89,14 +90,14 @@ function NextStep({ order, onSet, size = 'sm' }: { order: CampaignOrderItem; onS
 const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', ready: 'paid', claimed: 'ready', cancelled: 'pending' };
 
 export function OrdersSection() {
-  const { orders, updateOrders, landing } = useAdminData();
+  const { orders, updateOrders, landing, officers } = useAdminData();
   const { toast } = useAdminToast();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
   const [cancelIds, setCancelIds] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [noteDraft, setNoteDraft] = useState<{ id: number; text: string } | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [ask, setAsk] = useState<EmailAsk | null>(null);
   const [askMessage, setAskMessage] = useState('');
   const [askNotify, setAskNotify] = useState(true);
@@ -199,17 +200,10 @@ export function OrdersSection() {
   };
 
   const exportTitle = `${driveId ? drives.find(([id]) => id === driveId)?.[1] ?? 'Drive' : 'All drives'} — ${TAB_LABEL[tab]} orders`;
-  const runPdf = async () => {
-    setExporting(true);
-    try {
-      await exportOrdersPdf(rows, exportTitle, landing.hero?.logo_url);
-    } catch (e) {
-      console.error(e);
-      toast('error', 'Could not build the PDF.');
-    } finally {
-      setExporting(false);
-    }
-  };
+  /** Current officer names for the print preview's signature block. */
+  const officerNamed = (position: string) =>
+    officers.find((o) => o.position.trim().toLowerCase() === position)?.name ?? '';
+
 
   const columns: DataColumn<CampaignOrderItem>[] = [
     {
@@ -278,8 +272,8 @@ export function OrdersSection() {
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportOrdersCsv(rows, exportTitle)} disabled={!rows.length}>
               <Download /> CSV
             </button>
-            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => void runPdf()} disabled={!rows.length || exporting}>
-              <FileText /> {exporting ? 'Building…' : 'Print list'}
+            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => setPrintOpen(true)} disabled={!orders.length}>
+              <Printer /> Print preview
             </button>
           </>
         }
@@ -643,6 +637,17 @@ export function OrdersSection() {
           setCancelIds([]);
         }}
       />
+      {printOpen ? (
+        <OrderPrintPreview
+          onClose={() => setPrintOpen(false)}
+          orders={orders}
+          drives={drives}
+          driveId={driveId}
+          tab={tab}
+          logoUrl={landing.hero?.logo_url}
+          signers={{ masterCouncilor: officerNamed('master councilor'), treasurer: officerNamed('treasurer') }}
+        />
+      ) : null}
     </>
   );
 }

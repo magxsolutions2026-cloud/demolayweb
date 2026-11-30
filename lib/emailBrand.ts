@@ -3,8 +3,9 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const BRAND_TITLE = 'T. De Leon Chapter, Order of DeMolay';
-export const BRAND_SPONSOR = 'Sponsored by: Isabela Masonic Lodge No. 60 of Free and Accepted Masons';
+import { BRAND_SPONSOR, BRAND_TITLE } from '@/lib/brand';
+
+export { BRAND_SPONSOR, BRAND_TITLE };
 
 const DEMOLAY_LOGO = 'icon-192.png';
 const LODGE_LOGO = 'isabela-masonic-lodge-60-logo.jpg';
