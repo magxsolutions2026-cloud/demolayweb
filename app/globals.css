@@ -974,39 +974,3 @@ html.site-no-scrollbar body::-webkit-scrollbar {
   .group:hover .vitrine-sweep::before,
   .vitrine-dot { animation: none; }
 }
-
-/* —— Virtues marquee (HomeVirtues.tsx): two identical rows slide left forever —— */
-.virtue-marquee {
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.virtue-track {
-  display: flex;
-  width: max-content;
-  animation: virtueMarquee 38s linear infinite;
-}
-.virtue-marquee:hover .virtue-track,
-.virtue-marquee:focus-within .virtue-track {
-  animation-play-state: paused;
-}
-.virtue-row {
-  display: flex;
-  gap: 1rem;
-  padding: 0.5rem 0.5rem 1rem;
-  margin: 0;
-  list-style: none;
-}
-.virtue-plate-compact {
-  width: 13.5rem;
-  min-height: 9.5rem;
-  flex-shrink: 0;
-}
-@keyframes virtueMarquee {
-  to { transform: translateX(-50%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .virtue-marquee { overflow-x: auto; }
-  .virtue-track { animation: none; }
-  .virtue-row[aria-hidden] { display: none; }
-}

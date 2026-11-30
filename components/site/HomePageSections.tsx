@@ -6,11 +6,10 @@ import HomeFundraiser from '@/components/site/home/HomeFundraiser';
 import HomeGlobe from '@/components/site/home/HomeGlobe';
 import HomeHappenings from '@/components/site/home/HomeHappenings';
 import HomeJoinBand from '@/components/site/home/HomeJoinBand';
-import HomeVirtues from '@/components/site/home/HomeVirtues';
 import type { HomeData } from '@/lib/homeData';
 
 /**
- * Entire home route layout, told as a story: hero, who we are, virtues, what's happening, the wider
+ * Entire home route layout, told as a story: hero, what's happening, the wider
  * Philippine jurisdiction, and how to join. Officers and contact details have their own pages. Sections live in components/site/home.
  */
 export default function HomePageSections({ data }: { data: HomeData }) {
@@ -28,7 +27,6 @@ export default function HomePageSections({ data }: { data: HomeData }) {
       </section>
 
       <div className="relative z-10 w-full">
-        <HomeVirtues />
         <HomeHappenings events={data.events} news={data.news} />
         <HomeFundraiser campaigns={data.campaigns} />
         <HomeGlobe />
