@@ -2,18 +2,16 @@ import type React from 'react';
 import { orbitron } from '@/app/fonts';
 import HomeHeroVideoDynamic from '@/components/site/HomeHeroVideoDynamic';
 import InteractiveHeroHUD from '@/components/site/InteractiveHeroHUD';
-import HomeConnect from '@/components/site/home/HomeConnect';
 import HomeFundraiser from '@/components/site/home/HomeFundraiser';
 import HomeGlobe from '@/components/site/home/HomeGlobe';
 import HomeHappenings from '@/components/site/home/HomeHappenings';
 import HomeJoinBand from '@/components/site/home/HomeJoinBand';
-import HomeOfficers from '@/components/site/home/HomeOfficers';
 import HomeVirtues from '@/components/site/home/HomeVirtues';
 import type { HomeData } from '@/lib/homeData';
 
 /**
  * Entire home route layout, told as a story: hero, who we are, virtues, what's happening, the wider
- * Philippine jurisdiction, officers, how to join, and where to find us. Sections live in components/site/home.
+ * Philippine jurisdiction, and how to join. Officers and contact details have their own pages. Sections live in components/site/home.
  */
 export default function HomePageSections({ data }: { data: HomeData }) {
   return (
@@ -34,9 +32,7 @@ export default function HomePageSections({ data }: { data: HomeData }) {
         <HomeHappenings events={data.events} news={data.news} />
         <HomeFundraiser campaigns={data.campaigns} />
         <HomeGlobe />
-        <HomeOfficers officers={data.officers} />
         <HomeJoinBand />
-        <HomeConnect />
       </div>
     </main>
   );

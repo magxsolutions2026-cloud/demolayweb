@@ -2,7 +2,6 @@ import { loadActiveCampaigns, type PublicCampaign } from '@/lib/campaigns';
 import { query } from '@/lib/db';
 import { formatSqlDate, formatSqlDateTime } from '@/lib/formatDb';
 import { parseNewsImageUrls } from '@/lib/newsImages';
-import { listOfficersOrderedByName, type OfficerRow } from '@/lib/officersDb';
 
 export type HomeEvent = {
   id: number;
@@ -23,11 +22,11 @@ export type HomeNews = {
   published_at?: string;
 };
 
-export type HomeData = { events: HomeEvent[]; news: HomeNews[]; officers: OfficerRow[]; campaigns: PublicCampaign[] };
+export type HomeData = { events: HomeEvent[]; news: HomeNews[]; campaigns: PublicCampaign[] };
 
 /** Real chapter data for the landing page; each part is empty when the database is unavailable. */
 export async function loadHomeData(): Promise<HomeData> {
-  const [events, news, officers, campaigns] = await Promise.all([
+  const [events, news, campaigns] = await Promise.all([
     query<HomeEvent>(
       'SELECT id, title, event_date, event_time, location, description, category FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date ASC, id ASC LIMIT 4',
     )
@@ -44,8 +43,7 @@ export async function loadHomeData(): Promise<HomeData> {
         })),
       )
       .catch(() => []),
-    listOfficersOrderedByName().catch(() => []),
     loadActiveCampaigns(),
   ]);
-  return { events, news, officers, campaigns };
+  return { events, news, campaigns };
 }
