@@ -1,45 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { bezelInnerPath, type BezelFrame } from '@/lib/bezelPath';
 
-type Frame = { w: number; h: number; inset: number; radius: number; top: number; bottom: number; depth: number };
+type Frame = BezelFrame;
 
 const readPx = (style: CSSStyleDeclaration, name: string) => parseFloat(style.getPropertyValue(name)) || 0;
-
-/**
- * Inner edge of the bezel: a rounded rectangle whose top edge dips into a trapezoid notch at the center
- * (the notch holds the TDLC#47 title). Notch corners are softened with short quadratic curves.
- */
-function innerPath({ w, h, inset: i, radius: r, top, bottom, depth }: Frame) {
-  const cx = w / 2;
-  const c = 9;
-  const dx = top - bottom;
-  const len = Math.hypot(dx, depth);
-  const ux = (dx / len) * c;
-  const uy = (depth / len) * c;
-  const y0 = i;
-  const y1 = i + depth;
-  return [
-    `M${i + r} ${y0}`,
-    `L${cx - top - c} ${y0}`,
-    `Q${cx - top} ${y0} ${cx - top + ux} ${y0 + uy}`,
-    `L${cx - bottom - ux} ${y1 - uy}`,
-    `Q${cx - bottom} ${y1} ${cx - bottom + c} ${y1}`,
-    `L${cx + bottom - c} ${y1}`,
-    `Q${cx + bottom} ${y1} ${cx + bottom + ux} ${y1 - uy}`,
-    `L${cx + top - ux} ${y0 + uy}`,
-    `Q${cx + top} ${y0} ${cx + top + c} ${y0}`,
-    `L${w - i - r} ${y0}`,
-    `A${r} ${r} 0 0 1 ${w - i} ${y0 + r}`,
-    `L${w - i} ${h - i - r}`,
-    `A${r} ${r} 0 0 1 ${w - i - r} ${h - i}`,
-    `L${i + r} ${h - i}`,
-    `A${r} ${r} 0 0 1 ${i} ${h - i - r}`,
-    `L${i} ${y0 + r}`,
-    `A${r} ${r} 0 0 1 ${i + r} ${y0}`,
-    'Z',
-  ].join(' ');
-}
 
 /** Fixed, viewport-sized 3D bezel around the public site, with the header notch at top center. */
 export default function SiteFrame({ scrolled }: { scrolled: boolean }) {
@@ -85,7 +51,7 @@ export default function SiteFrame({ scrolled }: { scrolled: boolean }) {
     };
   }, []);
 
-  const inner = frame ? innerPath(frame) : '';
+  const inner = frame ? bezelInnerPath(frame) : '';
 
   return (
     <div ref={ref} className="pointer-events-none fixed inset-0 z-50" aria-hidden>
