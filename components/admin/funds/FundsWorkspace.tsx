@@ -760,9 +760,9 @@ export function FundsWorkspace({
                 <thead className="bg-white/[0.04] text-foreground/60">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Month</th>
-                    <th className="px-4 py-3 font-semibold">Raised</th>
-                    <th className="px-4 py-3 font-semibold">Disbursed</th>
-                    <th className="px-4 py-3 font-semibold">Net</th>
+                    <th className="px-4 py-3 text-right font-semibold">Raised</th>
+                    <th className="px-4 py-3 text-right font-semibold">Disbursed</th>
+                    <th className="px-4 py-3 text-right font-semibold">Net</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -771,9 +771,9 @@ export function FundsWorkspace({
                     return (
                       <tr key={m.month} className="border-gold/10 hover:bg-white/[0.03] border-t">
                         <td className="text-foreground px-4 py-2.5 tabular-nums">{m.month}</td>
-                        <td className="text-emerald-300/95 px-4 py-2.5 tabular-nums">{formatCurrency(m.raised)}</td>
-                        <td className="text-rose-300/90 px-4 py-2.5 tabular-nums">{formatCurrency(m.disbursed)}</td>
-                        <td className="text-foreground/85 px-4 py-2.5 font-medium tabular-nums">
+                        <td className="text-emerald-300/95 px-4 py-2.5 text-right tabular-nums">{formatCurrency(m.raised)}</td>
+                        <td className="text-rose-300/90 px-4 py-2.5 text-right tabular-nums">{formatCurrency(m.disbursed)}</td>
+                        <td className="text-foreground/85 px-4 py-2.5 text-right font-medium tabular-nums">
                           {formatCurrency(net)}
                         </td>
                       </tr>

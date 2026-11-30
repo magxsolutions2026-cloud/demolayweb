@@ -179,8 +179,8 @@ export function MembersSection() {
         meta={
           <>
             <StatusChip tone="amber">{counts.pending} pending</StatusChip>
-            <StatusChip>{counts.approved} petitioners</StatusChip>
-            <StatusChip tone="green">{counts.initiated} Sir Knights</StatusChip>
+            <StatusChip>{counts.approved} {counts.approved === 1 ? 'petitioner' : 'petitioners'}</StatusChip>
+            <StatusChip tone="green">{counts.initiated} {counts.initiated === 1 ? 'Sir Knight' : 'Sir Knights'}</StatusChip>
           </>
         }
       />

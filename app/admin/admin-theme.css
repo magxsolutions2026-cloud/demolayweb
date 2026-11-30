@@ -986,6 +986,13 @@
   color: var(--cs-dim);
   white-space: nowrap;
 }
+/* Let alignment utilities on a header (e.g. Actions) win over the default left alignment. */
+.cs-table th.text-right {
+  text-align: right;
+}
+.cs-table th.text-center {
+  text-align: center;
+}
 .cs-table th button {
   display: inline-flex;
   align-items: center;
