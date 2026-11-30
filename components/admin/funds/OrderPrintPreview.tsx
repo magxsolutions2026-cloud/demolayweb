@@ -1,8 +1,7 @@
 'use client';
 
-import { Download, Printer, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo, useState } from 'react';
+import { PrintLetterhead, PrintPreview } from '@/components/admin/print/PrintPreview';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import {
   exportOrdersPdf,
@@ -12,7 +11,6 @@ import {
   type OrderSheetShow,
 } from '@/components/admin/funds/orderExports';
 import type { CampaignOrderItem, OrderStatus } from '@/components/admin/types';
-import { BRAND_SPONSOR, BRAND_TITLE } from '@/lib/brand';
 
 const STATUSES: { value: OrderStatus; label: string }[] = [
   { value: 'pending', label: 'To collect' },
@@ -50,17 +48,6 @@ export function OrderPrintPreview({
   const [signature, setSignature] = useState(tab === 'ready');
   const [building, setBuilding] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
-
   const rows = useMemo(
     () =>
       orders
@@ -93,26 +80,18 @@ export function OrderPrintPreview({
     }
   };
 
-  const selectClass = 'cs-input !h-9 !rounded-xl !px-3';
-
-  return createPortal(
-    <div className="order-print-root fixed inset-0 z-[80] flex flex-col bg-[#0b0809]/95 backdrop-blur-sm">
-      <style>{`
-        @page { size: A4; margin: 12mm; }
-        @media print {
-          body > *:not(.order-print-root) { display: none !important; }
-          .order-print-root { position: static !important; display: block !important; background: #fff !important; backdrop-filter: none !important; }
-          .order-print-root .print-hide { display: none !important; }
-          .order-print-root .print-stage { overflow: visible !important; padding: 0 !important; background: #fff !important; }
-          .order-print-root .print-paper { box-shadow: none !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
-          .order-print-root tr { break-inside: avoid; }
-        }
-      `}</style>
-
-      {/* Controls */}
-      <div className="print-hide flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#141012] px-4 py-3 sm:gap-3 sm:px-6">
-        <span className={selectClass}>
-          <select aria-label="Drive" value={drive ?? ''} onChange={(e) => setDrive(Number(e.target.value) || null)}>
+  return (
+    <PrintPreview
+      kicker="Orders · Print preview"
+      title={title}
+      onClose={onClose}
+      canPrint={rows.length > 0}
+      onPdf={() => void downloadPdf()}
+      pdfBusy={building}
+      footer={`${rows.length} ${rows.length === 1 ? 'order' : 'orders'} · ${peso(amount)}`}
+      controls={
+        <>
+          <select className="pp-select" aria-label="Drive" value={drive ?? ''} onChange={(e) => setDrive(Number(e.target.value) || null)}>
             <option value="">All drives</option>
             {drives.map(([id, name]) => (
               <option key={id} value={id}>
@@ -120,9 +99,7 @@ export function OrderPrintPreview({
               </option>
             ))}
           </select>
-        </span>
-        <span className={selectClass}>
-          <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+          <select className="pp-select" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
             <option value="all">All orders</option>
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
@@ -130,105 +107,73 @@ export function OrderPrintPreview({
               </option>
             ))}
           </select>
+          <label className="pp-note flex items-center gap-2">
+            <input type="checkbox" className="accent-[#d4af37]" checked={signature} onChange={(e) => setSignature(e.target.checked)} />
+            Signature column
+          </label>
+        </>
+      }
+    >
+      <PrintLetterhead />
+
+      <h1 className="mt-8 text-center font-serif text-[20px] font-bold tracking-wide">ORDER LIST</h1>
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-serif text-[14px]">
+        <span>
+          {details
+            .filter(([label]) => label !== 'Date prepared')
+            .map(([label, v]) => (label === 'Orders' ? `${v} orders` : v))
+            .join(' · ')}
         </span>
-        <label className="flex items-center gap-2 text-sm text-white/75">
-          <input type="checkbox" className="accent-[#d4af37]" checked={signature} onChange={(e) => setSignature(e.target.checked)} />
-          Signature column
-        </label>
-        <span className="text-sm text-white/50">
-          {rows.length} {rows.length === 1 ? 'order' : 'orders'} · {peso(amount)}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" onClick={() => window.print()} disabled={!rows.length}>
-            <Printer /> Print
-          </button>
-          <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={() => void downloadPdf()} disabled={!rows.length || building}>
-            <Download /> {building ? 'Building…' : 'PDF'}
-          </button>
-          <button type="button" className="cs-icon-btn" onClick={onClose} aria-label="Close print preview">
-            <X />
-          </button>
-        </div>
+        <span>Date: {details.find(([label]) => label === 'Date prepared')?.[1]}</span>
       </div>
 
-      {/* Paper */}
-      <div className="print-stage flex-1 overflow-auto bg-[#2a2427] p-4 sm:p-8">
-        <article className="print-paper mx-auto w-full max-w-[820px] bg-white px-6 py-8 font-serif text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.55)] sm:px-12 sm:py-12">
-          {/* Letterhead: same as the parent consent form */}
-          <header className="flex items-center justify-between gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon-192.png" alt="" className="h-[4.6rem] w-[4.6rem] object-contain" />
-            <div className="text-center font-serif">
-              <p className="text-[1.4rem] font-bold leading-tight text-[#730e1b]">{BRAND_TITLE}</p>
-              <p className="mt-1 text-[13px] italic text-[#282828]">{BRAND_SPONSOR}</p>
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/isabela-masonic-lodge-60-logo.jpg" alt="" className="h-[4.6rem] w-[4.6rem] object-contain" />
-          </header>
-          <div className="mt-4 border-t-2 border-[#730e1b]" />
-          <div className="mt-[3px] border-t border-[#d4af37]" />
+      {!rows.length ? <p className="mt-10 text-center text-sm text-[#777]">No orders match these filters.</p> : null}
 
-          <h1 className="mt-8 text-center font-serif text-[20px] font-bold tracking-wide">ORDER LIST</h1>
-          <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-serif text-[14px]">
-            <span>
-              {details
-                .filter(([label]) => label !== 'Date prepared')
-                .map(([label, v]) => (label === 'Orders' ? `${v} orders` : v))
-                .join(' · ')}
-            </span>
-            <span>Date: {details.find(([label]) => label === 'Date prepared')?.[1]}</span>
-          </div>
-
-          {!rows.length ? <p className="mt-10 text-center text-sm text-[#777]">No orders match these filters.</p> : null}
-
-          {rows.length ? (
-            <section className="mt-7">
-              <h2 className="font-serif text-[14px] font-bold uppercase text-[#730e1b]">Orders</h2>
-              <table className="mt-2 w-full text-[11.5px]">
-                <thead>
-                  <tr className="border-b border-[#bbb] text-left text-[11px] text-[#666]">
-                    <th className="w-7 py-1.5 pr-2 text-right font-medium">#</th>
-                    <th className="py-1.5 pr-2 font-medium">Ref</th>
-                    <th className="py-1.5 pr-2 font-medium">Buyer</th>
-                    <th className="py-1.5 pr-2 font-medium">Items</th>
-                    <th className="py-1.5 pr-2 text-right font-medium">Total</th>
-                    <th className="py-1.5 pr-2 font-medium">Status</th>
-                    {signature ? <th className="w-28 py-1.5 font-medium">Received by</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((o, i) => (
-                    <tr key={o.id} className="border-b border-[#eee] align-top">
-                      <td className="py-1.5 pr-2 text-right tabular-nums text-[#888]">{i + 1}</td>
-                      <td className="whitespace-nowrap py-1.5 pr-2 font-mono text-[10.5px]">{o.reference_code ?? `#${o.id}`}</td>
-                      <td className="py-1.5 pr-2">
-                        <span className="font-medium">{o.brother_name}</span>
-                        {o.buyer_chapter || o.phone ? (
-                          <span className="block text-[#777]">{[o.buyer_chapter, o.phone].filter(Boolean).join(' · ')}</span>
-                        ) : null}
-                      </td>
-                      <td className="py-1.5 pr-2">
-                        {o.items.map((it) => (
-                          <span key={it.id} className="block">
-                            {it.quantity}× {itemLabel(it)}
-                          </span>
-                        ))}
-                      </td>
-                      <td className="whitespace-nowrap py-1.5 pr-2 text-right tabular-nums">{peso(o.total_amount)}</td>
-                      <td className="whitespace-nowrap py-1.5 pr-2">{ORDER_STATUS_TEXT[o.status]}</td>
-                      {signature ? <td className="h-9 border-b border-[#999] py-1.5" /> : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-3 text-right text-[12px]">
-                Total <span className="ml-2 font-semibold tabular-nums">{peso(amount)}</span>
-              </p>
-            </section>
-          ) : null}
-        </article>
-      </div>
-    </div>,
-    document.body,
+      {rows.length ? (
+        <section className="mt-7">
+          <h2 className="font-serif text-[14px] font-bold uppercase text-[#730e1b]">Orders</h2>
+          <table className="mt-2 w-full text-[11.5px]">
+            <thead>
+              <tr className="border-b border-[#bbb] text-left text-[11px] text-[#666]">
+                <th className="w-7 py-1.5 pr-2 text-right font-medium">#</th>
+                <th className="py-1.5 pr-2 font-medium">Ref</th>
+                <th className="py-1.5 pr-2 font-medium">Buyer</th>
+                <th className="py-1.5 pr-2 font-medium">Items</th>
+                <th className="py-1.5 pr-2 text-right font-medium">Total</th>
+                <th className="py-1.5 pr-2 font-medium">Status</th>
+                {signature ? <th className="w-28 py-1.5 font-medium">Received by</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((o, i) => (
+                <tr key={o.id} className="border-b border-[#eee] align-top">
+                  <td className="py-1.5 pr-2 text-right tabular-nums text-[#888]">{i + 1}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-2 font-mono text-[10.5px]">{o.reference_code ?? `#${o.id}`}</td>
+                  <td className="py-1.5 pr-2">
+                    <span className="font-medium">{o.brother_name}</span>
+                    {o.buyer_chapter || o.phone ? (
+                      <span className="block text-[#777]">{[o.buyer_chapter, o.phone].filter(Boolean).join(' · ')}</span>
+                    ) : null}
+                  </td>
+                  <td className="py-1.5 pr-2">
+                    {o.items.map((it) => (
+                      <span key={it.id} className="block">
+                        {it.quantity}× {itemLabel(it)}
+                      </span>
+                    ))}
+                  </td>
+                  <td className="whitespace-nowrap py-1.5 pr-2 text-right tabular-nums">{peso(o.total_amount)}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-2">{ORDER_STATUS_TEXT[o.status]}</td>
+                  {signature ? <td className="h-9 border-b border-[#999] py-1.5" /> : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-3 text-right text-[12px]">
+            Total <span className="ml-2 font-semibold tabular-nums">{peso(amount)}</span>
+          </p>
+        </section>
+      ) : null}
+    </PrintPreview>
   );
 }

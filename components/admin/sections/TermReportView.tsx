@@ -12,6 +12,7 @@ import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { PageHeader } from '@/components/admin/ui/PageHeader';
 import { StatusChip } from '@/components/admin/ui/StatusChip';
+import { TermReportPrintPreview } from '@/components/admin/print/TermReportPrintPreview';
 import { formatTermDates, peso, type TermOfficerDto, type TermReportDto } from './termTypes';
 
 type Draft = {
@@ -42,6 +43,7 @@ export function TermReportView({ id }: { id: number }) {
   const [saving, setSaving] = useState(false);
   const [closing, setClosing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   const apply = (r: TermReportDto) => {
     setReport(r);
@@ -110,9 +112,9 @@ export function TermReportView({ id }: { id: number }) {
         }
         actions={
           <>
-            <a href={`/admin/report/${id}`} target="_blank" rel="noopener noreferrer" className="cs-btn">
-              <Printer /> Print report
-            </a>
+            <button type="button" className="cs-btn" onClick={() => setPrinting(true)}>
+              <Printer /> Print preview
+            </button>
             {closed ? (
               <button type="button" className="cs-btn" disabled={saving} onClick={() => void patch({ action: 'reopen' }, 'Term reopened.')}>
                 <Unlock /> Reopen
@@ -307,6 +309,7 @@ export function TermReportView({ id }: { id: number }) {
           }
         }}
       />
+      {printing ? <TermReportPrintPreview report={report} unsaved={dirty} onClose={() => setPrinting(false)} /> : null}
     </>
   );
 }
