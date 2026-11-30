@@ -3,7 +3,7 @@ import 'server-only';
 import { jsPDF } from 'jspdf';
 import nodemailer from 'nodemailer';
 
-import { BRAND_SPONSOR, BRAND_TITLE, brandLogos, emailHeaderHtml, emailLogoAttachments } from '@/lib/emailBrand';
+import { BRAND_SPONSOR, BRAND_TITLE, brandLogos, emailHeaderHtml } from '@/lib/emailBrand';
 import { cleanEmail, cleanText, isValidEmail } from '@/lib/validation';
 
 const DEFAULT_CHAPTER_EMAIL = 'tdlpscdemolay@gmail.com';
@@ -287,7 +287,6 @@ export async function sendPetitionerApprovalEmail(recipient: PetitionerApprovalR
         '</div></div>',
       ].join(''),
       attachments: [
-        ...emailLogoAttachments(),
         {
           filename: `parent-consent-${toFileSlug(petitionerName)}.pdf`,
           content: attachment,

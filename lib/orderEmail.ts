@@ -2,7 +2,7 @@ import 'server-only';
 
 import nodemailer from 'nodemailer';
 
-import { emailHeaderHtml, emailLogoAttachments } from '@/lib/emailBrand';
+import { emailHeaderHtml } from '@/lib/emailBrand';
 import { cleanEmail, cleanText } from '@/lib/validation';
 
 const DEFAULT_CHAPTER_EMAIL = 'tdlpscdemolay@gmail.com';
@@ -101,7 +101,6 @@ export async function sendOrderUpdateEmail(input: {
       subject: `${copy.subject} — ${input.referenceCode}`,
       text,
       html,
-      attachments: emailLogoAttachments(),
     });
     return true;
   } catch (error) {
