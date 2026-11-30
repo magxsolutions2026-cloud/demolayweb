@@ -401,7 +401,7 @@ body {
   opacity: 0.52;
 }
 
-/* Hero scroll indicator — label + swords share float, tilt + glow */
+/* Hero scroll indicator — label + swords float gently and glow; the swords themselves duel (below) */
 .hero-scroll-motion {
   display: flex;
   flex-direction: column;
@@ -417,11 +417,66 @@ body {
 @keyframes heroScrollSwordsMotion {
   0%,
   100% {
-    transform: translateY(0) rotate(-2.5deg);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-5px) rotate(2.5deg);
+    transform: translateY(-4px);
   }
+}
+
+/*
+ * Sword duel: each sword pivots on its grip (SVG viewBox units), winds up, strikes and clashes
+ * twice per loop. A spark flashes at the crossing point on each clash.
+ */
+.sword-duel-left,
+.sword-duel-right,
+.sword-duel-spark {
+  transform-box: view-box;
+  animation-duration: 2.6s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+}
+.sword-duel-left {
+  transform-origin: 46.8px 44.6px;
+  animation-name: swordDuelLeft;
+}
+.sword-duel-right {
+  transform-origin: 17.2px 44.6px;
+  animation-name: swordDuelRight;
+}
+.sword-duel-spark {
+  transform-origin: 32px 27px;
+  animation-name: swordDuelSpark;
+  animation-timing-function: ease-out;
+  opacity: 0;
+}
+
+@keyframes swordDuelLeft {
+  0%, 100% { transform: rotate(0deg); }
+  22% { transform: rotate(30deg); }
+  34% { transform: rotate(-5deg); }
+  40% { transform: rotate(3deg); }
+  46% { transform: rotate(0deg); }
+  60% { transform: rotate(16deg); }
+  68% { transform: rotate(-4deg); }
+  74% { transform: rotate(0deg); }
+}
+@keyframes swordDuelRight {
+  0%, 100% { transform: rotate(0deg); }
+  22% { transform: rotate(-30deg); }
+  34% { transform: rotate(5deg); }
+  40% { transform: rotate(-3deg); }
+  46% { transform: rotate(0deg); }
+  60% { transform: rotate(-16deg); }
+  68% { transform: rotate(4deg); }
+  74% { transform: rotate(0deg); }
+}
+@keyframes swordDuelSpark {
+  0%, 31%, 44%, 65%, 80%, 100% { opacity: 0; transform: scale(0.3); }
+  34% { opacity: 1; transform: scale(1.15); }
+  40% { opacity: 0.4; transform: scale(1.5); }
+  68% { opacity: 0.9; transform: scale(0.9); }
+  73% { opacity: 0.3; transform: scale(1.25); }
 }
 
 @keyframes heroScrollSwordsGlow {
@@ -550,6 +605,12 @@ html.site-no-scrollbar body::-webkit-scrollbar {
   .hero-scroll-motion {
     animation: none !important;
     filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.45));
+  }
+
+  .sword-duel-left,
+  .sword-duel-right,
+  .sword-duel-spark {
+    animation: none !important;
   }
 
   .home-hero-panel {

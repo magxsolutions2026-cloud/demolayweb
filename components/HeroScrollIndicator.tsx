@@ -35,7 +35,7 @@ function Sword({ id, angle }: { id: string; angle: number }) {
   );
 }
 
-/** Two crossed longswords in gold and steel; replaces the flat outline icon. */
+/** Two crossed longswords in gold and steel that duel: wind up, strike and clash with a spark. */
 function CrossedSwords({ className }: { className?: string }) {
   const id = useId().replace(/:/g, '');
   return (
@@ -61,8 +61,20 @@ function CrossedSwords({ className }: { className?: string }) {
         </filter>
       </defs>
       <g filter={`url(#${id}-shadow)`}>
-        <Sword id={id} angle={-40} />
-        <Sword id={id} angle={40} />
+        <g className="sword-duel-left">
+          <Sword id={id} angle={-40} />
+        </g>
+        <g className="sword-duel-right">
+          <Sword id={id} angle={40} />
+        </g>
+      </g>
+      {/* Clash spark where the blades meet */}
+      <g className="sword-duel-spark">
+        <path
+          d="M32 20.5 L33.2 25.8 L38.5 27 L33.2 28.2 L32 33.5 L30.8 28.2 L25.5 27 L30.8 25.8 Z"
+          fill="#fffbe8"
+        />
+        <circle cx="32" cy="27" r="2.2" fill="#fff6c8" />
       </g>
     </svg>
   );
