@@ -54,13 +54,8 @@ const PILLARS = [
 
 const BROTHER_SPOTLIGHT = {
   name: 'Mark Angelo H. Guillermo',
-  role: 'Brother and Chapter Systems Developer',
-  summary:
-    'Mark Angelo H. Guillermo helps the chapter move forward by translating day-to-day needs into reliable tools and clear processes.',
-  details: [
-    'He focuses on making information easier to manage, keeping chapter updates organized, and turning ideas into features the officers can use.',
-    'His service shows that brotherhood is not only seen in ceremonies, but also in the quiet work that makes chapter life smoother for everyone.',
-  ],
+  role: 'Brother · Chapter Systems Developer',
+  summary: "Built and maintains this website and the chapter's admin system.",
 };
 
 async function fetchAbout() {
@@ -176,25 +171,18 @@ export default async function AboutPage() {
           </div>
         </section>
 
-        {/* Brother spotlight */}
-        <section className="reveal glass mt-24 rounded-3xl p-8 md:p-12" aria-labelledby="spotlight-heading">
-          <div className="flex flex-col gap-8 md:flex-row md:items-center">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-gold/60 bg-maroon font-serif text-3xl font-bold text-gold shadow-[0_0_30px_rgba(212,175,55,0.25)]">
-              {initials}
-            </div>
-            <div>
-              <Eyebrow>Brother in service</Eyebrow>
-              <h2 id="spotlight-heading" className="font-serif mt-3 text-2xl font-bold md:text-3xl">
-                {BROTHER_SPOTLIGHT.name}
-              </h2>
-              <p className="mt-1 text-sm uppercase tracking-[0.16em] text-foreground/55">{BROTHER_SPOTLIGHT.role}</p>
-              <p className="mt-5 text-lg leading-relaxed text-foreground/85">{BROTHER_SPOTLIGHT.summary}</p>
-              <div className="mt-3 space-y-3 leading-relaxed text-foreground/65">
-                {BROTHER_SPOTLIGHT.details.map((detail) => (
-                  <p key={detail}>{detail}</p>
-                ))}
-              </div>
-            </div>
+        {/* Site credit */}
+        <section className="reveal mt-24 flex items-center gap-5 rounded-2xl border border-gold/20 bg-black/30 px-5 py-5 md:px-7" aria-labelledby="credit-heading">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-maroon font-serif text-lg font-bold text-gold">
+            {initials}
+          </div>
+          <div className="min-w-0">
+            <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">Website by</p>
+            <h2 id="credit-heading" className="mt-1 font-serif text-lg font-bold leading-tight md:text-xl">
+              {BROTHER_SPOTLIGHT.name}
+            </h2>
+            <p className="mt-0.5 text-xs uppercase tracking-[0.14em] text-foreground/50">{BROTHER_SPOTLIGHT.role}</p>
+            <p className="mt-2 text-sm text-foreground/65">{BROTHER_SPOTLIGHT.summary}</p>
           </div>
         </section>
 
