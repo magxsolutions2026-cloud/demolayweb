@@ -95,7 +95,7 @@ const About: React.FC = () => {
               What is <span className="text-gold">DeMolay?</span>
             </h3>
             <p className="text-lg text-foreground/70 mb-6 leading-relaxed">
-              DeMolay International is a youth leadership organization for young men ages 12-21.
+              DeMolay International is a youth leadership organization for young men ages 12-17.
               Founded in 1919, it has helped shape the lives of over 2.5 million young men worldwide,
               teaching them the values of brotherhood, leadership, and character development.
             </p>

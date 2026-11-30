@@ -62,7 +62,7 @@ export default function ContactPage() {
           </ContactCard>
 
           <ContactCard icon={UserPlus} title="Join DeMolay">
-            <p className="text-foreground/80">Open to young men ages 12 to 21. Send your petition online.</p>
+            <p className="text-foreground/80">Open to young men ages 12 to 17. Send your petition online.</p>
             <div>
               <JoinButton />
             </div>
@@ -82,12 +82,6 @@ export default function ContactPage() {
           </div>
         </section>
 
-        <section className="reveal mt-12 rounded-3xl border border-gold/25 bg-gradient-to-br from-maroon/60 via-[rgba(10,10,10,0.9)] to-[rgba(10,10,10,0.9)] px-8 py-10 text-center md:px-12">
-          <h2 className="font-serif text-2xl font-bold md:text-3xl">Parents and guardians are welcome.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-foreground/70">
-            Have questions before your son petitions? Email us and a chapter advisor will get back to you.
-          </p>
-        </section>
       </div>
     </main>
   );

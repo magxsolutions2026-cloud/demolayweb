@@ -77,9 +77,9 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
   {
     id: 'demolay',
     title: 'What DeMolay is',
-    keywords: ['what is demolay', 'demolay', 'youth organization', 'ages 12 21', 'leadership organization', 'brotherhood'],
+    keywords: ['what is demolay', 'demolay', 'youth organization', 'ages 12 17', 'leadership organization', 'brotherhood'],
     paragraphs: [
-      'DeMolay is a youth leadership organization for young men ages 12 to 21. It focuses on brotherhood, leadership, character development, service, responsibility, and preparing young men to become capable community leaders.',
+      'DeMolay is a youth leadership organization for young men ages 12 to 17. It focuses on brotherhood, leadership, character development, service, responsibility, and preparing young men to become capable community leaders.',
       'The chapter presents DeMolay as more than a club. It is a values-based experience built around growth, discipline, fellowship, service, and leadership opportunities.',
     ],
     bullets: ['Brotherhood', 'Leadership', 'Character', 'Service'],

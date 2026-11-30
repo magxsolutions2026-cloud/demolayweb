@@ -30,7 +30,7 @@ export default function HomeJoinBand() {
                   your place?
                 </h2>
                 <p className="mt-4 max-w-md text-base leading-relaxed text-white/65">
-                  Open to young men ages 12 to 21. Parents and guardians are welcome to ask us anything first.
+                  Open to young men ages 12 to 17. Parents and guardians are welcome to ask us anything first.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-4">
                   <JoinButton />

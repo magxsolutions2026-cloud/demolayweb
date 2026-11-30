@@ -39,7 +39,7 @@ export default function HomeIntro() {
             }
           />
           <p className="mt-6 max-w-xl text-base leading-relaxed text-foreground/70 md:text-lg">
-            DeMolay is a youth leadership organization for young men ages 12 to 21. At T. De Leon Chapter No. 47 in
+            DeMolay is a youth leadership organization for young men ages 12 to 17. At T. De Leon Chapter No. 47 in
             Ilagan City, Isabela, members grow in character, discipline and service through real chapter life.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">

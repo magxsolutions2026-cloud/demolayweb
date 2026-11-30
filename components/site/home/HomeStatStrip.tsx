@@ -1,5 +1,5 @@
 const STATS = [
-  { value: '12–21', label: 'Ages welcome' },
+  { value: '12–17', label: 'Ages welcome' },
   { value: 'Ilagan', label: 'City of Isabela' },
   { value: '113', label: 'Chapters in the Philippines' },
   { value: 'TDLC', label: 'Timeless Devotion, Lasting Camaraderie' },

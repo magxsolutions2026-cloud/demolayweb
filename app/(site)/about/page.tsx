@@ -202,7 +202,7 @@ export default async function AboutPage() {
         <section className="reveal mt-24 rounded-3xl border border-gold/25 bg-gradient-to-br from-maroon/60 via-[rgba(10,10,10,0.9)] to-[rgba(10,10,10,0.9)] px-8 py-12 text-center md:px-12 md:py-16">
           <h2 className="font-serif text-3xl font-bold md:text-4xl">Become part of the story.</h2>
           <p className="mx-auto mt-4 max-w-lg text-foreground/70">
-            Open to young men ages 12 to 21. Parents and guardians are welcome to ask us anything first.
+            Open to young men ages 12 to 17. Parents and guardians are welcome to ask us anything first.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <JoinButton />
