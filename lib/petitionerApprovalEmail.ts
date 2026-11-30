@@ -178,7 +178,7 @@ export function buildParentConsentPdf(recipient: PetitionerApprovalRecipient, co
     `I, ____________________________, of legal age, being the parent / legal guardian of ${
       petitionerName || '______________________________'
     }, hereby give my full consent for him to petition for membership in, and to take part in the meetings, ceremonies, activities and functions of, the ${BRAND_TITLE}, sponsored by Isabela Masonic Lodge No. 60 of Free and Accepted Masons.`,
-    'I understand that all chapter activities are conducted under the supervision of the Chapter Advisory Council. I agree that the Chapter, its officers and advisors shall not be held liable for any accident or injury that is not due to their negligence, and I allow the chapter to use photographs taken during its activities.',
+    "I understand that all Chapter activities are conducted under the supervision and guidance of the Chapter Advisory Council. I fully support the Chapter's efforts to provide a positive, meaningful, and enriching experience for its members.",
     'I further certify that the information stated above is true and correct to the best of my knowledge.',
   ];
   paragraphs.forEach((text) => {
