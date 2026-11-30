@@ -38,8 +38,8 @@ const STREET_VIEW_ACTION: SiteAssistantAction = {
 export const SITE_ASSISTANT_STARTERS = [
   'What is DeMolay?',
   'How do I join?',
+  'Who was Jacques DeMolay?',
   'Where is the lodge?',
-  'What are the Seven Cardinal Virtues?',
 ] as const;
 
 const WELCOME_REPLY: SiteAssistantReply = {
@@ -79,8 +79,9 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     title: 'What DeMolay is',
     keywords: ['what is demolay', 'demolay', 'youth organization', 'ages 12 17', 'leadership organization', 'brotherhood'],
     paragraphs: [
-      'DeMolay is a youth leadership organization for young men ages 12 to 17. It focuses on brotherhood, leadership, character development, service, responsibility, and preparing young men to become capable community leaders.',
-      'The chapter presents DeMolay as more than a club. It is a values-based experience built around growth, discipline, fellowship, service, and leadership opportunities.',
+      'DeMolay International is a leadership and character organization for young men, founded in 1919 in Kansas City, Missouri, USA. Members meet in local groups called chapters, and DeMolay chapters exist in many countries, including the Philippines.',
+      'Members learn to run meetings, speak in public, plan events, manage money and lead service projects, all guided by the Seven Cardinal Virtues. Young men practice leadership by actually holding chapter offices.',
+      'T. De Leon Chapter No. 47 accepts petitioners ages 12 to 17.',
     ],
     bullets: ['Brotherhood', 'Leadership', 'Character', 'Service'],
     actions: [ABOUT_ACTION, JOIN_ACTION, OFFICERS_ACTION],
@@ -91,8 +92,9 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     title: 'About T. De Leon Chapter No. 47',
     keywords: ['t de leon', 't deleon', 'chapter no 47', 'tell me about the chapter', 'your chapter', 'ilagan', 'isabela chapter'],
     paragraphs: [
-      'T. De Leon Chapter No. 47 is a DeMolay chapter in Ilagan City, Isabela. The public site presents the chapter as respectful, active, youth-focused, and centered on leadership, service, tradition, and character formation.',
-      'Its public identity is captured by the theme “Timeless Devotion Lasting Camaraderie,” with a visitor experience built around learning, joining, following chapter activity, and staying connected.',
+      'T. De Leon Chapter No. 47 is a DeMolay chapter in Ilagan City, Isabela, Philippines. It was established on September 21, 1986 and is sponsored by Isabela Masonic Lodge No. 60 of Free and Accepted Masons.',
+      'The chapter meets at the Isabela Masonic Lodge No. 60 on Rizal Street, Ilagan City. Its motto is “Timeless Devotion, Lasting Camaraderie.” A new set of officers is installed every year.',
+      'Chapter life includes regular meetings and degree work, service projects in Ilagan, and fundraising drives that support chapter programs. Initiated members of the chapter are called Sir Knights.',
     ],
     actions: [ABOUT_ACTION, OFFICERS_ACTION, FEED_ACTION],
     suggestedPrompts: ['What is DeMolay?', 'What is your chapter history?', 'Where is the lodge?', 'How can I join?'],
@@ -102,8 +104,9 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     title: 'How to join',
     keywords: ['join', 'membership', 'apply', 'petition', 'become a member', 'how do i join', 'join us'],
     paragraphs: [
-      'The public website uses a “Join Us” flow for membership inquiries and petitions. A visitor can open the Join Us form directly from the site and submit their information for chapter review.',
-      'If someone is exploring membership, the safest public guidance is to use the Join Us option first, then follow any chapter response. If a family has questions before applying, the contact page is the next best step.',
+      'The chapter accepts petitioners ages 12 to 17. You do not need a Mason in your family to join.',
+      'Steps: 1) Send a petition with the Join Us form on this website. 2) The chapter reviews it; once approved, a parent or guardian consent form is emailed to you. 3) You are initiated by receiving the Initiatory and DeMolay Degrees in a chapter ceremony. 4) After initiation you are a full member, called a Sir Knight in this chapter.',
+      'Families with questions before petitioning can email the chapter from the Contact page.',
     ],
     actions: [JOIN_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['What is DeMolay?', 'Is this for parents too?', 'Where is the lodge?', 'Tell me about the chapter'],
@@ -187,7 +190,8 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     title: 'Chapter officers',
     keywords: ['officer', 'officers', 'leaders', 'leadership team', 'chapter officers'],
     paragraphs: [
-      'The public Officers page introduces the young men who help steward chapter programs and ritual work. It is the best page for visitors who want to see the chapter’s visible youth leadership team.',
+      'A DeMolay chapter is led by its own young members. The top officer is the Master Councilor, assisted by the Senior Councilor and Junior Councilor. Other offices include Senior and Junior Deacon, Senior and Junior Steward, Orator, Almoner, Chaplain, Marshal, Standard Bearer, Sentinel, Scribe, Treasurer and the seven Preceptors.',
+      'Officers are elected or appointed for a term and installed in a public ceremony. The current officers of T. De Leon Chapter No. 47 are listed on the Officers page.',
     ],
     actions: [OFFICERS_ACTION, ABOUT_ACTION],
     suggestedPrompts: ['Tell me about the chapter', 'What is DeMolay?', 'How do I join?', 'Where is the lodge?'],
@@ -195,7 +199,7 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
   {
     id: 'history',
     title: 'Chapter history',
-    keywords: ['history', 'founded', 'established', '1985', '1986', 'teodoro', 'ogyidio', 'why is it called t de leon'],
+    keywords: ['chapter history', 'history', 'established', 'chartered', '1985', '1986', 'teodoro', 'ogyidio', 'why is it called t de leon', 'when was the chapter'],
     paragraphs: [
       'According to chapter notes presented on the site, the chapter was sponsored in 1985 in Ilagan, Isabela through the generosity of Dr. Ogyidio De Leon.',
       'The chapter was named in honor of his late father, Teodoro De Leon.',
@@ -203,6 +207,83 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     ],
     actions: [ABOUT_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['Tell me about the chapter', 'What is DeMolay?', 'How do I join?', 'Where is the lodge?'],
+  },
+  {
+    id: 'founding',
+    title: 'How DeMolay began',
+    keywords: ['who founded', 'who started', 'how did demolay', 'founder', 'founded', 'frank land', 'frank s land', 'dad land', 'origin', 'started', 'begin', 'began', '1919', 'kansas city', 'louis lower'],
+    paragraphs: [
+      'DeMolay was founded in 1919 in Kansas City, Missouri by Frank S. Land, a Freemason and civic leader. He mentored Louis G. Lower, a young man who had lost his father, and Louis invited eight friends to meet. Those nine young men were the first DeMolays.',
+      'Frank Land became known to members as “Dad” Land, and adult advisors in DeMolay are still called “Dad” today. The organization grew quickly and spread to chapters around the world.',
+    ],
+    actions: [ABOUT_ACTION, JOIN_ACTION],
+    suggestedPrompts: ['Who was Jacques DeMolay?', 'What are the Seven Cardinal Virtues?', 'How do I join?', 'Tell me about the chapter'],
+  },
+  {
+    id: 'jacques-demolay',
+    title: 'Who Jacques DeMolay was',
+    keywords: ['jacques', 'jacques demolay', 'jacques de molay', 'named after', 'knights templar', 'templar', 'why demolay', 'grand master'],
+    paragraphs: [
+      'The order is named after Jacques DeMolay, the last Grand Master of the Knights Templar. He was imprisoned for years and executed in Paris in 1314 after refusing to betray his friends and his principles.',
+      'DeMolay honors him as an example of loyalty, courage and keeping faith with one’s comrades, which is why fidelity and comradeship are among the Seven Cardinal Virtues.',
+    ],
+    actions: [ABOUT_ACTION],
+    suggestedPrompts: ['How did DeMolay begin?', 'What are the Seven Cardinal Virtues?', 'What is DeMolay?', 'How do I join?'],
+  },
+  {
+    id: 'degrees',
+    title: 'Degrees and ceremonies',
+    keywords: ['degree', 'degrees', 'initiation', 'initiatory', 'demolay degree', 'ceremony', 'ritual', 'installation', 'initiated'],
+    paragraphs: [
+      'A new member becomes a DeMolay by receiving two degrees: the Initiatory Degree and the DeMolay Degree. They are ceremonies that teach the order’s lessons and the Seven Cardinal Virtues, performed by the chapter’s officers.',
+      'Chapters also hold public installations, where new officers are seated for their term. Parents, friends and guests are welcome at public ceremonies.',
+    ],
+    actions: [EVENTS_ACTION, JOIN_ACTION],
+    suggestedPrompts: ['How do I join?', 'Who are the officers?', 'What are the Seven Cardinal Virtues?', 'What events do you have?'],
+  },
+  {
+    id: 'masonic',
+    title: 'DeMolay and the Masons',
+    keywords: ['mason', 'masons', 'masonic', 'freemason', 'freemasonry', 'lodge sponsor', 'sponsor', 'sponsored', 'secret society', 'religion', 'religious'],
+    paragraphs: [
+      'DeMolay is sponsored and supported by Masonic bodies, but it is its own youth organization. Members do not need a Mason in the family, and joining DeMolay does not make anyone a Mason.',
+      'T. De Leon Chapter No. 47 is sponsored by Isabela Masonic Lodge No. 60 of Free and Accepted Masons. DeMolay asks members to believe in a Supreme Being and respects every member’s own religion.',
+    ],
+    actions: [ABOUT_ACTION, CONTACT_ACTION],
+    suggestedPrompts: ['What is DeMolay?', 'Who are the chapter advisors?', 'How do I join?', 'Is this good for parents to know?'],
+  },
+  {
+    id: 'advisors',
+    title: 'Adult advisors',
+    keywords: ['advisor', 'advisors', 'adviser', 'advisory council', 'chapter dad', 'dad', 'adult', 'supervision', 'mentor'],
+    paragraphs: [
+      'Every DeMolay chapter has an Advisory Council of adult volunteers who guide and supervise the young men. Members call their advisors “Dad,” a tradition from founder Frank “Dad” Land.',
+      'The young men run their own meetings and projects, while the advisors mentor them and make sure activities are safe and well organized.',
+    ],
+    actions: [CONTACT_ACTION, ABOUT_ACTION],
+    suggestedPrompts: ['Is this good for parents to know?', 'Who are the officers?', 'How do I join?', 'Where is the lodge?'],
+  },
+  {
+    id: 'sir-knight',
+    title: 'Sir Knights and petitioners',
+    keywords: ['sir knight', 'sir knights', 'knight', 'knighthood', 'petitioner', 'petitioners', 'member title', 'brother'],
+    paragraphs: [
+      'In T. De Leon Chapter No. 47, a young man who has sent a petition and been approved is a petitioner. Once he is initiated through the Initiatory and DeMolay Degrees, he becomes a full member and is called a Sir Knight.',
+      'DeMolay International also has an Order of Knighthood for older members. Ask the chapter for details on advanced programs.',
+    ],
+    actions: [JOIN_ACTION, OFFICERS_ACTION],
+    suggestedPrompts: ['How do I join?', 'What are the degrees?', 'Who are the officers?', 'What is DeMolay?'],
+  },
+  {
+    id: 'awards-alumni',
+    title: 'Awards and famous DeMolays',
+    keywords: ['famous demolay', 'famous members', 'famous', 'alumni', 'senior demolay', 'hall of fame', 'walt disney', 'john wayne', 'cronkite', 'chevalier', 'legion of honor', 'award', 'awards'],
+    paragraphs: [
+      'Well-known DeMolay alumni include Walt Disney, actor John Wayne and news anchor Walter Cronkite. Members who reach adulthood become Senior DeMolays.',
+      'DeMolay recognizes service with honors such as the Degree of Chevalier for active members and the Legion of Honor for outstanding adults.',
+    ],
+    actions: [ABOUT_ACTION],
+    suggestedPrompts: ['How did DeMolay begin?', 'What is DeMolay?', 'How do I join?', 'Tell me about the chapter'],
   },
   {
     id: 'updates',
