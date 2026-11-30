@@ -90,7 +90,7 @@ function NextStep({ order, onSet, size = 'sm' }: { order: CampaignOrderItem; onS
 const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', ready: 'paid', claimed: 'ready', cancelled: 'pending' };
 
 export function OrdersSection() {
-  const { orders, updateOrders, landing, officers } = useAdminData();
+  const { orders, updateOrders, landing } = useAdminData();
   const { toast } = useAdminToast();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
@@ -200,9 +200,6 @@ export function OrdersSection() {
   };
 
   const exportTitle = `${driveId ? drives.find(([id]) => id === driveId)?.[1] ?? 'Drive' : 'All drives'} — ${TAB_LABEL[tab]} orders`;
-  /** Current officer names for the print preview's signature block. */
-  const officerNamed = (position: string) =>
-    officers.find((o) => o.position.trim().toLowerCase() === position)?.name ?? '';
 
 
   const columns: DataColumn<CampaignOrderItem>[] = [
@@ -645,7 +642,6 @@ export function OrdersSection() {
           driveId={driveId}
           tab={tab}
           logoUrl={landing.hero?.logo_url}
-          signers={{ masterCouncilor: officerNamed('master councilor'), treasurer: officerNamed('treasurer') }}
         />
       ) : null}
     </>

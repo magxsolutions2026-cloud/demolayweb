@@ -1,10 +1,9 @@
 'use client';
 
+import type { CellHookData } from 'jspdf-autotable';
 import type { CampaignOrderItem, OrderLineItem } from '@/components/admin/types';
 import { BRAND_SPONSOR, BRAND_TITLE } from '@/lib/brand';
-import { LODGE_ADDRESS } from '@/lib/lodgeLocation';
 
-const SPONSOR_LOGO = '/isabela-masonic-lodge-60-logo.jpg';
 
 export const peso = (n: number) =>
   `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -114,161 +113,119 @@ export type OrderSheetOptions = {
   orders: CampaignOrderItem[];
   totals: PickupRow[];
   show: OrderSheetShow;
-  signers: { masterCouncilor: string; treasurer: string };
   logoUrl?: string | null;
 };
 
 const MAROON: [number, number, number] = [115, 14, 27];
 
-/** Formal order list on the chapter letterhead, with particulars, totals, orders, signatories and page numbers. */
+/** Minimal order list: small letterhead, one-line summary, light item-totals and orders tables, page numbers. */
 export async function exportOrdersPdf(opts: OrderSheetOptions) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
-  const [chapterLogo, sponsorLogo] = await Promise.all([toDataUrl(opts.logoUrl || '/logo.png'), toDataUrl(SPONSOR_LOGO)]);
+  const logo = await toDataUrl(opts.logoUrl || '/logo.png');
 
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
-  const M = 42;
+  const M = 44;
   const lastY = () => (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 0;
-  const drawLogo = (data: string | null, x: number) => {
-    if (!data) return;
+
+  // Letterhead: logo + chapter name + sponsor, thin rule
+  let textX = M;
+  if (logo) {
     try {
-      const props = doc.getImageProperties(data);
-      const scale = Math.min(54 / props.width, 54 / props.height);
-      doc.addImage(data, data.startsWith('data:image/png') ? 'PNG' : 'JPEG', x, 30, props.width * scale, props.height * scale);
+      const props = doc.getImageProperties(logo);
+      const scale = Math.min(32 / props.width, 32 / props.height);
+      doc.addImage(logo, logo.startsWith('data:image/png') ? 'PNG' : 'JPEG', M, 36, props.width * scale, props.height * scale);
+      textX = M + 42;
     } catch {
       /* unsupported image: skip */
     }
-  };
+  }
+  doc.setTextColor(...MAROON).setFont('times', 'bold').setFontSize(12).text(BRAND_TITLE, textX, 50);
+  doc.setTextColor(110).setFont('helvetica', 'normal').setFontSize(8).text(BRAND_SPONSOR, textX, 62);
+  doc.setDrawColor(215).setLineWidth(0.6).line(M, 80, W - M, 80);
 
-  // Letterhead
-  drawLogo(chapterLogo, M);
-  drawLogo(sponsorLogo, W - M - 54);
-  doc.setTextColor(...MAROON).setFont('times', 'bold').setFontSize(16).text(BRAND_TITLE, W / 2, 50, { align: 'center' });
-  doc.setTextColor(40).setFont('times', 'italic').setFontSize(9).text(BRAND_SPONSOR, W / 2, 64, { align: 'center' });
-  doc.setTextColor(90).setFont('times', 'normal').setFontSize(8.5).text(LODGE_ADDRESS, W / 2, 76, { align: 'center' });
-  doc.setDrawColor(...MAROON).setLineWidth(1.6).line(M, 94, W - M, 94);
-  doc.setLineWidth(0.5).line(M, 97.5, W - M, 97.5);
+  // Title + one-line summary
+  doc.setTextColor(20).setFont('helvetica', 'bold').setFontSize(15).text('Order list', M, 108);
+  doc
+    .setTextColor(110)
+    .setFont('helvetica', 'normal')
+    .setFontSize(8.5)
+    .text(opts.details.map(([label, v]) => (label === 'Orders' ? `${v} orders` : v)).join(' · '), M, 122);
 
-  // Title
-  doc.setTextColor(20).setFont('times', 'bold').setFontSize(14).text('ORDER LIST', W / 2, 124, { align: 'center' });
-  doc.setFont('times', 'normal').setFontSize(10.5).text(opts.title, W / 2, 139, { align: 'center' });
-
-  // Particulars (two columns)
-  let y = 162;
-  const half = Math.ceil(opts.details.length / 2);
-  opts.details.forEach(([label, value], i) => {
-    const col = i < half ? 0 : 1;
-    const row = col === 0 ? i : i - half;
-    const x = M + col * ((W - 2 * M) / 2);
-    doc.setFont('times', 'bold').setFontSize(9.5).text(`${label}:`, x, y + row * 14);
-    doc.setFont('times', 'normal').text(value, x + 78, y + row * 14);
-  });
-  y += half * 14 + 8;
-
-  const head = { fillColor: MAROON, textColor: 255, fontStyle: 'bold' as const, font: 'times' };
-  const base = { font: 'times', fontSize: 9, cellPadding: 4, lineColor: [200, 200, 200] as [number, number, number], lineWidth: 0.4 };
-  const section = (label: string, at: number) => {
-    doc.setTextColor(...MAROON).setFont('times', 'bold').setFontSize(11).text(label, M, at);
-    doc.setTextColor(20);
+  const label = (text: string, at: number) => {
+    doc.setTextColor(110).setFont('helvetica', 'bold').setFontSize(7.5).text(text.toUpperCase(), M, at);
     return at + 6;
   };
-  let n = 0;
-  const numeral = () => ['I', 'II', 'III', 'IV'][n++];
+  const table = {
+    theme: 'plain' as const,
+    margin: { left: M, right: M, bottom: 48 },
+    styles: { font: 'helvetica', fontSize: 8.5, textColor: 25, cellPadding: { top: 4, bottom: 4, left: 3, right: 3 } },
+    headStyles: { textColor: 110, fontStyle: 'normal' as const, fontSize: 8 },
+    didDrawCell: (data: { section: string; cell: { x: number; y: number; width: number; height: number } }) => {
+      // Hairline under each row; darker under the header
+      const { x, y, width, height } = data.cell;
+      doc.setDrawColor(data.section === 'body' ? 235 : 185).setLineWidth(data.section === 'body' ? 0.5 : 0.7);
+      doc.line(x, y + height, x + width, y + height);
+    },
+  };
 
+  /** Right-align these columns in every row, header and footer included (columnStyles skip the header). */
+  const rightAlign = (cols: number[]) => (data: CellHookData) => {
+    if (cols.includes(data.column.index)) data.cell.styles.halign = 'right';
+  };
+
+  let y = 146;
   if (opts.show.totals && opts.totals.length) {
     autoTable(doc, {
-      startY: section(`${numeral()}. ITEM TOTALS`, y + 6),
-      margin: { left: M, right: M },
+      ...table,
+      startY: label('Item totals', y),
       head: [['Item', 'Choice', 'Qty', 'Amount']],
       body: opts.totals.map((r) => [r.product, r.option ?? '—', String(r.quantity), pdfMoney(r.amount)]),
       foot: [['Total', '', String(opts.totals.reduce((s, r) => s + r.quantity, 0)), pdfMoney(opts.totals.reduce((s, r) => s + r.amount, 0))]],
-      theme: 'grid',
-      styles: base,
-      headStyles: head,
-      footStyles: { fillColor: [242, 238, 232], textColor: 20, fontStyle: 'bold', font: 'times' },
-      columnStyles: { 2: { halign: 'right', cellWidth: 50 }, 3: { halign: 'right', cellWidth: 90 } },
+      footStyles: { fontStyle: 'bold', textColor: 20 },
+      didParseCell: rightAlign([2, 3]),
+      columnStyles: { 2: { halign: 'right', cellWidth: 44 }, 3: { halign: 'right', cellWidth: 90 } },
     });
-    y = lastY() + 22;
+    y = lastY() + 26;
   }
 
   if (opts.show.list) {
-    const headRow = ['No.', 'Ref', 'Buyer', 'Items', 'Total', 'Status', ...(opts.show.signature ? ['Received by'] : [])];
+    const sig = opts.show.signature;
     autoTable(doc, {
-      startY: section(`${numeral()}. ORDERS`, y),
-      margin: { left: M, right: M, bottom: 50 },
-      head: [headRow],
+      ...table,
+      startY: label('Orders', y),
+      head: [['#', 'Ref', 'Buyer', 'Items', 'Total', 'Status', ...(sig ? ['Received by'] : [])]],
       body: opts.orders.map((o, i) => [
         String(i + 1),
         o.reference_code ?? `#${o.id}`,
-        [
-          o.brother_name,
-          opts.show.contact ? [o.buyer_chapter, o.phone].filter(Boolean).join(' · ') : '',
-          opts.show.notes && o.notes ? `"${o.notes}"` : '',
-        ]
-          .filter(Boolean)
-          .join('\n'),
+        [o.brother_name, opts.show.contact ? [o.buyer_chapter, o.phone].filter(Boolean).join(' · ') : ''].filter(Boolean).join('\n'),
         o.items.map((it) => `${it.quantity}× ${itemLabel(it)}`).join('\n'),
         pdfMoney(o.total_amount),
         ORDER_STATUS_TEXT[o.status],
-        ...(opts.show.signature ? [''] : []),
+        ...(sig ? [''] : []),
       ]),
-      theme: 'grid',
-      styles: { ...base, fontSize: 8.5, valign: 'top' },
-      headStyles: head,
-      alternateRowStyles: { fillColor: [250, 248, 245] },
+      styles: { ...table.styles, fontSize: 8, valign: 'top' },
+      didParseCell: rightAlign([0, 4]),
       columnStyles: {
-        0: { halign: 'right', cellWidth: 26 },
-        1: { cellWidth: 62 },
-        4: { halign: 'right', cellWidth: 66 },
-        5: { cellWidth: 58 },
-        ...(opts.show.signature ? { 6: { cellWidth: 80, minCellHeight: 24 } } : {}),
+        0: { halign: 'right', cellWidth: 22, textColor: 140 },
+        1: { cellWidth: 60 },
+        4: { halign: 'right', cellWidth: 64 },
+        5: { cellWidth: 64, cellPadding: { top: 4, bottom: 4, left: 12, right: 3 } },
+        ...(sig ? { 6: { cellWidth: 78, minCellHeight: 24 } } : {}),
       },
     });
-    y = lastY() + 22;
+    const amount = opts.orders.reduce((s, o) => s + (o.status === 'cancelled' ? 0 : o.total_amount), 0);
+    y = lastY() + 16;
+    doc.setTextColor(20).setFont('helvetica', 'bold').setFontSize(9).text(`Total  ${pdfMoney(amount)}`, W - M, y, { align: 'right' });
   }
 
-  // Summary line
-  const active = opts.orders.filter((o) => o.status !== 'cancelled');
-  doc
-    .setFont('times', 'italic')
-    .setFontSize(9.5)
-    .text(
-      `Total of ${opts.orders.length} order(s); amount (excluding cancelled): ${pdfMoney(active.reduce((s, o) => s + o.total_amount, 0))}.`,
-      M,
-      y,
-    );
-  y += 20;
-
-  // Signatories
-  if (y > H - 130) {
-    doc.addPage();
-    y = 70;
-  }
-  const signers: [string, string, string][] = [
-    ['Prepared by:', opts.signers.treasurer, 'Treasurer'],
-    ['Noted by:', opts.signers.masterCouncilor, 'Master Councilor'],
-    ['Approved by:', '', 'Chapter Advisor'],
-  ];
-  const colW = (W - 2 * M) / 3;
-  signers.forEach(([label, name, role], i) => {
-    const x = M + i * colW;
-    const cx = x + colW / 2;
-    doc.setFont('times', 'normal').setFontSize(9.5).text(label, x + 8, y + 10);
-    if (name) doc.setFont('times', 'bold').setFontSize(10).text(name.toUpperCase(), cx, y + 46, { align: 'center' });
-    doc.setDrawColor(60).setLineWidth(0.6).line(x + 16, y + 50, x + colW - 16, y + 50);
-    doc.setFont('times', 'italic').setFontSize(9).text(role, cx, y + 63, { align: 'center' });
-  });
-
-  // Footer on every page
+  // Page numbers
   const pages = doc.getNumberOfPages();
-  const printed = new Date().toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' });
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
-    doc.setDrawColor(...MAROON).setLineWidth(0.5).line(M, H - 34, W - M, H - 34);
-    doc.setTextColor(110).setFont('times', 'normal').setFontSize(8);
-    doc.text(`${BRAND_TITLE} · Order List · Printed ${printed}`, M, H - 22);
-    doc.text(`Page ${p} of ${pages}`, W - M, H - 22, { align: 'right' });
+    doc.setTextColor(150).setFont('helvetica', 'normal').setFontSize(7.5);
+    doc.text(`${p} / ${pages}`, W - M, H - 24, { align: 'right' });
   }
 
   doc.save(`${slug(opts.title)}.pdf`);
