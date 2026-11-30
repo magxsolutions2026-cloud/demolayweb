@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { query } from '@/lib/db';
 
 interface LandingRow {
@@ -36,7 +37,7 @@ function sanitizeLandingContent(section: string, content: unknown): unknown {
 }
 
 export async function PUT(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = await request.json();
   const { section, content } = body;
 
@@ -54,5 +55,6 @@ export async function PUT(request: Request) {
     await query('INSERT INTO landing_content (section, content) VALUES (?, ?)', [section, JSON.stringify(payload)]);
   }
 
+  await logActivity(request, admin, { action: 'update', entity: 'site_content', summary: `Updated site content: ${String(section)}` });
   return NextResponse.json({ success: true });
 }

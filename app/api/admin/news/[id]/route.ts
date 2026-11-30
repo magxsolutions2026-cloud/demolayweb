@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { serializeNewsImageUrls } from '@/lib/newsImages';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { htmlToPlainText } from '@/lib/plainText';
 import { cleanBoolean, cleanLongText, cleanText } from '@/lib/validation';
 
@@ -15,7 +16,7 @@ function toSlug(input: string) {
 }
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const { id } = await context.params;
   const recordId = Number(id);
   if (!recordId) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
@@ -44,15 +45,18 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     'UPDATE news SET title = ?, slug = ?, summary = ?, content = ?, image_urls = ?, is_published = ?, published_at = ? WHERE id = ?',
     [title, safeSlug, summary || '', content || '', imageUrls, is_published ? 1 : 0, published_at || new Date(), recordId]
   );
+  await logActivity(request, admin, { action: 'update', entity: 'news', entityId: recordId, summary: `Edited news “${title}”${is_published ? '' : ' (draft)'}` });
   return NextResponse.json({ success: true });
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const { id } = await context.params;
   const recordId = Number(id);
   if (!recordId) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
 
+  const [prior] = await query<{ title: string }>('SELECT title FROM news WHERE id = ?', [recordId]);
   await query('DELETE FROM news WHERE id = ?', [recordId]);
+  await logActivity(request, admin, { action: 'delete', entity: 'news', entityId: recordId, summary: `Deleted news “${prior?.title ?? `#${recordId}`}”` });
   return NextResponse.json({ success: true });
 }

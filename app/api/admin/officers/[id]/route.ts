@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { cleanText } from '@/lib/validation';
 import { clampOfficerFraming } from '@/lib/officerPhoto';
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }>; }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const { id } = await context.params;
   const recordId = Number(id);
   if (!recordId) {
@@ -29,16 +30,19 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     'UPDATE officers SET name = ?, position = ?, photo_url = ?, photo_pos_x = ?, photo_pos_y = ?, photo_zoom = ? WHERE id = ?',
     [name, position, photo_url || '', photo_pos_x, photo_pos_y, photo_zoom, recordId]
   );
+  await logActivity(request, admin, { action: 'update', entity: 'officer', entityId: recordId, summary: `Edited officer ${name} (${position})` });
   return NextResponse.json({ success: true });
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }>; }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const { id } = await context.params;
   const recordId = Number(id);
   if (!recordId) {
     return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
   }
+  const [prior] = await query<{ name: string; position: string }>('SELECT name, position FROM officers WHERE id = ?', [recordId]);
   await query('DELETE FROM officers WHERE id = ?', [recordId]);
+  await logActivity(request, admin, { action: 'delete', entity: 'officer', entityId: recordId, summary: `Removed officer ${prior ? `${prior.name} (${prior.position})` : `#${recordId}`}` });
   return NextResponse.json({ success: true });
 }

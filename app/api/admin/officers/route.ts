@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { cleanText } from '@/lib/validation';
 import { clampOfficerFraming } from '@/lib/officerPhoto';
 import { listOfficersOrderedByName } from '@/lib/officersDb';
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = await request.json();
   const name = cleanText(body.name, 255);
   const position = cleanText(body.position, 255);
@@ -31,5 +32,6 @@ export async function POST(request: Request) {
     'INSERT INTO officers (name, position, photo_url, photo_pos_x, photo_pos_y, photo_zoom) VALUES (?, ?, ?, ?, ?, ?)',
     [name, position, photo_url || '', photo_pos_x, photo_pos_y, photo_zoom]
   );
+  await logActivity(request, admin, { action: 'create', entity: 'officer', summary: `Added officer ${name} (${position})` });
   return NextResponse.json({ success: true });
 }

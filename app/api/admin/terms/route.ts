@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { withTransaction } from '@/lib/db';
 import { sortOfficersByRank } from '@/lib/officerRank';
 import { listOfficersOrderedByName } from '@/lib/officersDb';
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = await request.json().catch(() => ({}));
   const title = cleanText(body.title, 255);
   const start = cleanText(body.start_date, 10);
@@ -49,5 +50,6 @@ export async function POST(request: Request) {
     return termId;
   });
 
+  await logActivity(request, admin, { action: 'create', entity: 'term', entityId: Number(id) || null, summary: `Created term report “${title}” (${start} to ${end})` });
   return NextResponse.json({ success: true, id });
 }

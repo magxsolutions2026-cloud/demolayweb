@@ -1,7 +1,8 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { execute, query } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { parseOrderStatus, sanitizeText } from '@/lib/fundsValidation';
@@ -106,7 +107,7 @@ async function emailBuyers(ids: number[], kind: OrderUpdateKind, message: string
  * Body: { ids | id, status?, admin_note?, notify?: boolean, message?: string, action?: 'email' }
  */
 export async function PATCH(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = (await request.json()) as Record<string, unknown>;
 
   const ids = (Array.isArray(body.ids) ? body.ids : [body.id])
@@ -117,6 +118,13 @@ export async function PATCH(request: Request) {
 
   const placeholders = ids.map(() => '?').join(', ');
   const message = typeof body.message === 'string' ? sanitizeText(body.message).slice(0, 2000) || null : null;
+  // Reference codes for the activity log, e.g. "DM47-ABC12, DM47-XYZ34 and 3 more".
+  const refRows = await query<{ id: number; reference_code: string | null }>(
+    `SELECT id, reference_code FROM campaign_orders WHERE id IN (${placeholders})`,
+    ids,
+  );
+  const refList = refRows.map((r) => r.reference_code ?? `#${r.id}`);
+  const refs = refList.length > 4 ? `${refList.slice(0, 4).join(', ')} and ${refList.length - 4} more` : refList.join(', ');
   let changed = 0;
   let mail = { emailed: 0, failed: 0 };
 
@@ -124,6 +132,7 @@ export async function PATCH(request: Request) {
     if (!message) return NextResponse.json({ error: 'Write the update to send.' }, { status: 400 });
     mail = await emailBuyers(ids, 'update', message);
     await logFundActivity('order', `Emailed an update to ${mail.emailed} buyer(s)`);
+    await logActivity(request, admin, { action: 'email', entity: 'order', entityId: ids.length === 1 ? ids[0] : null, summary: `Emailed an update to buyers of ${refs}` });
     return NextResponse.json({ ok: true, changed: 0, ...mail });
   }
 
@@ -146,7 +155,13 @@ export async function PATCH(request: Request) {
       [status, status, status, status, status, status, status, ...ids],
     );
     changed = rowCount;
-    await logFundActivity('order', `Marked ${rowCount} order(s) as ${status}`);
+    await logFundActivity('order', `Marked ${rowCount} order(s) as ${status}`);    await logActivity(request, admin, {
+      action: 'status',
+      entity: 'order',
+      entityId: ids.length === 1 ? ids[0] : null,
+      summary: `Marked ${refs} as ${status}${body.notify === true && (status === 'paid' || status === 'ready') ? ' and emailed the buyer(s)' : ''}`,
+    });
+
 
     if (body.notify === true && (status === 'paid' || status === 'ready')) {
       mail = await emailBuyers(ids, status, message);
@@ -160,6 +175,7 @@ export async function PATCH(request: Request) {
       [note, ids[0]],
     );
     changed = Math.max(changed, rowCount);
+    await logActivity(request, admin, { action: 'update', entity: 'order', entityId: ids[0], summary: `${note ? 'Updated' : 'Cleared'} the admin note on ${refs}` });
   }
 
   publishAdminRealtime('orders');

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { execute, query } from '@/lib/db';
 import { parseNewsImageUrls, serializeNewsImageUrls } from '@/lib/newsImages';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { htmlToPlainText } from '@/lib/plainText';
 import { cleanBoolean, cleanLongText, cleanText } from '@/lib/validation';
 
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = await request.json();
   const title = cleanText(body.title, 255);
   const slug = cleanText(body.slug, 255);
@@ -61,5 +62,6 @@ export async function POST(request: Request) {
     [title, safeSlug, summary || '', content || '', imageUrls, is_published ? 1 : 0, published_at || new Date()]
   );
 
+  await logActivity(request, admin, { action: 'create', entity: 'news', entityId: Number(inserted[0]?.id) || null, summary: `${is_published ? 'Published' : 'Drafted'} news “${title}”` });
   return NextResponse.json({ success: true, id: Number(inserted[0]?.id || 0) });
 }

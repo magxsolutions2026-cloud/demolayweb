@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminAccount, isAdminAccountError } from '@/lib/adminAccounts';
+import { logActivity } from '@/lib/activityLog';
 import { cleanEmail, cleanText, isValidEmail } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid setup key' }, { status: 403 });
     }
 
-    await createAdminAccount({
+    const created = await createAdminAccount({
       username,
       name,
       email,
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
       status: body.status,
     });
 
+    await logActivity(request, created ?? null, { action: 'create', entity: 'account', entityId: created?.id ?? null, summary: `Registered admin account ${name} (@${username}) with the setup key` });
     return NextResponse.json({ success: true });
   } catch (error) {
     if (isAdminAccountError(error)) {

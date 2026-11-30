@@ -1,4 +1,5 @@
 import { getAdminAccountById, type AdminAccountRow } from './adminAccounts';
+import { readSessionAdminId } from './adminSession';
 
 export async function getAdminIdFromRequest(request: Request): Promise<number | null> {
   const admin = await getAdminFromRequest(request);
@@ -7,10 +8,9 @@ export async function getAdminIdFromRequest(request: Request): Promise<number | 
 
 export async function getAdminFromRequest(request: Request): Promise<AdminAccountRow | null> {
   const cookie = request.headers.get('cookie') || '';
-  const matches = cookie.match(/admin_session=([^;]+)/);
-  if (!matches) return null;
-  const adminId = Number(matches[1]);
-  if (Number.isNaN(adminId)) return null;
+  const matches = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
+  const adminId = readSessionAdminId(matches ? decodeURIComponent(matches[1]) : null);
+  if (adminId == null) return null;
 
   const admin = await getAdminAccountById(adminId);
   if (!admin || admin.status !== 'Active') return null;

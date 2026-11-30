@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminAccount, isAdminAccountError, listAdminAccounts } from '@/lib/adminAccounts';
 import { requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 
 function sanitizeAdminForClient<T extends { role: unknown }>(admin: T) {
   const { role, ...rest } = admin;
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdminSession(request);
+  const currentAdmin = await requireAdminSession(request);
 
   try {
     const body = await request.json();
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     if (!admin) {
       return NextResponse.json({ error: 'Could not create administrator account.' }, { status: 500 });
     }
+    await logActivity(request, currentAdmin, { action: 'create', entity: 'account', entityId: admin.id, summary: `Created admin account ${admin.name} (@${admin.username})` });
     return NextResponse.json({ success: true, admin: sanitizeAdminForClient(admin) }, { status: 201 });
   } catch (error) {
     if (isAdminAccountError(error)) {

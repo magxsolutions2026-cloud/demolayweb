@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { loadAdminCampaigns, parseCampaignBody, saveCampaign } from '@/lib/campaignAdmin';
 import { withTransaction } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
@@ -11,12 +12,13 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const input = parseCampaignBody(await request.json());
   if (typeof input === 'string') return NextResponse.json({ error: input }, { status: 400 });
 
   const id = await withTransaction((tx) => saveCampaign(tx, input));
   await logFundActivity('campaign', `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation drive'}: ${input.name}`);
+  await logActivity(request, admin, { action: 'create', entity: 'drive', entityId: id, summary: `Created ${input.campaignType === 'sale' ? 'product sale' : 'donation drive'}: ${input.name}` });
   revalidatePath('/');
   return NextResponse.json({ ok: true, id });
 }

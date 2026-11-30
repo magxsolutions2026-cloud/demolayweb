@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { execute, query } from '@/lib/db';
 import { parseAmount, parseDateOnly, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = await request.json();
   const title = sanitizeTitle(body.title);
   if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 });
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
   );
 
   await logFundActivity('disbursement', `Recorded disbursement: ${title} (${amount})`);
+  await logActivity(request, admin, { action: 'create', entity: 'disbursement', entityId: Number(inserted[0]?.id) || null, summary: `Recorded disbursement: ${title} (${amount})` });
 
   return NextResponse.json({ ok: true, id: Number(inserted[0]?.id ?? 0) });
 }

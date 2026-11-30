@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { getAdminAccountById } from '@/lib/adminAccounts';
+import { readSessionAdminId } from '@/lib/adminSession';
 import { BRAND_SPONSOR, BRAND_TITLE } from '@/lib/emailBrand';
 import { sortOfficersByRank } from '@/lib/officerRank';
 import { getTermReport } from '@/lib/termReport';
@@ -20,8 +21,8 @@ function day(key: string) {
 
 /** Printable term report on the chapter letterhead (admins only). */
 export default async function TermReportPrintPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = (await cookies()).get('admin_session')?.value;
-  const admin = session ? await getAdminAccountById(Number(session)) : null;
+  const adminId = readSessionAdminId((await cookies()).get('admin_session')?.value);
+  const admin = adminId != null ? await getAdminAccountById(adminId) : null;
   if (!admin || admin.status !== 'Active') redirect('/admin');
 
   const id = Number((await params).id);

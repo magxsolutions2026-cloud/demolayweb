@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { execute, query } from '@/lib/db';
 import { parseAmount, parseDateOnly, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
@@ -11,7 +12,7 @@ function sanitizeCategory(v: unknown): string {
 }
 
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const { id: idStr } = await ctx.params;
   const id = Number(idStr);
   if (!Number.isFinite(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
@@ -40,11 +41,12 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   await logFundActivity('disbursement', `Updated disbursement: ${title}`);
+  await logActivity(request, admin, { action: 'update', entity: 'disbursement', entityId: id, summary: `Updated disbursement: ${title}` });
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const { id: idStr } = await ctx.params;
   const id = Number(idStr);
   if (!Number.isFinite(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
@@ -55,5 +57,6 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
 
   const title = Array.isArray(prev) && prev[0] ? String((prev[0] as { title: string }).title) : String(id);
   await logFundActivity('disbursement', `Removed disbursement: ${title}`);
+  await logActivity(request, admin, { action: 'delete', entity: 'disbursement', entityId: id, summary: `Removed disbursement: ${title}` });
   return NextResponse.json({ ok: true });
 }

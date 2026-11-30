@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  History,
   LayoutDashboard,
   Newspaper,
   ReceiptText,
@@ -55,6 +56,7 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
     title: 'System',
     items: [
       { href: `${ADMIN_BASE}/accounts`, label: 'Accounts', icon: UserRoundCog },
+      { href: `${ADMIN_BASE}/activity`, label: 'Activity log', icon: History },
       { href: `${ADMIN_BASE}/settings`, label: 'Settings', icon: Settings2 },
     ],
   },

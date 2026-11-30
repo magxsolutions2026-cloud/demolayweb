@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { query, withTransaction } from '@/lib/db';
 import { getTermReport, getTermRow, termFinances } from '@/lib/termReport';
 import { cleanBoolean, cleanLongText, cleanNumber, cleanText } from '@/lib/validation';
@@ -28,7 +29,7 @@ type OfficerInput = { name?: unknown; position?: unknown; photo_url?: unknown; i
  * officers (full roster, replaces the old one), and action 'close' (with turnover_amount, turnover_note) or 'reopen'.
  */
 export async function PATCH(request: Request, context: Params) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const id = await termId(context);
   const term = id ? await getTermRow(id) : null;
   if (!id || !term) return NextResponse.json({ error: 'Term not found.' }, { status: 404 });
@@ -83,13 +84,21 @@ export async function PATCH(request: Request, context: Params) {
     }
   });
 
+  await logActivity(request, admin, {
+    action: body.action === 'close' || body.action === 'reopen' ? 'status' : 'update',
+    entity: 'term',
+    entityId: id,
+    summary: body.action === 'close' ? `Closed term “${title}”` : body.action === 'reopen' ? `Reopened term “${title}”` : `Edited term “${title}”`,
+  });
   return NextResponse.json({ success: true, report: await getTermReport(id) });
 }
 
 export async function DELETE(request: Request, context: Params) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const id = await termId(context);
   if (!id) return NextResponse.json({ error: 'Term not found.' }, { status: 404 });
+  const [prior] = await query<{ title: string }>('SELECT title FROM officer_terms WHERE id = ?', [id]);
   await query('DELETE FROM officer_terms WHERE id = ?', [id]);
+  await logActivity(request, admin, { action: 'delete', entity: 'term', entityId: id, summary: `Deleted term report “${prior?.title ?? `#${id}`}”` });
   return NextResponse.json({ success: true });
 }

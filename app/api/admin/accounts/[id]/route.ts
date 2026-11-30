@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { deleteAdminAccount, isAdminAccountError, updateAdminAccount } from '@/lib/adminAccounts';
+import { deleteAdminAccount, getAdminAccountById, isAdminAccountError, updateAdminAccount } from '@/lib/adminAccounts';
 import { requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 
 function sanitizeAdminForClient<T extends { role: unknown }>(admin: T) {
   const { role, ...rest } = admin;
@@ -19,10 +20,20 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 
   try {
     const body = await request.json();
+    const before = await getAdminAccountById(recordId);
     const admin = await updateAdminAccount(recordId, body, currentAdmin.id);
     if (!admin) {
       return NextResponse.json({ error: 'Administrator account not found.' }, { status: 404 });
     }
+    const statusChanged = before && before.status !== admin.status;
+    await logActivity(request, currentAdmin, {
+      action: statusChanged ? 'status' : 'update',
+      entity: 'account',
+      entityId: admin.id,
+      summary: statusChanged
+        ? `${admin.status === 'Active' ? 'Activated' : 'Deactivated'} admin account ${admin.name} (@${admin.username})`
+        : `Edited admin account ${admin.name} (@${admin.username})`,
+    });
     return NextResponse.json({ success: true, admin: sanitizeAdminForClient(admin) });
   } catch (error) {
     if (isAdminAccountError(error)) {
@@ -43,7 +54,9 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   }
 
   try {
+    const doomed = await getAdminAccountById(recordId);
     await deleteAdminAccount(recordId, currentAdmin.id);
+    await logActivity(request, currentAdmin, { action: 'delete', entity: 'account', entityId: recordId, summary: `Deleted admin account ${doomed ? `${doomed.name} (@${doomed.username})` : `#${recordId}`}` });
     return NextResponse.json({ success: true });
   } catch (error) {
     if (isAdminAccountError(error)) {

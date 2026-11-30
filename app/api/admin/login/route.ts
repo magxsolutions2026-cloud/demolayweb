@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { cleanText } from '@/lib/validation';
 import { findAdminAccountByLogin } from '@/lib/adminAccounts';
+import { ADMIN_SESSION_SECONDS, createSessionValue } from '@/lib/adminSession';
+import { logActivity } from '@/lib/activityLog';
 
 function getSafeErrorDetails(error: unknown) {
   if (!(error instanceof Error)) {
@@ -55,16 +57,19 @@ export async function POST(request: Request) {
     const admin = await findAdminAccountByLogin(identifier);
 
     if (!admin) {
+      await logActivity(request, null, { action: 'login_failed', entity: 'session', summary: `Failed sign-in for unknown user “${identifier.slice(0, 80)}”` });
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
     stage = 'password_verification';
     const validPassword = await bcrypt.compare(password, admin.password_hash);
     if (!validPassword) {
+      await logActivity(request, admin, { action: 'login_failed', entity: 'session', entityId: admin.id, summary: `Failed sign-in (wrong password) for @${admin.username}` });
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
     if (admin.status !== 'Active') {
+      await logActivity(request, admin, { action: 'login_failed', entity: 'session', entityId: admin.id, summary: `Blocked sign-in: @${admin.username} is inactive` });
       return NextResponse.json({ error: 'This administrator account is inactive.' }, { status: 403 });
     }
 
@@ -73,11 +78,13 @@ export async function POST(request: Request) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax' as const,
       path: '/',
-      maxAge: 60 * 60 * 24,
+      maxAge: ADMIN_SESSION_SECONDS,
     };
 
+    stage = 'create_session';
     const response = NextResponse.json({ success: true });
-    response.cookies.set('admin_session', String(admin.id), cookieOptions);
+    response.cookies.set('admin_session', createSessionValue(admin.id), cookieOptions);
+    await logActivity(request, admin, { action: 'login', entity: 'session', entityId: admin.id, summary: `Signed in as @${admin.username}` });
     return response;
   } catch (err) {
     console.error('[api/admin/login] POST failed', {
@@ -86,6 +93,12 @@ export async function POST(request: Request) {
       databaseUrlConfigured: Boolean(process.env.DATABASE_URL),
       error: getSafeErrorDetails(err),
     });
+    if (stage === 'create_session') {
+      return NextResponse.json(
+        { error: 'Login is not configured on the server: set ADMIN_SESSION_SECRET (32+ characters).', requestId },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: 'Database unavailable. Check Vercel runtime logs for the login error details.', requestId },
       { status: 503 },

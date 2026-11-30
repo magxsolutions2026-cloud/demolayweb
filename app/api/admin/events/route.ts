@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { cleanEventCategory, cleanLongText, cleanText } from '@/lib/validation';
 
 export async function GET(request: Request) {
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const body = await request.json();
   const title = cleanText(body.title, 255);
   const event_date = cleanText(body.event_date, 30);
@@ -25,10 +26,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
-  await query(
-    'INSERT INTO events (title, event_date, event_time, location, description, category) VALUES (?, ?, ?, ?, ?, ?)',
+  const inserted = await query<{ id: number }>(
+    'INSERT INTO events (title, event_date, event_time, location, description, category) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
     [title, event_date, event_time, location, description || '', category]
   );
 
+  await logActivity(request, admin, { action: 'create', entity: 'event', entityId: Number(inserted[0]?.id) || null, summary: `Created event “${title}” (${event_date})` });
   return NextResponse.json({ success: true });
 }

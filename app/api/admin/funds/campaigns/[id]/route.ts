@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { loadAdminCampaigns, parseCampaignBody, saveCampaign } from '@/lib/campaignAdmin';
 import { execute, query, withTransaction } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
@@ -28,7 +29,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
 }
 
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const id = await readId(ctx);
   if (!id) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 
@@ -44,12 +45,13 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
     throw error;
   }
   await logFundActivity('campaign', `Updated drive: ${input.name}`);
+  await logActivity(request, admin, { action: 'update', entity: 'drive', entityId: id, summary: `Updated drive: ${input.name}` });
   revalidatePath('/');
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
   const id = await readId(ctx);
   if (!id) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 
@@ -69,6 +71,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   await logFundActivity('campaign', `Removed drive: ${prev[0]?.name ?? id}`);
+  await logActivity(request, admin, { action: 'delete', entity: 'drive', entityId: id, summary: `Removed drive: ${prev[0]?.name ?? id}` });
   revalidatePath('/');
   return NextResponse.json({ ok: true });
 }

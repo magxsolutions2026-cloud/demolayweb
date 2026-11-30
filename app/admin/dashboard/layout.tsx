@@ -7,6 +7,7 @@ import { AdminDataProvider } from '@/components/admin/AdminDataProvider';
 import { AdminShell } from '@/components/admin/shell/AdminShell';
 import { ToastProvider } from '@/components/admin/ToastContext';
 import { getAdminAccountById } from '@/lib/adminAccounts';
+import { readSessionAdminId } from '@/lib/adminSession';
 
 import '../admin-theme.css';
 
@@ -22,10 +23,10 @@ export const metadata: Metadata = {
 
 export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
-  const session = cookieStore.get('admin_session')?.value;
-  if (!session) redirect('/admin');
+  const adminId = readSessionAdminId(cookieStore.get('admin_session')?.value);
+  if (adminId == null) redirect('/admin');
 
-  const admin = await getAdminAccountById(Number(session));
+  const admin = await getAdminAccountById(adminId);
   if (!admin || admin.status !== 'Active') redirect('/admin');
 
   return (

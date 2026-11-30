@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activityLog';
 import { cleanEventCategory, cleanLongText, cleanText } from '@/lib/validation';
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }>; }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
 
   const { id } = await context.params;
   const recordId = Number(id);
@@ -28,11 +29,12 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     [title, event_date, event_time, location, description || '', category, recordId]
   );
 
+  await logActivity(request, admin, { action: 'update', entity: 'event', entityId: recordId, summary: `Edited event “${title}” (${event_date})` });
   return NextResponse.json({ success: true });
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }>; }) {
-  await requireAdmin(request);
+  const admin = await requireAdminSession(request);
 
   const { id } = await context.params;
   const recordId = Number(id);
@@ -40,6 +42,8 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
   }
 
+  const [prior] = await query<{ title: string }>('SELECT title FROM events WHERE id = ?', [recordId]);
   await query('DELETE FROM events WHERE id = ?', [recordId]);
+  await logActivity(request, admin, { action: 'delete', entity: 'event', entityId: recordId, summary: `Deleted event “${prior?.title ?? `#${recordId}`}”` });
   return NextResponse.json({ success: true });
 }
