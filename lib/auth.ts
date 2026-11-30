@@ -1,3 +1,4 @@
+import { isFullAdmin } from './adminAccountConfig';
 import { getAdminAccountById, type AdminAccountRow } from './adminAccounts';
 import { readSessionAdminId } from './adminSession';
 
@@ -33,4 +34,14 @@ export async function requireAdminSession(request: Request) {
     throw res;
   }
   return admin;
+}
+
+/**
+ * A 403 response when this admin has the Standard role, otherwise null.
+ * Use it on every delete and on admin-account management:
+ *   const denied = forbidStandard(admin); if (denied) return denied;
+ */
+export function forbidStandard(admin: { role?: string | null }) {
+  if (isFullAdmin(admin.role)) return null;
+  return Response.json({ error: 'Only an Admin can do this. Ask an Admin for help.' }, { status: 403 });
 }

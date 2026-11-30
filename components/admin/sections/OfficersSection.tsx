@@ -12,7 +12,7 @@ import { useRecordEditor } from './useRecordEditor';
 
 /** Officers as portrait cards, the way they appear on the public site. */
 export function OfficersSection() {
-  const { officers } = useAdminData();
+  const { officers, canDelete } = useAdminData();
   const editor = useRecordEditor('officer', officers, (o) => o.name);
   const withPhoto = officers.filter((o) => o.photo_url).length;
 
@@ -63,9 +63,11 @@ export function OfficersSection() {
                 <AdminIconButton label="Edit officer" className="!bg-black/60" onClick={() => editor.openEdit(o)}>
                   <Pencil />
                 </AdminIconButton>
-                <AdminIconButton label="Delete officer" destructive className="!bg-black/60" onClick={() => editor.askDelete(o)}>
-                  <Trash2 />
-                </AdminIconButton>
+                {canDelete ? (
+                  <AdminIconButton label="Delete officer" destructive className="!bg-black/60" onClick={() => editor.askDelete(o)}>
+                    <Trash2 />
+                  </AdminIconButton>
+                ) : null}
               </div>
             </li>
           ))}

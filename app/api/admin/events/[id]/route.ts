@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { requireAdminSession } from '@/lib/auth';
+import { forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { cleanEventCategory, cleanLongText, cleanText } from '@/lib/validation';
 
@@ -35,6 +35,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }>; }) {
   const admin = await requireAdminSession(request);
+  const denied = forbidStandard(admin);
+  if (denied) return denied;
 
   const { id } = await context.params;
   const recordId = Number(id);

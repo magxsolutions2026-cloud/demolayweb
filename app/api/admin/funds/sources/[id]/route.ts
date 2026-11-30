@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdminSession } from '@/lib/auth';
+import { forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { execute, query } from '@/lib/db';
@@ -62,6 +62,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const admin = await requireAdminSession(request);
+  const denied = forbidStandard(admin);
+  if (denied) return denied;
   const { id: idStr } = await ctx.params;
   const id = Number(idStr);
   if (!Number.isFinite(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });

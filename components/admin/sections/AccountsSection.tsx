@@ -4,11 +4,12 @@ import { AdminAccountsWorkspace } from '@/components/admin/AdminAccountsWorkspac
 import { useAdminData } from '@/components/admin/AdminDataProvider';
 
 export function AccountsSection() {
-  const { admins, currentAdminId, fetchAll, refreshing } = useAdminData();
+  const { admins, currentAdminId, canDelete, fetchAll, refreshing } = useAdminData();
   return (
     <AdminAccountsWorkspace
       admins={admins}
       currentAdminId={currentAdminId}
+      canManage={canDelete}
       onRefresh={() => fetchAll({ silent: true })}
       loading={refreshing}
     />

@@ -21,7 +21,7 @@ function todayYmd() {
 }
 
 export function EventsSection() {
-  const { events } = useAdminData();
+  const { events, canDelete } = useAdminData();
   const { params, set } = useQueryState();
   const editor = useRecordEditor('event', events, (e) => e.title);
 
@@ -113,9 +113,11 @@ export function EventsSection() {
             <AdminIconButton label="Edit event" onClick={() => editor.openEdit(e)}>
               <Pencil />
             </AdminIconButton>
-            <AdminIconButton label="Delete event" destructive onClick={() => editor.askDelete(e)}>
-              <Trash2 />
-            </AdminIconButton>
+            {canDelete ? (
+              <AdminIconButton label="Delete event" destructive onClick={() => editor.askDelete(e)}>
+                <Trash2 />
+              </AdminIconButton>
+            ) : null}
           </>
         )}
         emptyTitle={tab === 'upcoming' ? 'Nothing scheduled' : 'No events'}

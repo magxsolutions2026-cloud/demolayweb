@@ -1,4 +1,4 @@
-import type { AdminAccountStatus } from '@/lib/adminAccountConfig';
+import type { AdminAccountRole, AdminAccountStatus } from '@/lib/adminAccountConfig';
 
 export type EventCategory = 'important' | 'formal' | 'activity';
 
@@ -139,6 +139,7 @@ export interface AdminUserItem {
   username: string;
   name: string;
   email: string;
+  role: AdminAccountRole;
   status: AdminAccountStatus;
   created_at: string;
   updated_at?: string | null;

@@ -3,7 +3,7 @@
 import { ArrowLeft, Lock, Plus, Printer, Star, Trash2, Unlock } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { sendJson } from '@/components/admin/AdminDataProvider';
+import { sendJson, useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
@@ -35,6 +35,7 @@ const toDraft = (r: TermReportDto): Draft => ({
 /** Full report for one officers' term: money, roster with outstanding officers, highlights, turnover. */
 export function TermReportView({ id }: { id: number }) {
   const { toast } = useAdminToast();
+  const { canDelete } = useAdminData();
   const [report, setReport] = useState<TermReportDto | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
@@ -256,9 +257,13 @@ export function TermReportView({ id }: { id: number }) {
       </section>
 
       <div className="sticky bottom-4 mt-[14px] flex flex-wrap items-center justify-between gap-3">
-        <button type="button" className="cs-btn text-red-300" onClick={() => setDeleting(true)}>
-          <Trash2 /> Delete term
-        </button>
+        {canDelete ? (
+          <button type="button" className="cs-btn text-red-300" onClick={() => setDeleting(true)}>
+            <Trash2 /> Delete term
+          </button>
+        ) : (
+          <span />
+        )}
         <div className="flex gap-2">
           {dirty ? (
             <AdminGhostButton disabled={saving} onClick={() => setDraft(toDraft(report))}>

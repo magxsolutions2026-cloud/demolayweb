@@ -18,7 +18,7 @@ type Tab = (typeof TABS)[number];
 const time = (n: NewsItem) => (n.published_at ? new Date(n.published_at).getTime() : 0);
 
 export function NewsSection() {
-  const { news } = useAdminData();
+  const { news, canDelete } = useAdminData();
   const { params, set } = useQueryState();
   const editor = useRecordEditor('news', news, (n) => n.title);
 
@@ -125,9 +125,11 @@ export function NewsSection() {
             <AdminIconButton label="Edit post" onClick={() => editor.openEdit(n)}>
               <Pencil />
             </AdminIconButton>
-            <AdminIconButton label="Delete post" destructive onClick={() => editor.askDelete(n)}>
-              <Trash2 />
-            </AdminIconButton>
+            {canDelete ? (
+              <AdminIconButton label="Delete post" destructive onClick={() => editor.askDelete(n)}>
+                <Trash2 />
+              </AdminIconButton>
+            ) : null}
           </>
         )}
         emptyTitle="No posts yet"

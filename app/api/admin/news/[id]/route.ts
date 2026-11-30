@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { serializeNewsImageUrls } from '@/lib/newsImages';
-import { requireAdminSession } from '@/lib/auth';
+import { forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { htmlToPlainText } from '@/lib/plainText';
 import { cleanBoolean, cleanLongText, cleanText } from '@/lib/validation';
@@ -51,6 +51,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   const admin = await requireAdminSession(request);
+  const denied = forbidStandard(admin);
+  if (denied) return denied;
   const { id } = await context.params;
   const recordId = Number(id);
   if (!recordId) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });

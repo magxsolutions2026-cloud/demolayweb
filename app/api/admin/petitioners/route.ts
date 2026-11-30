@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
-import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { requireAdmin, forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { query } from '@/lib/db';
 import {
@@ -117,6 +117,8 @@ export async function PATCH(request: Request) {
 /** Permanently delete one or more petitions: body `{ ids: number[] }`. */
 export async function DELETE(request: Request) {
   const admin = await requireAdminSession(request);
+  const denied = forbidStandard(admin);
+  if (denied) return denied;
   const body = await request.json().catch(() => ({}));
   const ids: number[] = Array.isArray(body.ids)
     ? [...new Set<number>(body.ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0))].slice(0, 500)

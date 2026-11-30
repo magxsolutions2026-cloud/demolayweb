@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { requireAdmin, forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { loadAdminCampaigns, parseCampaignBody, saveCampaign } from '@/lib/campaignAdmin';
 import { execute, query, withTransaction } from '@/lib/db';
@@ -52,6 +52,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
 
 export async function DELETE(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const admin = await requireAdminSession(request);
+  const denied = forbidStandard(admin);
+  if (denied) return denied;
   const id = await readId(ctx);
   if (!id) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
 

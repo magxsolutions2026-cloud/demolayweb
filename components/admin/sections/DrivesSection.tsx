@@ -24,7 +24,7 @@ const TAB_LABEL: Record<Tab, string> = { active: 'Active', draft: 'Drafts', comp
 const fmt = (ymd: string) => new Date(`${ymd.slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
 
 export function DrivesSection() {
-  const { fundsRefreshSignal } = useAdminData();
+  const { fundsRefreshSignal, canDelete } = useAdminData();
   const { toast } = useAdminToast();
   const { params, set } = useQueryState();
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
@@ -200,9 +200,11 @@ export function DrivesSection() {
             <AdminIconButton label="Edit drive" onClick={() => set({ edit: String(c.id), new: null })}>
               <Pencil />
             </AdminIconButton>
-            <AdminIconButton label="Delete drive" destructive onClick={() => setPendingDelete(c)}>
-              <Trash2 />
-            </AdminIconButton>
+            {canDelete ? (
+              <AdminIconButton label="Delete drive" destructive onClick={() => setPendingDelete(c)}>
+                <Trash2 />
+              </AdminIconButton>
+            ) : null}
           </>
         )}
         emptyTitle={loading ? 'Loading drives…' : 'No drives yet'}

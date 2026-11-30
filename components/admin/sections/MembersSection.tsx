@@ -31,7 +31,8 @@ function StatusActions({
 }: {
   member: PetitionerItem;
   onSet: (status: PetitionerStatus) => void;
-  onDelete: () => void;
+  /** Omitted for Standard users, who cannot delete. */
+  onDelete?: () => void;
   size?: 'sm' | 'md';
 }) {
   const sm = size === 'sm' ? ' cs-btn-sm' : '';
@@ -58,17 +59,19 @@ function StatusActions({
           <Undo2 /> Back to pending
         </button>
       ) : null}
-      <button
-        type="button"
-        className={`cs-btn cs-btn-danger${sm}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete();
-        }}
-        aria-label={`Delete ${member.name}`}
-      >
-        <Trash2 /> {size === 'md' ? 'Delete' : null}
-      </button>
+      {onDelete ? (
+        <button
+          type="button"
+          className={`cs-btn cs-btn-danger${sm}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
+          aria-label={`Delete ${member.name}`}
+        >
+          <Trash2 /> {size === 'md' ? 'Delete' : null}
+        </button>
+      ) : null}
     </>
   );
 }
@@ -105,7 +108,7 @@ function DegreeYearField({ value, onSave }: { value: number | null; onSave: (yea
 
 /** Petitions, approved petitioners and Sir Knights in one list: status tabs, bulk actions, and a details drawer. */
 export function MembersSection() {
-  const { petitioners, setPetitionerStatus, setPetitionerDegreeYear, deletePetitioners } = useAdminData();
+  const { petitioners, setPetitionerStatus, setPetitionerDegreeYear, deletePetitioners, canDelete } = useAdminData();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
   const [confirm, setConfirm] = useState<{ ids: number[]; status: PetitionerStatus } | null>(null);
@@ -198,9 +201,11 @@ export function MembersSection() {
                 <Check /> Approve all
               </button>
             ) : null}
-            <button type="button" className="cs-btn cs-btn-danger cs-btn-sm" onClick={() => setToDelete(visibleSelection)}>
-              <Trash2 /> Delete
-            </button>
+            {canDelete ? (
+              <button type="button" className="cs-btn cs-btn-danger cs-btn-sm" onClick={() => setToDelete(visibleSelection)}>
+                <Trash2 /> Delete
+              </button>
+            ) : null}
             <button type="button" className="cs-btn cs-btn-ghost cs-btn-sm" onClick={() => setSelected([])}>
               Clear
             </button>
@@ -223,7 +228,7 @@ export function MembersSection() {
         onRowClick={(r) => set({ open: String(r.id) })}
         activeRowId={openId}
         selection={{ ids: visibleSelection, onChange: setSelected }}
-        rowActions={(r) => <StatusActions member={r} onSet={(s) => decide([r.id], s)} onDelete={() => setToDelete([r.id])} />}
+        rowActions={(r) => <StatusActions member={r} onSet={(s) => decide([r.id], s)} onDelete={canDelete ? () => setToDelete([r.id]) : undefined} />}
         emptyTitle={tab === 'pending' ? 'All caught up' : 'No members here'}
         emptyDescription={
           tab === 'pending' ? 'New petitions from the public form will appear here.' : 'Members with this status will appear here.'
@@ -237,7 +242,7 @@ export function MembersSection() {
         subtitle={open ? `Petition #${open.id} · submitted ${formatDate(open.submitted_at)}` : ''}
         avatar={open ? <span className="cs-avatar-sm !h-12 !w-12 !text-base">{initialOf(open.name)}</span> : null}
         chip={open ? <StatusChip tone={toneFor(open.status)}>{statusLabel(open.status)}</StatusChip> : null}
-        footer={open ? <StatusActions member={open} size="md" onSet={(s) => decide([open.id], s)} onDelete={() => setToDelete([open.id])} /> : null}
+        footer={open ? <StatusActions member={open} size="md" onSet={(s) => decide([open.id], s)} onDelete={canDelete ? () => setToDelete([open.id]) : undefined} /> : null}
       >
         {open ? (
           <dl className="cs-dl">

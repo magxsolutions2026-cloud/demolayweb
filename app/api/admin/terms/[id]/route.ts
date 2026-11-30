@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin, requireAdminSession } from '@/lib/auth';
+import { requireAdmin, forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { query, withTransaction } from '@/lib/db';
 import { getTermReport, getTermRow, termFinances } from '@/lib/termReport';
@@ -95,6 +95,8 @@ export async function PATCH(request: Request, context: Params) {
 
 export async function DELETE(request: Request, context: Params) {
   const admin = await requireAdminSession(request);
+  const denied = forbidStandard(admin);
+  if (denied) return denied;
   const id = await termId(context);
   if (!id) return NextResponse.json({ error: 'Term not found.' }, { status: 404 });
   const [prior] = await query<{ title: string }>('SELECT title FROM officer_terms WHERE id = ?', [id]);

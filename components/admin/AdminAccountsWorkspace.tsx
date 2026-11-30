@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import {
+  ADMIN_ACCOUNT_ROLES,
   ADMIN_ACCOUNT_STATUSES,
   DEFAULT_ADMIN_ACCOUNT_STATUS,
+  type AdminAccountRole,
   type AdminAccountStatus,
 } from '@/lib/adminAccountConfig';
 import { isValidEmail, validatePasswordRule } from '@/lib/validation';
@@ -27,7 +29,13 @@ type AdminFormState = {
   name: string;
   email: string;
   password: string;
+  role: AdminAccountRole;
   status: AdminAccountStatus;
+};
+
+const ROLE_HELP: Record<AdminAccountRole, string> = {
+  Admin: 'Full access, including deleting records and managing accounts.',
+  Standard: 'Can add and edit records, but cannot delete anything or manage accounts.',
 };
 
 type PendingDelete = { id: number; name: string } | null;
@@ -40,6 +48,7 @@ function emptyAdminForm(): AdminFormState {
     name: '',
     email: '',
     password: '',
+    role: 'Standard',
     status: DEFAULT_ADMIN_ACCOUNT_STATUS,
   };
 }
@@ -64,11 +73,14 @@ function escapeCsvValue(value: string) {
 export function AdminAccountsWorkspace({
   admins,
   currentAdminId,
+  canManage,
   onRefresh,
   loading = false,
 }: {
   admins: AdminUserItem[];
   currentAdminId: number;
+  /** Admin role only. Standard users see the list but cannot change accounts. */
+  canManage: boolean;
   onRefresh: () => Promise<void>;
   loading?: boolean;
 }) {
@@ -126,6 +138,7 @@ export function AdminAccountsWorkspace({
       name: admin.name,
       email: admin.email,
       password: '',
+      role: admin.role,
       status: admin.status,
     });
     setModalOpen(true);
@@ -170,6 +183,7 @@ export function AdminAccountsWorkspace({
           name: adminForm.name,
           email: adminForm.email,
           password: adminForm.password.trim(),
+          role: adminForm.role,
           status: adminForm.status,
         }),
       });
@@ -284,7 +298,7 @@ export function AdminAccountsWorkspace({
       <PageHeader
         kicker="System"
         title="Accounts"
-        lead="Who can sign in to this console. Inactive accounts cannot log in."
+        lead="Who can sign in to this console. Admins can delete records; Standard users can only add and edit."
         meta={
           <>
             <StatusChip>{admins.length} admins</StatusChip>
@@ -293,10 +307,12 @@ export function AdminAccountsWorkspace({
           </>
         }
         actions={
-          <AdminPrimaryButton type="button" onClick={openCreate}>
-            <Plus aria-hidden />
-            New admin
-          </AdminPrimaryButton>
+          canManage ? (
+            <AdminPrimaryButton type="button" onClick={openCreate}>
+              <Plus aria-hidden />
+              New admin
+            </AdminPrimaryButton>
+          ) : null
         }
       />
 
@@ -371,6 +387,7 @@ export function AdminAccountsWorkspace({
                   <tr className="text-foreground/55 bg-black/25 text-xs uppercase tracking-[0.18em]">
                     <th className="px-4 py-3 font-medium md:px-5">Name</th>
                     <th className="hidden px-4 py-3 font-medium md:table-cell">Email</th>
+                    <th className="px-4 py-3 font-medium">Role</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="hidden px-4 py-3 font-medium xl:table-cell">Date Created</th>
                     <th className="px-4 py-3 text-right font-medium md:px-5">Actions</th>
@@ -404,12 +421,16 @@ export function AdminAccountsWorkspace({
                           {admin.email}
                         </td>
                         <td className="border-b border-white/6 px-4 py-4 align-top">
+                          <StatusChip tone={admin.role === 'Admin' ? 'gold' : 'muted'}>{admin.role}</StatusChip>
+                        </td>
+                        <td className="border-b border-white/6 px-4 py-4 align-top">
                           <AdminBadge variant={admin.status.toLowerCase()}>{admin.status}</AdminBadge>
                         </td>
                         <td className="text-foreground/55 hidden border-b border-white/6 px-4 py-4 align-top text-sm xl:table-cell">
                           {formatCreatedAt(admin.created_at)}
                         </td>
                         <td className="border-b border-white/6 px-4 py-4 align-top md:px-5">
+                          {canManage ? (
                           <div className="flex flex-wrap items-center justify-end gap-1.5">
                             <button
                               type="button"
@@ -431,6 +452,9 @@ export function AdminAccountsWorkspace({
                               <Trash2 className="h-4 w-4" />
                             </AdminIconButton>
                           </div>
+                          ) : (
+                            <p className="text-foreground/40 text-right text-xs">Admins only</p>
+                          )}
                         </td>
                       </motion.tr>
                     );
@@ -509,6 +533,26 @@ export function AdminAccountsWorkspace({
                 placeholder={adminForm.id ? 'Leave blank to keep the current password' : 'Minimum 8 characters'}
               />
               <p className="text-foreground/45 text-xs">Use at least 8 characters with uppercase, lowercase, and a number.</p>
+            </div>
+          </AdminField>
+
+          <AdminField label="Role" htmlFor="admin-role" className="md:max-w-xs">
+            <div className="space-y-2">
+              <select
+                id="admin-role"
+                className={adminInputClass()}
+                value={adminForm.role}
+                onChange={(event) =>
+                  setAdminForm((current) => ({ ...current, role: event.target.value as AdminAccountRole }))
+                }
+              >
+                {ADMIN_ACCOUNT_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+              <p className="text-foreground/45 text-xs">{ROLE_HELP[adminForm.role]}</p>
             </div>
           </AdminField>
 

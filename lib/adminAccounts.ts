@@ -55,8 +55,8 @@ const ADMIN_SELECT_BASE = `
     COALESCE(NULLIF(TRIM(name), ''), username) AS name,
     COALESCE(NULLIF(TRIM(email), ''), CONCAT('admin-', id, '@admin.local')) AS email,
     CASE
-      WHEN role IN ('Super Admin', 'Finance Admin', 'Communications Admin', 'Membership Admin') THEN role
-      ELSE '${DEFAULT_ADMIN_ACCOUNT_ROLE}'
+      WHEN role = 'Standard' THEN 'Standard'
+      ELSE 'Admin'
     END AS role,
     ${ACTIVE_STATUS_SQL} AS status,
     created_at,
@@ -117,7 +117,8 @@ async function countOtherActiveAdmins(excludeId: number) {
     `SELECT COUNT(*) AS c
      FROM admins
      WHERE id <> ?
-       AND ${ACTIVE_STATUS_SQL} = 'Active'`,
+       AND ${ACTIVE_STATUS_SQL} = 'Active'
+       AND COALESCE(role, '') <> 'Standard'`,
     [excludeId],
   );
 }
@@ -186,8 +187,8 @@ export async function findAdminAccountByLogin(identifier: string) {
         COALESCE(NULLIF(TRIM(name), ''), username) AS name,
         COALESCE(NULLIF(TRIM(email), ''), CONCAT('admin-', id, '@admin.local')) AS email,
         CASE
-          WHEN role IN ('Super Admin', 'Finance Admin', 'Communications Admin', 'Membership Admin') THEN role
-          ELSE '${DEFAULT_ADMIN_ACCOUNT_ROLE}'
+          WHEN role = 'Standard' THEN 'Standard'
+          ELSE 'Admin'
         END AS role,
         ${ACTIVE_STATUS_SQL} AS status,
         created_at,
@@ -254,10 +255,12 @@ export async function updateAdminAccount(
     throw new AdminAccountError('You cannot deactivate your own account.');
   }
 
-  if (existing.status === 'Active' && status === 'Inactive') {
+  const losesFullAdmin =
+    existing.status === 'Active' && existing.role === 'Admin' && (status === 'Inactive' || role === 'Standard');
+  if (losesFullAdmin) {
     const otherActiveAdmins = await countOtherActiveAdmins(id);
     if (otherActiveAdmins < 1) {
-      throw new AdminAccountError('At least one active administrator must remain.');
+      throw new AdminAccountError('At least one active Admin must remain.');
     }
   }
 
@@ -295,10 +298,10 @@ export async function deleteAdminAccount(id: number, currentAdminId?: number | n
     throw new AdminAccountError('You cannot delete your own account.');
   }
 
-  if (existing.status === 'Active') {
+  if (existing.status === 'Active' && existing.role === 'Admin') {
     const otherActiveAdmins = await countOtherActiveAdmins(id);
     if (otherActiveAdmins < 1) {
-      throw new AdminAccountError('At least one active administrator must remain.');
+      throw new AdminAccountError('At least one active Admin must remain.');
     }
   }
 

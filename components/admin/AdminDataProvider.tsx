@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { notificationEventTimeOrMin, useAdminNotifLastRead } from '@/lib/adminNotifLastRead';
 import { useAdminToast } from '@/components/admin/ToastContext';
+import { isFullAdmin, type AdminAccountRole } from '@/lib/adminAccountConfig';
 import { shrinkImage } from '@/lib/shrinkImage';
 import type {
   AdminUserItem,
@@ -385,7 +386,13 @@ function useAdminDataState(username: string) {
   };
 }
 
-export type AdminData = ReturnType<typeof useAdminDataState> & { username: string; currentAdminId: number };
+export type AdminData = ReturnType<typeof useAdminDataState> & {
+  username: string;
+  currentAdminId: number;
+  role: AdminAccountRole;
+  /** Admin role only: may delete records and manage accounts. Standard users can add and edit. */
+  canDelete: boolean;
+};
 
 const AdminDataContext = createContext<AdminData | null>(null);
 
@@ -398,14 +405,18 @@ export function useAdminData() {
 export function AdminDataProvider({
   username,
   currentAdminId,
+  role,
   children,
 }: {
   username: string;
   currentAdminId: number;
+  role: AdminAccountRole;
   children: React.ReactNode;
 }) {
   const state = useAdminDataState(username);
   return (
-    <AdminDataContext.Provider value={{ ...state, username, currentAdminId }}>{children}</AdminDataContext.Provider>
+    <AdminDataContext.Provider value={{ ...state, username, currentAdminId, role, canDelete: isFullAdmin(role) }}>
+      {children}
+    </AdminDataContext.Provider>
   );
 }

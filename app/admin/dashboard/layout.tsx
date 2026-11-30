@@ -32,7 +32,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   return (
     <div className={`${orbitron.variable} ${jetbrainsMono.variable}`} style={fontVars}>
       <ToastProvider>
-        <AdminDataProvider username={admin.name || admin.username} currentAdminId={admin.id}>
+        <AdminDataProvider username={admin.name || admin.username} currentAdminId={admin.id} role={admin.role}>
           <AdminShell>{children}</AdminShell>
         </AdminDataProvider>
       </ToastProvider>

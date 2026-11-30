@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
+import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity,
@@ -167,6 +168,7 @@ export function FundsWorkspace({
   onTabChange?: (tab: FundsTabId) => void;
   refreshSignal?: number;
 }) {
+  const { canDelete } = useAdminData();
   const [internalTab, setInternalTab] = useState<FundsTabId>('dashboard');
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState('');
@@ -623,14 +625,16 @@ export function FundsWorkspace({
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button
-                        type="button"
-                        className="text-foreground/50 hover:text-rose-400 rounded-lg p-2 transition"
-                        onClick={() => setDeleteTarget({ kind: 'source', id: row.id, title: row.title })}
-                        aria-label="Delete"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          className="text-foreground/50 hover:text-rose-400 rounded-lg p-2 transition"
+                          onClick={() => setDeleteTarget({ kind: 'source', id: row.id, title: row.title })}
+                          aria-label="Delete"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
@@ -720,14 +724,16 @@ export function FundsWorkspace({
                       >
                         <Pencil className="h-4 w-4" aria-hidden />
                       </button>
-                      <button
-                        type="button"
-                        aria-label={`Delete disbursement ${row.title}`}
-                        className="text-foreground/50 hover:text-rose-400 rounded-lg p-2 focus-visible:ring-2 focus-visible:ring-rose-400/50"
-                        onClick={() => setDeleteTarget({ kind: 'dis', id: row.id, title: row.title })}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      </button>
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          aria-label={`Delete disbursement ${row.title}`}
+                          className="text-foreground/50 hover:text-rose-400 rounded-lg p-2 focus-visible:ring-2 focus-visible:ring-rose-400/50"
+                          onClick={() => setDeleteTarget({ kind: 'dis', id: row.id, title: row.title })}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
