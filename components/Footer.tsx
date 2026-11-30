@@ -41,7 +41,7 @@ export default function Footer() {
 
           <nav aria-label="Footer">
             <p className="font-mono text-[0.68rem] uppercase tracking-[0.24em] text-gold/80">Explore</p>
-            <ul className="mt-5 space-y-2.5 text-sm">
+            <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm lg:grid-cols-1">
               {LINKS.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-foreground/65 transition-colors hover:text-gold">
