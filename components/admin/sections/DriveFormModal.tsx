@@ -214,43 +214,70 @@ function ProductCard({
                   type="checkbox"
                   className="accent-[#d4af37]"
                   checked={product.hasChoice}
-                  onChange={(e) => onChange({ hasChoice: e.target.checked })}
+                  onChange={(e) =>
+                    onChange({
+                      hasChoice: e.target.checked,
+                      options:
+                        e.target.checked && !product.options.length
+                          ? CHOICE_PRESETS[product.option_label] ?? []
+                          : product.options,
+                    })
+                  }
                 />
                 Buyer picks an option
               </label>
               {product.hasChoice ? (
-                <div className="grid gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {Object.keys(CHOICE_PRESETS).map((label) => (
-                      <button
-                        key={label}
-                        type="button"
-                        className={`rounded-full px-3 py-1 text-xs shadow-[inset_0_0_0_1px_var(--cs-line)] ${
-                          product.option_label === label ? 'bg-gold/20 text-gold' : 'text-white/60 hover:text-white'
-                        }`}
-                        onClick={() =>
-                          onChange({
-                            option_label: label,
-                            options: product.options.length ? product.options : CHOICE_PRESETS[label],
-                          })
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <input
-                      aria-label="Custom option name"
-                      className="w-28 rounded-full bg-transparent px-3 py-1 text-xs shadow-[inset_0_0_0_1px_var(--cs-line)] outline-none"
-                      value={product.option_label}
-                      onChange={(e) => onChange({ option_label: e.target.value })}
-                      placeholder="Custom…"
-                    />
+                <div className="grid gap-3 rounded-xl p-3 shadow-[inset_0_0_0_1px_var(--cs-line)]">
+                  <div>
+                    <label htmlFor={`${id}-optname`} className="mb-1 block text-xs text-white/60">
+                      1. What do they pick?
+                    </label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input
+                        id={`${id}-optname`}
+                        className={`${adminInputClass()} max-w-[10rem]`}
+                        value={product.option_label}
+                        onChange={(e) => onChange({ option_label: e.target.value })}
+                        placeholder="e.g. Size"
+                      />
+                      {Object.keys(CHOICE_PRESETS).map((label) => (
+                        <button
+                          key={label}
+                          type="button"
+                          className={`rounded-full px-3 py-1 text-xs shadow-[inset_0_0_0_1px_var(--cs-line)] ${
+                            product.option_label === label ? 'bg-gold/20 text-gold' : 'text-white/60 hover:text-white'
+                          }`}
+                          onClick={() => {
+                            // Swap in the preset's choices unless the admin already typed their own.
+                            const untouched =
+                              !product.options.length ||
+                              Object.values(CHOICE_PRESETS).some(
+                                (p) => p.length === product.options.length && p.every((v, i) => v === product.options[i]),
+                              );
+                            onChange({
+                              option_label: label,
+                              options: untouched ? CHOICE_PRESETS[label] : product.options,
+                            });
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <ChipInput
-                    value={product.options}
-                    onChange={(options) => onChange({ options })}
-                    placeholder={`Type a ${product.option_label.toLowerCase() || 'choice'} and press Enter`}
-                  />
+                  <div>
+                    <p className="mb-1 text-xs text-white/60">
+                      2. {product.option_label.trim() || 'Choice'} choices buyers can pick
+                    </p>
+                    <ChipInput
+                      value={product.options}
+                      onChange={(options) => onChange({ options })}
+                      placeholder={`Type a ${product.option_label.trim().toLowerCase() || 'choice'} and press Enter`}
+                    />
+                    {!product.options.length ? (
+                      <p className="mt-1 text-xs text-amber-300/80">Add at least one choice.</p>
+                    ) : null}
+                  </div>
                 </div>
               ) : (
                 <p className="text-xs text-white/40">No sizes or variants. Turn on for shirts, flavors, colors…</p>
