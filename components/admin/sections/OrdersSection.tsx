@@ -90,7 +90,7 @@ function NextStep({ order, onSet, size = 'sm' }: { order: CampaignOrderItem; onS
 const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', ready: 'paid', claimed: 'ready', cancelled: 'pending' };
 
 export function OrdersSection() {
-  const { orders, updateOrders, landing } = useAdminData();
+  const { orders, updateOrders } = useAdminData();
   const { toast } = useAdminToast();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
@@ -641,7 +641,6 @@ export function OrdersSection() {
           drives={drives}
           driveId={driveId}
           tab={tab}
-          logoUrl={landing.hero?.logo_url}
         />
       ) : null}
     </>

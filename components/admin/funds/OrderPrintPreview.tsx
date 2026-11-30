@@ -9,7 +9,6 @@ import {
   itemLabel,
   ORDER_STATUS_TEXT,
   peso,
-  pickupSummary,
   type OrderSheetShow,
 } from '@/components/admin/funds/orderExports';
 import type { CampaignOrderItem, OrderStatus } from '@/components/admin/types';
@@ -38,14 +37,12 @@ export function OrderPrintPreview({
   drives,
   driveId,
   tab,
-  logoUrl,
 }: {
   onClose: () => void;
   orders: CampaignOrderItem[];
   drives: [number, string][];
   driveId: number | null;
   tab: string;
-  logoUrl?: string | null;
 }) {
   const { toast } = useAdminToast();
   const [drive, setDrive] = useState<number | null>(driveId);
@@ -71,10 +68,9 @@ export function OrderPrintPreview({
         .sort((a, b) => a.brother_name.localeCompare(b.brother_name)),
     [orders, drive, status],
   );
-  const totals = useMemo(() => pickupSummary(rows), [rows]);
   const amount = rows.reduce((n, o) => n + (o.status === 'cancelled' ? 0 : o.total_amount), 0);
 
-  const show: OrderSheetShow = { totals: true, list: true, contact: true, notes: false, signature };
+  const show: OrderSheetShow = { contact: true, signature };
   const driveName = drive ? drives.find(([id]) => id === drive)?.[1] ?? 'Drive' : 'All drives';
   const statusText = status === 'all' ? 'All orders' : STATUSES.find((s) => s.value === status)?.label ?? '';
   const title = `${driveName} — ${statusText}`;
@@ -84,12 +80,11 @@ export function OrderPrintPreview({
     ['Orders', String(rows.length)],
     ['Date prepared', longDate(new Date())],
   ];
-  const sections = totals.length ? ['totals', 'list'] : ['list'];
 
   const downloadPdf = async () => {
     setBuilding(true);
     try {
-      await exportOrdersPdf({ title, details, orders: rows, totals, show, logoUrl });
+      await exportOrdersPdf({ title, details, orders: rows, show });
     } catch (e) {
       console.error(e);
       toast('error', 'Could not build the PDF.');
@@ -158,59 +153,37 @@ export function OrderPrintPreview({
 
       {/* Paper */}
       <div className="print-stage flex-1 overflow-auto bg-[#2a2427] p-4 sm:p-8">
-        <article className="print-paper mx-auto w-full max-w-[820px] bg-white px-6 py-8 text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.55)] sm:px-12 sm:py-12">
-          <header className="flex items-center gap-3 border-b border-[#d9d9d9] pb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo may be a remote storage URL */}
-            <img src={logoUrl || '/logo.png'} alt="" className="h-11 w-11 object-contain" />
-            <div className="min-w-0">
-              <p className="font-serif text-[15px] font-bold text-[#730e1b]">{BRAND_TITLE}</p>
-              <p className="text-[11px] text-[#666]">{BRAND_SPONSOR}</p>
+        <article className="print-paper mx-auto w-full max-w-[820px] bg-white px-6 py-8 font-serif text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.55)] sm:px-12 sm:py-12">
+          {/* Letterhead: same as the parent consent form */}
+          <header className="flex items-center justify-between gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icon-192.png" alt="" className="h-[4.6rem] w-[4.6rem] object-contain" />
+            <div className="text-center font-serif">
+              <p className="text-[1.4rem] font-bold leading-tight text-[#730e1b]">{BRAND_TITLE}</p>
+              <p className="mt-1 text-[13px] italic text-[#282828]">{BRAND_SPONSOR}</p>
             </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/isabela-masonic-lodge-60-logo.jpg" alt="" className="h-[4.6rem] w-[4.6rem] object-contain" />
           </header>
+          <div className="mt-4 border-t-2 border-[#730e1b]" />
+          <div className="mt-[3px] border-t border-[#d4af37]" />
 
-          <h1 className="mt-6 text-[20px] font-semibold">Order list</h1>
-          <p className="mt-1 text-[12px] text-[#666]">{details.map(([, v], i) => (i === 2 ? `${v} orders` : v)).join(' · ')}</p>
+          <h1 className="mt-8 text-center font-serif text-[20px] font-bold tracking-wide">ORDER LIST</h1>
+          <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-serif text-[14px]">
+            <span>
+              {details
+                .filter(([label]) => label !== 'Date prepared')
+                .map(([label, v]) => (label === 'Orders' ? `${v} orders` : v))
+                .join(' · ')}
+            </span>
+            <span>Date: {details.find(([label]) => label === 'Date prepared')?.[1]}</span>
+          </div>
 
           {!rows.length ? <p className="mt-10 text-center text-sm text-[#777]">No orders match these filters.</p> : null}
 
-          {rows.length && sections.includes('totals') ? (
-            <section className="mt-7">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#666]">Item totals</h2>
-              <table className="mt-2 w-full text-[12px]">
-                <thead>
-                  <tr className="border-b border-[#bbb] text-left text-[11px] text-[#666]">
-                    <th className="py-1.5 pr-2 font-medium">Item</th>
-                    <th className="py-1.5 pr-2 font-medium">Choice</th>
-                    <th className="w-14 py-1.5 pr-2 text-right font-medium">Qty</th>
-                    <th className="w-28 py-1.5 text-right font-medium">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {totals.map((r) => (
-                    <tr key={`${r.product}-${r.option ?? ''}`} className="border-b border-[#eee]">
-                      <td className="py-1.5 pr-2">{r.product}</td>
-                      <td className="py-1.5 pr-2">{r.option ?? '—'}</td>
-                      <td className="py-1.5 pr-2 text-right tabular-nums">{r.quantity}</td>
-                      <td className="py-1.5 text-right tabular-nums">{peso(r.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-[#bbb] font-semibold">
-                    <td className="py-1.5 pr-2" colSpan={2}>
-                      Total
-                    </td>
-                    <td className="py-1.5 pr-2 text-right tabular-nums">{totals.reduce((n, r) => n + r.quantity, 0)}</td>
-                    <td className="py-1.5 text-right tabular-nums">{peso(totals.reduce((n, r) => n + r.amount, 0))}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </section>
-          ) : null}
-
           {rows.length ? (
-            <section className="mt-8">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#666]">Orders</h2>
+            <section className="mt-7">
+              <h2 className="font-serif text-[14px] font-bold uppercase text-[#730e1b]">Orders</h2>
               <table className="mt-2 w-full text-[11.5px]">
                 <thead>
                   <tr className="border-b border-[#bbb] text-left text-[11px] text-[#666]">
