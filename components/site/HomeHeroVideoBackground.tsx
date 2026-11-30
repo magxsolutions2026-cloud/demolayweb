@@ -12,6 +12,11 @@ const CROSSFADE_MS = 260;
 /** Swap forward/reverse anyway if the incoming video reports no painted frame in this time. */
 const SWAP_FALLBACK_MS = 150;
 const HERO_ORBIT_EXTRA_VIEWPORTS = 0.35;
+/**
+ * The scroll story stops here and holds this frame: the crest is still whole and lit. The clip goes on
+ * to shatter the crest and ends on near-black ripples, which left the page dark below the hero.
+ */
+const STORY_END_SECONDS = 3.5;
 
 type ScrollDirection = 'down' | 'up';
 type VideoLayer = 'forward' | 'reverse';
@@ -58,6 +63,11 @@ function getPlayableDuration(forward: HTMLVideoElement, reverse: HTMLVideoElemen
   const duration = Math.min(forwardDuration || 0, reverseDuration || 0);
 
   return duration > EDGE_EPSILON ? duration : 0;
+}
+
+/** Last story frame: the hold point, or the clip's end if the clip is shorter. */
+function getStoryEnd(duration: number) {
+  return Math.min(duration, STORY_END_SECONDS);
 }
 
 function getHomeMetrics(homeEl: HTMLElement) {
@@ -124,12 +134,20 @@ export default function HomeHeroVideoBackground() {
     const getStoryTime = () => {
       const duration = getPlayableDuration(forward, reverse);
       if (duration <= 0) return 0;
+      const end = getStoryEnd(duration);
 
       if (activeLayerRef.current === 'reverse') {
-        return clamp(duration - reverse.currentTime, 0, duration);
+        return clamp(duration - reverse.currentTime, 0, end);
       }
 
-      return clamp(forward.currentTime, 0, duration);
+      return clamp(forward.currentTime, 0, end);
+    };
+
+    // While playing forward, stop exactly at the story's hold frame.
+    let holdWatch = 0;
+    const stopHoldWatch = () => {
+      if (holdWatch) cancelAnimationFrame(holdWatch);
+      holdWatch = 0;
     };
 
     const syncBothLayers = (storyTime: number) => {
@@ -190,6 +208,7 @@ export default function HomeHeroVideoBackground() {
     };
 
     const resetToStart = () => {
+      stopHoldWatch();
       swapTokenRef.current += 1;
       clearPauseTimer();
       pauseBoth();
@@ -204,10 +223,11 @@ export default function HomeHeroVideoBackground() {
       const duration = getPlayableDuration(forward, reverse);
       if (duration <= 0) return;
 
+      stopHoldWatch();
       swapTokenRef.current += 1;
       clearPauseTimer();
       pauseBoth();
-      syncBothLayers(duration);
+      syncBothLayers(getStoryEnd(duration));
       activeLayerRef.current = 'forward';
       visibleLayerRef.current = 'forward';
       setVisibleLayer('forward');
@@ -229,7 +249,7 @@ export default function HomeHeroVideoBackground() {
       if (duration <= 0) return;
 
       const storyTime = getStoryTime();
-      if (layer === 'forward' && storyTime >= duration - EDGE_EPSILON) {
+      if (layer === 'forward' && storyTime >= getStoryEnd(duration) - EDGE_EPSILON) {
         settleAtEnd();
         return;
       }
@@ -246,6 +266,23 @@ export default function HomeHeroVideoBackground() {
       playbackPhaseRef.current = layer === 'forward' ? 'playing-forward' : 'playing-reverse';
       swapWhenPainted(layer);
       void playLayer(layer);
+
+      stopHoldWatch();
+      if (layer === 'forward') {
+        const end = getStoryEnd(duration);
+        const watch = () => {
+          if (activeLayerRef.current !== 'forward' || playbackPhaseRef.current !== 'playing-forward') {
+            holdWatch = 0;
+            return;
+          }
+          if (forward.currentTime >= end - EDGE_EPSILON) {
+            settleAtEnd();
+            return;
+          }
+          holdWatch = requestAnimationFrame(watch);
+        };
+        holdWatch = requestAnimationFrame(watch);
+      }
     };
 
     const updateScrollDrivenPlayback = () => {
@@ -288,7 +325,7 @@ export default function HomeHeroVideoBackground() {
       }
 
       if (playbackPhaseRef.current === 'idle-end') {
-        syncBothLayers(getPlayableDuration(forward, reverse));
+        syncBothLayers(getStoryEnd(getPlayableDuration(forward, reverse)));
       }
     };
 
@@ -411,6 +448,7 @@ export default function HomeHeroVideoBackground() {
     updateScrollDrivenPlayback();
 
     return () => {
+      stopHoldWatch();
       forward.removeEventListener('loadedmetadata', handleMetadata);
       reverse.removeEventListener('loadedmetadata', handleMetadata);
       forward.removeEventListener('ended', handleForwardEnded);
