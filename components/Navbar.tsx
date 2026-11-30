@@ -3,13 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Orbitron } from 'next/font/google';
+import { orbitron } from '@/app/fonts';
 import { useEffect, useState } from 'react';
 import AdminModal from './AdminModal';
 import SiteFrame from './site/SiteFrame';
 import { useJoinUsModal } from './site/JoinUsModalContext';
-
-const orbitron = Orbitron({ subsets: ['latin'], weight: ['400', '700'] });
 
 /** Same gold-to-amber gradient text as the hero's "Chapter No. 47". */
 const GOLD_TEXT = 'bg-gradient-to-r from-gold via-amber-200 to-amber-500 bg-clip-text text-transparent';

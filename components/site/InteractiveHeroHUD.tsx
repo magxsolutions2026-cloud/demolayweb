@@ -2,12 +2,10 @@
 
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { Orbitron } from 'next/font/google';
+import { orbitron } from '@/app/fonts';
 import React, { useState } from 'react';
 import HeroScrollIndicator from '@/components/HeroScrollIndicator';
 import { useJoinUsModal } from './JoinUsModalContext';
-
-const orbitron = Orbitron({ subsets: ['latin'], weight: ['400', '700'] });
 
 export default function InteractiveHeroHUD() {
   const { open: openJoinModal } = useJoinUsModal();

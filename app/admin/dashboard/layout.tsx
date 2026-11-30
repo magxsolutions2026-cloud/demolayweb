@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Orbitron } from 'next/font/google';
+import type { CSSProperties } from 'react';
+import { jetbrainsMono, orbitron } from '@/app/fonts';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AdminDataProvider } from '@/components/admin/AdminDataProvider';
@@ -9,8 +10,8 @@ import { getAdminAccountById } from '@/lib/adminAccounts';
 
 import '../admin-theme.css';
 
-const display = Orbitron({ subsets: ['latin'], weight: ['500', '700', '800'], variable: '--font-display' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-mono' });
+/** Admin styles use `--font-display` for headings; point it at the shared Orbitron font. */
+const fontVars = { '--font-display': 'var(--font-orbitron)' } as CSSProperties;
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   if (!admin || admin.status !== 'Active') redirect('/admin');
 
   return (
-    <div className={`${display.variable} ${mono.variable}`}>
+    <div className={`${orbitron.variable} ${jetbrainsMono.variable}`} style={fontVars}>
       <ToastProvider>
         <AdminDataProvider username={admin.name || admin.username} currentAdminId={admin.id}>
           <AdminShell>{children}</AdminShell>

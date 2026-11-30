@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Orbitron } from 'next/font/google';
+import { orbitron } from '@/app/fonts';
 import HomeHeroVideoDynamic from '@/components/site/HomeHeroVideoDynamic';
 import InteractiveHeroHUD from '@/components/site/InteractiveHeroHUD';
 import HomeConnect from '@/components/site/home/HomeConnect';
@@ -10,8 +10,6 @@ import HomeJoinBand from '@/components/site/home/HomeJoinBand';
 import HomeOfficers from '@/components/site/home/HomeOfficers';
 import HomeVirtues from '@/components/site/home/HomeVirtues';
 import type { HomeData } from '@/lib/homeData';
-
-const orbitron = Orbitron({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-orbitron' });
 
 /**
  * Entire home route layout, told as a story: hero, who we are, virtues, what's happening, the wider
