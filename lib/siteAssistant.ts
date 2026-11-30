@@ -199,11 +199,12 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
   {
     id: 'history',
     title: 'Chapter history',
-    keywords: ['chapter history', 'history', 'established', 'chartered', '1985', '1986', 'teodoro', 'ogyidio', 'why is it called t de leon', 'when was the chapter'],
+    keywords: ['chapter history', 'history', 'established', 'chartered', '1985', '1986', 'teodoro', 'ogyidio', 'why is it called t de leon', 'when was the chapter', 'first master councilor', 'angangan'],
     paragraphs: [
       'According to chapter notes presented on the site, the chapter was sponsored in 1985 in Ilagan, Isabela through the generosity of Dr. Ogyidio De Leon.',
       'The chapter was named in honor of his late father, Teodoro De Leon.',
       'The chapter notes also say the chapter was established on September 21, 1986, following the first public installation period in 1986.',
+      'The first Master Councilor of T. De Leon Chapter No. 47 was Jhon C. Angangan.',
     ],
     actions: [ABOUT_ACTION, CONTACT_ACTION],
     suggestedPrompts: ['Tell me about the chapter', 'What is DeMolay?', 'How do I join?', 'Where is the lodge?'],
@@ -284,6 +285,16 @@ const KNOWLEDGE_ENTRIES: KnowledgeEntry[] = [
     ],
     actions: [ABOUT_ACTION],
     suggestedPrompts: ['How did DeMolay begin?', 'What is DeMolay?', 'How do I join?', 'Tell me about the chapter'],
+  },
+  {
+    id: 'website-credit',
+    title: 'Who built this website',
+    keywords: ['who made', 'who built', 'who created', 'who developed', 'developer', 'website by', 'made this website', 'built this site', 'guillermo', 'mark angelo'],
+    paragraphs: [
+      'This website and the chapter’s admin system were built and are maintained by Mark Angelo H. Guillermo, a brother of the chapter and its Chapter Systems Developer.',
+    ],
+    actions: [ABOUT_ACTION, CONTACT_ACTION],
+    suggestedPrompts: ['Tell me about the chapter', 'What is DeMolay?', 'How do I join?', 'Who are the officers?'],
   },
   {
     id: 'updates',
