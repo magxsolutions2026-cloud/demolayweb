@@ -1,12 +1,21 @@
 /** Shared geometry for the site's notched bezel (SiteFrame) and the product display frame. */
-export type BezelFrame = { w: number; h: number; inset: number; radius: number; top: number; bottom: number; depth: number };
+export type BezelFrame = {
+  w: number;
+  h: number;
+  inset: number;
+  radius: number;
+  top: number;
+  bottom: number;
+  depth: number;
+  /** Notch center along the top edge; defaults to the middle. */
+  cx?: number;
+};
 
 /**
  * Inner edge of the bezel: a rounded rectangle whose top edge dips into a trapezoid notch at the center
  * (the notch holds the TDLC#47 title). Notch corners are softened with short quadratic curves.
  */
-export function bezelInnerPath({ w, h, inset: i, radius: r, top, bottom, depth }: BezelFrame) {
-  const cx = w / 2;
+export function bezelInnerPath({ w, h, inset: i, radius: r, top, bottom, depth, cx = w / 2 }: BezelFrame) {
   const c = 9;
   const dx = top - bottom;
   const len = Math.hypot(dx, depth);
