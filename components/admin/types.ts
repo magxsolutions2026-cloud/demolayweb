@@ -43,6 +43,8 @@ export interface PetitionerItem {
   school: string;
   reason: string;
   status: string;
+  /** Year they received the DeMolay Degree; set when marked as Sir Knight. */
+  degree_year?: number | null;
   /** From DB `submitted_at` */
   submitted_at?: string;
 }

@@ -244,6 +244,19 @@ function useAdminDataState(username: string) {
     [fetchAll, petitioners, toast],
   );
 
+  const setPetitionerDegreeYear = useCallback(
+    async (id: number, degreeYear: number | null) => {
+      try {
+        await sendJson('/api/admin/petitioners', 'PATCH', { id, degreeYear }, 'Could not save the degree year.');
+        await fetchAll({ silent: true });
+        toast('success', 'Degree year saved.');
+      } catch (err) {
+        toast('error', err instanceof Error ? err.message : 'Could not save the degree year.');
+      }
+    },
+    [fetchAll, toast],
+  );
+
   const deletePetitioners = useCallback(
     async (ids: number[]) => {
       const before = petitioners;
@@ -367,6 +380,7 @@ function useAdminDataState(username: string) {
     saveNews,
     remove,
     setPetitionerStatus,
+    setPetitionerDegreeYear,
     deletePetitioners,
   };
 }

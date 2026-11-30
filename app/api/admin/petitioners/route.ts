@@ -47,7 +47,17 @@ export async function PUT(request: Request) {
       await sendPetitionerApprovalEmail(petitioner);
     }
 
-    await query('UPDATE petitioners SET status = ? WHERE id = ?', [status, petitionerId]);
+    if (status === 'Initiated') {
+      // Default the degree year to this year (Manila time); keep one that was already set.
+      await query(
+        `UPDATE petitioners SET status = ?,
+           degree_year = COALESCE(degree_year, EXTRACT(YEAR FROM (now() AT TIME ZONE 'Asia/Manila'))::smallint)
+         WHERE id = ?`,
+        [status, petitionerId],
+      );
+    } else {
+      await query('UPDATE petitioners SET status = ? WHERE id = ?', [status, petitionerId]);
+    }
     publishAdminRealtime('petitioners');
     const updated = await query<PetitionerRow>('SELECT * FROM petitioners WHERE id = ? LIMIT 1', [petitionerId]);
 
@@ -65,6 +75,28 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+/** Set a member's DeMolay Degree year: body `{ id, degreeYear }` (`null` clears it). */
+export async function PATCH(request: Request) {
+  await requireAdmin(request);
+  const body = await request.json().catch(() => ({}));
+  const petitionerId = Number(body.id);
+  const raw = body.degreeYear;
+  const degreeYear = raw === null || raw === '' ? null : Number(raw);
+  const maxYear = new Date().getFullYear() + 1;
+
+  if (!Number.isInteger(petitionerId) || petitionerId < 1) {
+    return NextResponse.json({ error: 'invalid input' }, { status: 400 });
+  }
+  if (degreeYear !== null && (!Number.isInteger(degreeYear) || degreeYear < 1919 || degreeYear > maxYear)) {
+    return NextResponse.json({ error: `Enter a year from 1919 to ${maxYear}.` }, { status: 400 });
+  }
+
+  const updated = await query('UPDATE petitioners SET degree_year = ? WHERE id = ? RETURNING *', [degreeYear, petitionerId]);
+  if (!updated[0]) return NextResponse.json({ error: 'Petitioner not found.' }, { status: 404 });
+  publishAdminRealtime('petitioners');
+  return NextResponse.json({ updated: updated[0] });
 }
 
 /** Permanently delete one or more petitions: body `{ ids: number[] }`. */

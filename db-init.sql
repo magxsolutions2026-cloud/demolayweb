@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS petitioners (
   reason TEXT,
   status VARCHAR(16) NOT NULL DEFAULT 'Pending'
     CHECK (status IN ('Pending', 'Approved', 'Initiated', 'Declined')),
+  degree_year SMALLINT CHECK (degree_year IS NULL OR degree_year BETWEEN 1919 AND 2100),
   submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

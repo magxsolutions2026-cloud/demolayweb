@@ -73,9 +73,39 @@ function StatusActions({
   );
 }
 
+/** Editable year for a Sir Knight; saves on button click or Enter. */
+function DegreeYearField({ value, onSave }: { value: number | null; onSave: (year: number | null) => void }) {
+  const [draft, setDraft] = useState(value?.toString() ?? '');
+  const next = draft.trim() === '' ? null : Number(draft);
+  const changed = next !== value;
+  const save = () => {
+    if (changed) onSave(next);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <label className="cs-input w-32">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1919}
+          max={new Date().getFullYear() + 1}
+          placeholder="Year"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          aria-label="DeMolay Degree Year"
+        />
+      </label>
+      <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" disabled={!changed} onClick={save}>
+        Save
+      </button>
+    </div>
+  );
+}
+
 /** Petitions, approved petitioners and Sir Knights in one list: status tabs, bulk actions, and a details drawer. */
 export function MembersSection() {
-  const { petitioners, setPetitionerStatus, deletePetitioners } = useAdminData();
+  const { petitioners, setPetitionerStatus, setPetitionerDegreeYear, deletePetitioners } = useAdminData();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
   const [confirm, setConfirm] = useState<{ ids: number[]; status: PetitionerStatus } | null>(null);
@@ -132,10 +162,10 @@ export function MembersSection() {
     { key: 'school', header: 'School', sortValue: (r) => r.school ?? '', render: (r) => <span className="text-white/70">{r.school || '—'}</span> },
     { key: 'age', header: 'Age', sortValue: (r) => Number(r.age) || 0, render: (r) => <span className="tabular-nums">{r.age}</span> },
     {
-      key: 'submitted',
-      header: 'Submitted',
-      sortValue: (r) => new Date(r.submitted_at ?? 0).getTime(),
-      render: (r) => <span className="text-xs text-white/55" title={formatDate(r.submitted_at)}>{formatRelativeTime(r.submitted_at)}</span>,
+      key: 'degreeYear',
+      header: 'DeMolay Degree Year',
+      sortValue: (r) => r.degree_year ?? 0,
+      render: (r) => <span className="tabular-nums text-white/70">{r.degree_year ?? '—'}</span>,
     },
     { key: 'status', header: 'Status', render: (r) => <StatusChip tone={toneFor(r.status)}>{statusLabel(r.status)}</StatusChip> },
   ];
@@ -230,6 +260,22 @@ export function MembersSection() {
                   '—'
                 )}
               </dd>
+            </div>
+            {open.status.toLowerCase() === 'initiated' ? (
+              <div className="is-wide">
+                <dt>DeMolay Degree Year</dt>
+                <dd>
+                  <DegreeYearField
+                    key={`${open.id}-${open.degree_year ?? ''}`}
+                    value={open.degree_year ?? null}
+                    onSave={(year) => void setPetitionerDegreeYear(open.id, year)}
+                  />
+                </dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Submitted</dt>
+              <dd title={formatDate(open.submitted_at)}>{formatRelativeTime(open.submitted_at)}</dd>
             </div>
             <div>
               <dt>Age</dt>
