@@ -1,7 +1,7 @@
 'use client';
 
-import { Ban, CheckCheck, ClipboardList, Download, Hammer, HandCoins, Mail, PackageCheck, Printer, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowLeftRight, Ban, CheckCheck, ClipboardList, Download, Hammer, HandCoins, Mail, PackageCheck, Printer, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/admin/ui/PageHeader';
 import { StatusChip, toneFor } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
+import { type DriveCard, OrdersDrivePicker } from './OrdersDrivePicker';
 
 const TABS = ['pending', 'paid', 'ready', 'claimed', 'cancelled', 'all'] as const;
 type Tab = (typeof TABS)[number];
@@ -87,10 +88,37 @@ function NextStep({ order, onSet, size = 'sm' }: { order: CampaignOrderItem; onS
   return null;
 }
 
+/** A drive as returned by GET /api/admin/funds/campaigns (only the fields the picker uses). */
+type DriveRow = {
+  id: number;
+  name: string;
+  status: string;
+  campaign_type: string;
+  start_date: string | null;
+  end_date: string | null;
+  cover_image_url: string | null;
+  created_at?: string;
+};
+
+const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
+const shortDate = (ymd: string) =>
+  new Date(`${ymd.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+function driveState(d: DriveRow | undefined, today: string): DriveCard['state'] {
+  if (!d) return 'ended';
+  if (d.status === 'draft') return 'draft';
+  if (d.status !== 'active') return 'ended';
+  const start = d.start_date?.slice(0, 10) ?? '';
+  const end = d.end_date?.slice(0, 10) ?? '';
+  if (start && today < start) return 'upcoming';
+  if (end && today > end) return 'ended';
+  return 'open';
+}
+
 const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', ready: 'paid', claimed: 'ready', cancelled: 'pending' };
 
 export function OrdersSection() {
-  const { orders, updateOrders } = useAdminData();
+  const { orders, updateOrders, booting } = useAdminData();
   const { toast } = useAdminToast();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
@@ -102,12 +130,74 @@ export function OrdersSection() {
   const [askMessage, setAskMessage] = useState('');
   const [askNotify, setAskNotify] = useState(true);
 
-  const driveId = Number(params.get('drive')) || null;
-  const drives = useMemo(() => {
-    const map = new Map<number, string>();
-    for (const o of orders) map.set(o.campaign_id, o.campaign_name);
-    return [...map.entries()].sort((a, b) => b[0] - a[0]);
-  }, [orders]);
+  const [driveRows, setDriveRows] = useState<DriveRow[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/admin/funds/campaigns', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : { campaigns: [] }))
+      .then((j) => !cancelled && setDriveRows(Array.isArray(j.campaigns) ? j.campaigns : []))
+      .catch(() => !cancelled && setDriveRows([]));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /** Product-sale drives plus any drive that has orders, with what needs attention in each. */
+  const driveCards = useMemo<DriveCard[]>(() => {
+    const today = manilaToday();
+    const meta = new Map((driveRows ?? []).map((d) => [Number(d.id), d]));
+    const cards = new Map<number, DriveCard>();
+    const card = (id: number, name: string) => {
+      let c = cards.get(id);
+      if (!c) {
+        const d = meta.get(id);
+        c = {
+          id,
+          name: d?.name ?? name,
+          state: driveState(d, today),
+          dates: d?.start_date && d?.end_date ? `${shortDate(d.start_date)} – ${shortDate(d.end_date)}` : null,
+          cover: d?.cover_image_url ?? null,
+          orders: 0,
+          toCollect: 0,
+          proofs: 0,
+          ready: 0,
+          collected: 0,
+        };
+        cards.set(id, c);
+      }
+      return c;
+    };
+    for (const d of driveRows ?? []) if (d.campaign_type === 'sale') card(Number(d.id), d.name);
+    for (const o of orders) {
+      const c = card(o.campaign_id, o.campaign_name);
+      if (o.status !== 'cancelled') c.orders += 1;
+      if (o.status === 'pending') {
+        c.toCollect += 1;
+        if (o.payment_submitted_at) c.proofs += 1;
+      }
+      if (o.status === 'ready') c.ready += 1;
+      if (o.status === 'paid' || o.status === 'ready' || o.status === 'claimed') c.collected += o.total_amount;
+    }
+    const rank = { open: 0, upcoming: 1, draft: 2, ended: 3 } as const;
+    return [...cards.values()].sort((a, b) => rank[a.state] - rank[b.state] || b.id - a.id);
+  }, [driveRows, orders]);
+  const drives = useMemo<[number, string][]>(() => driveCards.map((d) => [d.id, d.name]), [driveCards]);
+
+  // drive=<id> or drive=all come from the URL. Without one, skip the picker when there is no real
+  // choice: a link to one order opens its drive, and a single drive opens directly.
+  const driveParam = params.get('drive');
+  const allDrives = driveParam === 'all';
+  const linkedOrderId = Number(params.get('order')) || null;
+  const driveId =
+    Number(driveParam) ||
+    (allDrives
+      ? null
+      : (linkedOrderId ? orders.find((o) => o.id === linkedOrderId)?.campaign_id : undefined) ??
+        (driveCards.length === 1 ? driveCards[0].id : null));
+  const picking = !allDrives && !driveId;
+  const driveName = allDrives ? 'All drives' : drives.find(([id]) => id === driveId)?.[1] ?? 'Drive';
+  /** Keeps the current drive (or "all") on links within Orders. */
+  const driveQuery = allDrives ? '&drive=all' : driveId ? `&drive=${driveId}` : '';
 
   const scoped = useMemo(() => (driveId ? orders.filter((o) => o.campaign_id === driveId) : orders), [orders, driveId]);
 
@@ -199,7 +289,7 @@ export function OrdersSection() {
     }
   };
 
-  const exportTitle = `${driveId ? drives.find(([id]) => id === driveId)?.[1] ?? 'Drive' : 'All drives'} — ${TAB_LABEL[tab]} orders`;
+  const exportTitle = `${driveName} — ${TAB_LABEL[tab]} orders`;
 
 
   const columns: DataColumn<CampaignOrderItem>[] = [
@@ -258,14 +348,33 @@ export function OrdersSection() {
     },
   ];
 
+  if (picking) {
+    return (
+      <>
+        <PageHeader kicker="Fundraising" title="Orders" lead="Choose a drive to see its orders." />
+        <OrdersDrivePicker
+          drives={driveCards}
+          loading={booting || driveRows === null}
+          totalOrders={orders.length}
+          onPick={(d) => set({ drive: String(d), status: null, order: null })}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
-        kicker="Fundraising"
-        title="Orders"
+        kicker="Fundraising · Orders"
+        title={driveName}
         lead="Mark paid when the money arrives, ready when the item is done, and claimed when the buyer has it. Buyers are emailed at each step."
         actions={
           <>
+            {driveCards.length > 1 ? (
+              <button type="button" className="cs-btn cs-btn-ghost" onClick={() => set({ drive: null, status: null, order: null })}>
+                <ArrowLeftRight /> Change drive
+              </button>
+            ) : null}
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportOrdersCsv(rows, exportTitle)} disabled={!rows.length}>
               <Download /> CSV
             </button>
@@ -283,14 +392,14 @@ export function OrdersSection() {
           note={stats.proofs ? `${stats.proofs} sent proof · ${peso(stats.toCollect)} unpaid` : `${peso(stats.toCollect)} unpaid`}
           icon={Timer}
           color="var(--cs-amber)"
-          href={`${ADMIN_BASE}/orders?status=pending${driveId ? `&drive=${driveId}` : ''}`}
+          href={`${ADMIN_BASE}/orders?status=pending${driveQuery}`}
         />
         <KpiTile
           label="In production"
           value={stats.paid}
           note="Paid, item not ready yet"
           icon={Hammer}
-          href={`${ADMIN_BASE}/orders?status=paid${driveId ? `&drive=${driveId}` : ''}`}
+          href={`${ADMIN_BASE}/orders?status=paid${driveQuery}`}
         />
         <KpiTile
           label="Ready to claim"
@@ -298,7 +407,7 @@ export function OrdersSection() {
           note="Waiting for pickup"
           icon={PackageCheck}
           color="var(--cs-green)"
-          href={`${ADMIN_BASE}/orders?status=ready${driveId ? `&drive=${driveId}` : ''}`}
+          href={`${ADMIN_BASE}/orders?status=ready${driveQuery}`}
         />
         <KpiTile
           label="Collected"
@@ -306,7 +415,7 @@ export function OrdersSection() {
           note={`${stats.claimed} claimed`}
           icon={Wallet}
           color="var(--cs-green)"
-          href={`${ADMIN_BASE}/orders?status=all${driveId ? `&drive=${driveId}` : ''}`}
+          href={`${ADMIN_BASE}/orders?status=all${driveQuery}`}
         />
       </div>
 
@@ -378,25 +487,6 @@ export function OrdersSection() {
           setSelected([]);
           set({ status: value, order: null });
         }}
-        toolbarExtra={
-          drives.length > 1 ? (
-            <label className="cs-input !w-auto">
-              <select
-                value={driveId ?? ''}
-                onChange={(e) => set({ drive: e.target.value || null, order: null })}
-                className="bg-transparent text-sm outline-none"
-                aria-label="Filter by drive"
-              >
-                <option value="">All drives</option>
-                {drives.map(([id, name]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null
-        }
         onRowClick={(o) => set({ order: String(o.id) })}
         activeRowId={openId}
         selection={tab === 'claimed' || tab === 'cancelled' ? undefined : { ids: visibleSelection, onChange: setSelected }}
