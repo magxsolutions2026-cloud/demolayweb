@@ -15,7 +15,7 @@ import type {
   PetitionerItem,
 } from '@/components/admin/types';
 
-export type PetitionerStatus = 'Pending' | 'Approved';
+export type PetitionerStatus = 'Pending' | 'Approved' | 'Initiated';
 export type DeletableKind = 'event' | 'officer' | 'news';
 
 export type PetitionerNotifPreview = { id: number; name: string; submittedAt: string; read: boolean };
@@ -232,7 +232,9 @@ function useAdminDataState(username: string) {
           'success',
           status === 'Approved' && mailed
             ? `Approved ${noun} and emailed the parent consent PDF.`
-            : `Marked ${noun} ${status.toLowerCase()}.`,
+            : status === 'Initiated'
+              ? `Marked ${ids.length === 1 ? 'member' : `${ids.length} members`} as Sir Knight.`
+              : `Marked ${noun} ${status.toLowerCase()}.`,
         );
       } catch (err) {
         setPetitioners(before);

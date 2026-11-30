@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Trash2, Undo2 } from 'lucide-react';
+import { Check, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useAdminData, type PetitionerStatus } from '@/components/admin/AdminDataProvider';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
@@ -12,9 +12,12 @@ import { StatusChip, toneFor } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 import { formatRelativeTime } from '@/lib/formatRelativeTime';
 
-const TABS = ['pending', 'approved', 'all'] as const;
+const TABS = ['pending', 'approved', 'initiated', 'all'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { pending: 'Pending', approved: 'Sir Knights', all: 'All' };
+const TAB_LABEL: Record<Tab, string> = { pending: 'Pending', approved: 'Petitioners', initiated: 'Sir Knights', all: 'All' };
+/** DB status -> what admins see. Approved = petitioner; Initiated = passed initiation, a Sir Knight. */
+const STATUS_LABEL: Record<string, string> = { pending: 'Pending', approved: 'Petitioner', initiated: 'Sir Knight' };
+const statusLabel = (status: string) => STATUS_LABEL[status.toLowerCase()] ?? status;
 
 const initialOf = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 const formatDate = (iso?: string) =>
@@ -35,12 +38,22 @@ function StatusActions({
   const status = member.status.toLowerCase();
   return (
     <>
-      {status !== 'approved' ? (
+      {status === 'pending' ? (
         <button type="button" className={`cs-btn cs-btn-ok${sm}`} onClick={() => onSet('Approved')}>
           <Check /> Approve
         </button>
       ) : null}
-      {status !== 'pending' && size === 'md' ? (
+      {status === 'approved' ? (
+        <button type="button" className={`cs-btn cs-btn-ok${sm}`} onClick={() => onSet('Initiated')}>
+          <ShieldCheck /> {size === 'md' ? 'Mark as Sir Knight' : 'Sir Knight'}
+        </button>
+      ) : null}
+      {status === 'initiated' && size === 'md' ? (
+        <button type="button" className="cs-btn cs-btn-ghost" onClick={() => onSet('Approved')}>
+          <Undo2 /> Back to petitioner
+        </button>
+      ) : null}
+      {status === 'approved' && size === 'md' ? (
         <button type="button" className="cs-btn cs-btn-ghost" onClick={() => onSet('Pending')}>
           <Undo2 /> Back to pending
         </button>
@@ -60,7 +73,7 @@ function StatusActions({
   );
 }
 
-/** Petitions and Sir Knights in one list: status tabs, bulk approve/delete, and a details drawer. */
+/** Petitions, approved petitioners and Sir Knights in one list: status tabs, bulk actions, and a details drawer. */
 export function MembersSection() {
   const { petitioners, setPetitionerStatus, deletePetitioners } = useAdminData();
   const { params, set } = useQueryState();
@@ -69,7 +82,7 @@ export function MembersSection() {
   const [toDelete, setToDelete] = useState<number[] | null>(null);
 
   const counts = useMemo(() => {
-    const c: Record<Tab, number> = { pending: 0, approved: 0, all: petitioners.length };
+    const c: Record<Tab, number> = { pending: 0, approved: 0, initiated: 0, all: petitioners.length };
     for (const p of petitioners) {
       const s = p.status.toLowerCase() as Tab;
       if (s in c) c[s] += 1;
@@ -124,7 +137,7 @@ export function MembersSection() {
       sortValue: (r) => new Date(r.submitted_at ?? 0).getTime(),
       render: (r) => <span className="text-xs text-white/55" title={formatDate(r.submitted_at)}>{formatRelativeTime(r.submitted_at)}</span>,
     },
-    { key: 'status', header: 'Status', render: (r) => <StatusChip tone={toneFor(r.status)}>{r.status}</StatusChip> },
+    { key: 'status', header: 'Status', render: (r) => <StatusChip tone={toneFor(r.status)}>{statusLabel(r.status)}</StatusChip> },
   ];
 
   return (
@@ -132,11 +145,12 @@ export function MembersSection() {
       <PageHeader
         kicker="Members"
         title="Members & petitions"
-        lead="Review new petitions and keep the roster of Sir Knights. Click a row to see the full petition."
+        lead="Approve petitions, then mark petitioners as Sir Knights once they pass initiation. Click a row to see the full petition."
         meta={
           <>
             <StatusChip tone="amber">{counts.pending} pending</StatusChip>
-            <StatusChip>{counts.approved} Sir Knights</StatusChip>
+            <StatusChip>{counts.approved} petitioners</StatusChip>
+            <StatusChip tone="green">{counts.initiated} Sir Knights</StatusChip>
           </>
         }
       />
@@ -145,9 +159,15 @@ export function MembersSection() {
         <div className="cs-tile mb-3 flex flex-wrap items-center gap-3 px-4 py-3 shadow-[inset_0_0_0_1px_var(--cs-edge)]">
           <span className="cs-label !text-gold">{visibleSelection.length} selected</span>
           <div className="ml-auto flex flex-wrap gap-2">
-            <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" onClick={() => decide(visibleSelection, 'Approved')}>
-              <Check /> Approve all
-            </button>
+            {tab === 'approved' ? (
+              <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" onClick={() => decide(visibleSelection, 'Initiated')}>
+                <ShieldCheck /> Mark as Sir Knights
+              </button>
+            ) : tab === 'pending' ? (
+              <button type="button" className="cs-btn cs-btn-ok cs-btn-sm" onClick={() => decide(visibleSelection, 'Approved')}>
+                <Check /> Approve all
+              </button>
+            ) : null}
             <button type="button" className="cs-btn cs-btn-danger cs-btn-sm" onClick={() => setToDelete(visibleSelection)}>
               <Trash2 /> Delete
             </button>
@@ -186,7 +206,7 @@ export function MembersSection() {
         title={open?.name ?? ''}
         subtitle={open ? `Petition #${open.id} · submitted ${formatDate(open.submitted_at)}` : ''}
         avatar={open ? <span className="cs-avatar-sm !h-12 !w-12 !text-base">{initialOf(open.name)}</span> : null}
-        chip={open ? <StatusChip tone={toneFor(open.status)}>{open.status}</StatusChip> : null}
+        chip={open ? <StatusChip tone={toneFor(open.status)}>{statusLabel(open.status)}</StatusChip> : null}
         footer={open ? <StatusActions member={open} size="md" onSet={(s) => decide([open.id], s)} onDelete={() => setToDelete([open.id])} /> : null}
       >
         {open ? (

@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS petitioners (
   school VARCHAR(255),
   reason TEXT,
   status VARCHAR(16) NOT NULL DEFAULT 'Pending'
-    CHECK (status IN ('Pending', 'Approved', 'Declined')),
+    CHECK (status IN ('Pending', 'Approved', 'Initiated', 'Declined')),
   submitted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

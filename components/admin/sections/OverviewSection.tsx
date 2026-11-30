@@ -43,11 +43,12 @@ export function OverviewSection() {
       (a, b) => new Date(b.submitted_at ?? 0).getTime() - new Date(a.submitted_at ?? 0).getTime(),
     );
     const approved = status('approved').length;
+    const knights = status('initiated').length;
     const today = todayYmd();
     const upcoming = events
       .filter((e) => formatSqlDate(e.event_date) >= today)
       .sort((a, b) => formatSqlDate(a.event_date).localeCompare(formatSqlDate(b.event_date)));
-    return { pending, approved, upcoming };
+    return { pending, approved, knights, upcoming };
   }, [petitioners, events]);
 
   const firstName = username.trim().split(/\s+/)[0] || username;
@@ -92,10 +93,10 @@ export function OverviewSection() {
         <div className="xl:col-span-3">
           <KpiTile
             label="Sir Knights"
-            value={stats.approved}
-            note="Approved members"
+            value={stats.knights}
+            note="Passed initiation"
             icon={ShieldCheck}
-            href={`${ADMIN_BASE}/members?status=approved`}
+            href={`${ADMIN_BASE}/members?status=initiated`}
           />
         </div>
         <div className="xl:col-span-3">
@@ -157,10 +158,11 @@ export function OverviewSection() {
         <section className="cs-tile flex flex-col p-5 sm:col-span-2 xl:col-span-4">
           <TileHead title="Approval rate" sub="Approved out of all petitions" />
           <div className="flex flex-1 flex-wrap items-center justify-around gap-5">
-            <ApprovalRing value={stats.approved} total={stats.approved + stats.pending.length} label="Approved" />
+            <ApprovalRing value={stats.approved + stats.knights} total={stats.approved + stats.knights + stats.pending.length} label="Approved" />
             <dl className="grid gap-3 text-sm">
               {[
-                { label: 'Approved', value: stats.approved, tone: 'gold' as const },
+                { label: 'Sir Knights', value: stats.knights, tone: 'green' as const },
+                { label: 'Petitioners', value: stats.approved, tone: 'gold' as const },
                 { label: 'Pending', value: stats.pending.length, tone: 'amber' as const },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between gap-6">

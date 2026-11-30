@@ -12,6 +12,7 @@ export function StatusChip({ tone = 'gold', children }: { tone?: ChipTone; child
 const statusTones: Record<string, ChipTone> = {
   pending: 'amber',
   approved: 'gold',
+  initiated: 'green',
   declined: 'red',
   rejected: 'red',
   published: 'green',

@@ -8,15 +8,15 @@ import {
   type PetitionerApprovalRecipient,
 } from '@/lib/petitionerApprovalEmail';
 
-type PetitionerStatus = 'Pending' | 'Approved' | 'Declined';
+type PetitionerStatus = 'Pending' | 'Approved' | 'Initiated' | 'Declined';
 
 type PetitionerRow = PetitionerApprovalRecipient & {
   status: PetitionerStatus;
 };
 
-/** Declining was removed; petitions are approved, moved back to pending, or deleted. */
+/** Pending -> Approved (petitioner) -> Initiated (Sir Knight). Declining was removed; petitions are deleted instead. */
 function isPetitionerStatus(value: unknown): value is PetitionerStatus {
-  return value === 'Pending' || value === 'Approved';
+  return value === 'Pending' || value === 'Approved' || value === 'Initiated';
 }
 
 export async function GET(request: Request) {
@@ -42,7 +42,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Petitioner not found.' }, { status: 404 });
     }
 
-    const shouldSendApprovalEmail = status === 'Approved' && petitioner.status !== 'Approved';
+    const shouldSendApprovalEmail = status === 'Approved' && petitioner.status === 'Pending';
     if (shouldSendApprovalEmail) {
       await sendPetitionerApprovalEmail(petitioner);
     }
