@@ -14,7 +14,7 @@ const shortDay = (key: string) => {
 
 /**
  * Term report on the chapter letterhead: finances, officers, outstanding officers, highlights, signatures.
- * With `ledger` it is the detailed version: annexes itemize fund sources, fundraiser orders by drive and
+ * With `ledger` it is the detailed version: annexes itemize income, fundraiser orders by drive and
  * disbursements, each on a new page, with totals that match the financial summary.
  */
 export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?: TermLedgerDto } = {}): Promise<BuiltPdf> {
@@ -164,7 +164,7 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
 
     autoTable(doc, {
       ...tableOpts,
-      startY: annex('ANNEX A · FUND SOURCES'),
+      startY: annex('ANNEX A · INCOME'),
       head: [['#', 'Date', 'Title', 'Type', 'Amount']],
       body: sources.length
         ? sources.map((r, i) => [
@@ -174,8 +174,8 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
             r.source_specify?.trim() && r.source_type === 'Other' ? `Other — ${r.source_specify.trim()}` : r.source_type,
             pdfMoney(r.amount),
           ])
-        : none(5, 'No fund sources recorded in this term.'),
-      foot: [totalRow(5, 'Total fund sources', f.fundSources)],
+        : none(5, 'No income recorded in this term.'),
+      foot: [totalRow(5, 'Total income (orders are in Annex B)', f.fundSources)],
       didParseCell: rightAlign([0, 4]),
       columnStyles: { 0: { cellWidth: 22, textColor: 140 }, 1: { cellWidth: 72 }, 3: { cellWidth: 110 }, 4: { cellWidth: 92 } },
     });
@@ -196,7 +196,7 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
 
     autoTable(doc, {
       ...tableOpts,
-      startY: annex('ANNEX C · DISBURSEMENTS'),
+      startY: annex('ANNEX C · EXPENSES'),
       head: [['#', 'Date', 'Title', 'Category', 'Amount']],
       body: disbursements.length
         ? disbursements.map((r, i) => [
@@ -206,8 +206,8 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
             r.category,
             pdfMoney(r.amount),
           ])
-        : none(5, 'No disbursements recorded in this term.'),
-      foot: [totalRow(5, 'Total disbursements', f.expenses)],
+        : none(5, 'No expenses recorded in this term.'),
+      foot: [totalRow(5, 'Total expenses', f.expenses)],
       didParseCell: rightAlign([0, 4]),
       columnStyles: { 0: { cellWidth: 22, textColor: 140 }, 1: { cellWidth: 72 }, 3: { cellWidth: 90 }, 4: { cellWidth: 92 } },
     });

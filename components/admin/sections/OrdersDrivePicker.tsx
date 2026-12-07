@@ -27,7 +27,7 @@ const STATE_CHIP: Record<DriveCard['state'], { tone: 'green' | 'muted' | 'amber'
   draft: { tone: 'muted', label: 'Draft' },
 };
 
-/** First step of Orders: one card per drive with what needs attention, plus an "All drives" card. */
+/** First step of Orders: one card per drive with what needs attention, plus an "All fundraisers" card. */
 export function OrdersDrivePicker({
   drives,
   loading,
@@ -99,14 +99,14 @@ export function OrdersDrivePicker({
               </div>
               <dl className="mt-auto grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <dt className="cs-label">To collect</dt>
+                  <dt className="cs-label">Unpaid</dt>
                   <dd className="mt-1 font-semibold tabular-nums text-[var(--cs-amber)]">
                     {d.toCollect}
                     {d.proofs ? <span className="ml-1 font-normal text-emerald-300/80">({d.proofs} proof)</span> : null}
                   </dd>
                 </div>
                 <div>
-                  <dt className="cs-label">Ready</dt>
+                  <dt className="cs-label">Ready to claim</dt>
                   <dd className="mt-1 font-semibold tabular-nums">{d.ready}</dd>
                 </div>
                 <div>

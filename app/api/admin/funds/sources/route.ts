@@ -95,8 +95,8 @@ export async function POST(request: Request) {
   );
   const id = Number(inserted[0]?.id ?? 0);
 
-  await logFundActivity('fund_source', `Added fund source: ${title} (${amount})`);
-  await logActivity(request, admin, { action: 'create', entity: 'fund_source', entityId: id, summary: `Added fund source: ${title} (${amount})` });
+  await logFundActivity('fund_source', `Added income: ${title} (${amount})`);
+  await logActivity(request, admin, { action: 'create', entity: 'fund_source', entityId: id, summary: `Added income: ${title} (${amount})` });
 
   return NextResponse.json({ ok: true, id });
 }

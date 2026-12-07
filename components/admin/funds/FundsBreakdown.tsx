@@ -23,7 +23,7 @@ export function SourcesDonut({ sources }: { sources: Array<{ type: string; amoun
   if (!total) {
     return (
       <p className="grid flex-1 place-items-center rounded-2xl border border-dashed border-white/10 py-10 text-center text-sm text-white/50">
-        No fund sources yet.
+        No income yet.
       </p>
     );
   }
@@ -58,7 +58,7 @@ export function SourcesDonut({ sources }: { sources: Array<{ type: string; amoun
         </svg>
         <div className="text-center">
           <p className="font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--cs-ink)]">{formatCurrency(total)}</p>
-          <p className="cs-label mt-1">Total in</p>
+          <p className="cs-label mt-1">Total income</p>
         </div>
       </div>
       <ul className="grid min-w-[150px] gap-2.5 text-sm">
@@ -87,7 +87,7 @@ export function CategoryBars({ categories }: { categories: Array<{ category: str
   if (rows.length === 0) {
     return (
       <p className="grid flex-1 place-items-center rounded-2xl border border-dashed border-white/10 py-10 text-center text-sm text-white/50">
-        No disbursements yet.
+        No expenses yet.
       </p>
     );
   }

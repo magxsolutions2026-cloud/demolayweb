@@ -2,16 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { PrintPreview } from '@/components/admin/print/PrintPreview';
-import { buildOrdersPdf, peso } from '@/components/admin/funds/orderExports';
+import { buildOrdersPdf, ORDER_STATUS_TEXT, peso } from '@/components/admin/funds/orderExports';
 import type { CampaignOrderItem, OrderStatus } from '@/components/admin/types';
 
-const STATUSES: { value: OrderStatus; label: string }[] = [
-  { value: 'pending', label: 'To collect' },
-  { value: 'paid', label: 'In production' },
-  { value: 'ready', label: 'Ready to claim' },
-  { value: 'claimed', label: 'Claimed' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
+const STATUSES = (['pending', 'paid', 'ready', 'claimed', 'cancelled'] as OrderStatus[]).map((value) => ({
+  value,
+  label: ORDER_STATUS_TEXT[value],
+}));
 
 type StatusFilter = OrderStatus | 'all';
 

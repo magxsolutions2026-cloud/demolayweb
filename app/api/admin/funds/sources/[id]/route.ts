@@ -55,8 +55,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   );
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  await logFundActivity('fund_source', `Updated fund source: ${title}`);
-  await logActivity(request, admin, { action: 'update', entity: 'fund_source', entityId: id, summary: `Updated fund source: ${title}` });
+  await logFundActivity('fund_source', `Updated income: ${title}`);
+  await logActivity(request, admin, { action: 'update', entity: 'fund_source', entityId: id, summary: `Updated income: ${title}` });
   return NextResponse.json({ ok: true });
 }
 
@@ -73,7 +73,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   if (!del) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const title = Array.isArray(prev) && prev[0] ? String((prev[0] as { title: string }).title) : String(id);
-  await logFundActivity('fund_source', `Removed fund source: ${title}`);
-  await logActivity(request, admin, { action: 'delete', entity: 'fund_source', entityId: id, summary: `Removed fund source: ${title}` });
+  await logFundActivity('fund_source', `Removed income: ${title}`);
+  await logActivity(request, admin, { action: 'delete', entity: 'fund_source', entityId: id, summary: `Removed income: ${title}` });
   return NextResponse.json({ ok: true });
 }

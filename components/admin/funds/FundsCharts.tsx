@@ -19,14 +19,14 @@ const monthLabel = (ym: string) => {
   return y && m ? new Date(y, m - 1, 1).toLocaleDateString('en-PH', { month: 'short', year: '2-digit' }) : ym;
 };
 
-/** Money raised vs spent per month, as a smooth area chart like the Overview. */
+/** Income vs expenses per month, as a smooth area chart like the Overview. */
 export function FundsTrendChart({ monthlySeries }: { monthlySeries: MonthlyPoint[] }) {
   const data = useMemo(
     () => ({
       labels: monthlySeries.map((m) => monthLabel(m.month)),
       datasets: [
-        areaSeries('Raised', monthlySeries.map((m) => Number(m.raised)), '#d4af37', '212,175,55'),
-        areaSeries('Spent', monthlySeries.map((m) => Number(m.disbursed)), '#e0566b', '163,25,44'),
+        areaSeries('Income', monthlySeries.map((m) => Number(m.raised)), '#d4af37', '212,175,55'),
+        areaSeries('Expenses', monthlySeries.map((m) => Number(m.disbursed)), '#e0566b', '163,25,44'),
       ],
     }),
     [monthlySeries],
@@ -36,7 +36,7 @@ export function FundsTrendChart({ monthlySeries }: { monthlySeries: MonthlyPoint
   if (monthlySeries.length === 0) {
     return (
       <p className="grid h-[260px] place-items-center rounded-2xl border border-dashed border-white/10 text-sm text-white/50">
-        No money in or out yet.
+        No income or expenses yet.
       </p>
     );
   }

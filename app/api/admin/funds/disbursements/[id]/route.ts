@@ -40,8 +40,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   );
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  await logFundActivity('disbursement', `Updated disbursement: ${title}`);
-  await logActivity(request, admin, { action: 'update', entity: 'disbursement', entityId: id, summary: `Updated disbursement: ${title}` });
+  await logFundActivity('disbursement', `Updated expense: ${title}`);
+  await logActivity(request, admin, { action: 'update', entity: 'disbursement', entityId: id, summary: `Updated expense: ${title}` });
   return NextResponse.json({ ok: true });
 }
 
@@ -58,7 +58,7 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
   if (!del) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const title = Array.isArray(prev) && prev[0] ? String((prev[0] as { title: string }).title) : String(id);
-  await logFundActivity('disbursement', `Removed disbursement: ${title}`);
-  await logActivity(request, admin, { action: 'delete', entity: 'disbursement', entityId: id, summary: `Removed disbursement: ${title}` });
+  await logFundActivity('disbursement', `Removed expense: ${title}`);
+  await logActivity(request, admin, { action: 'delete', entity: 'disbursement', entityId: id, summary: `Removed expense: ${title}` });
   return NextResponse.json({ ok: true });
 }

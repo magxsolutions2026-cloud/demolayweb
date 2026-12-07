@@ -34,7 +34,7 @@ export function TermReportPrintPreview({ report, unsaved, onClose }: { report: T
             <option value="detailed">Detailed (with itemized annexes)</option>
           </select>
           <span className="pp-note">
-            {detailed ? 'Adds every fund source, fundraiser and disbursement in the term.' : 'Totals, officers, highlights and signatures.'}
+            {detailed ? 'Adds every income, fundraiser and expense entry in the term.' : 'Totals, officers, highlights and signatures.'}
           </span>
           {unsaved ? <span className="pp-note !text-amber-300">Unsaved changes are not included. Save the report first.</span> : null}
         </>

@@ -106,7 +106,7 @@ export function OverviewSection() {
         meta={
           <>
             <StatusChip tone="green">Live</StatusChip>
-            <StatusChip tone={stats.pending.length ? 'amber' : 'muted'}>{stats.pending.length} awaiting review</StatusChip>
+            <StatusChip tone={stats.pending.length ? 'amber' : 'muted'}>{stats.pending.length} pending {stats.pending.length === 1 ? 'petition' : 'petitions'}</StatusChip>
             <StatusChip tone="muted">{stats.upcoming.length} upcoming {stats.upcoming.length === 1 ? 'event' : 'events'}</StatusChip>
           </>
         }
@@ -194,7 +194,7 @@ export function OverviewSection() {
           <div className="grid grid-cols-2 gap-3">
             <Link href={`${ADMIN_BASE}/members?status=pending`} className="cs-stat cs-stat-maroon">
               <strong>{stats.pending.length}</strong>
-              <span>Awaiting review</span>
+              <span>Pending petitions</span>
             </Link>
             <Link href={`${ADMIN_BASE}/orders?status=pending`} className="cs-stat cs-stat-gold">
               <strong>{stats.unpaid.length}</strong>
@@ -213,7 +213,7 @@ export function OverviewSection() {
 
         <section className="cs-tile p-5 xl:col-span-8">
           <TileHead
-            title="Needs review"
+            title="Pending petitions"
             sub="Newest membership petitions. Approving emails the parent consent form."
             href={`${ADMIN_BASE}/members?status=pending`}
           />

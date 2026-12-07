@@ -179,7 +179,7 @@ export function MembersSection() {
     <>
       <PageHeader
         kicker="Members"
-        title="Members & petitions"
+        title="Members"
         lead="Approve petitions, then mark petitioners as Sir Knights once they pass initiation. Click a row to see the full petition."
         meta={
           <>

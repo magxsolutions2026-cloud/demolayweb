@@ -57,10 +57,11 @@ function slug(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'orders';
 }
 
+/** The one name for each order status, used on every admin screen, export and print. */
 export const ORDER_STATUS_TEXT: Record<CampaignOrderItem['status'], string> = {
   pending: 'Unpaid',
   paid: 'In production',
-  ready: 'Ready',
+  ready: 'Ready to claim',
   claimed: 'Claimed',
   cancelled: 'Cancelled',
 };

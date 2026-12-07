@@ -60,7 +60,7 @@ type FundSourceRow = {
 
 type OrderDay = { campaign_id: number | null; campaign_name: string | null; day: string; count: number | string; amount: number | string };
 
-/** Paid orders as read-only Fund sources rows; negative ids never clash with real ones. */
+/** Paid orders as read-only Income rows; negative ids never clash with real ones. */
 function orderDayRows(days: OrderDay[]): FundSourceRow[] {
   return days.map((d, i) => {
     const count = Number(d.count) || 0;
@@ -118,9 +118,9 @@ type FundsSummary = {
 
 const PAGE = 8;
 const TABS = [
-  { id: 'dashboard' as const, label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'sources' as const, label: 'Fund sources', icon: PiggyBank },
-  { id: 'disbursements' as const, label: 'Disbursements', icon: ArrowDownRight },
+  { id: 'dashboard' as const, label: 'Summary', icon: LayoutDashboard },
+  { id: 'sources' as const, label: 'Income', icon: PiggyBank },
+  { id: 'disbursements' as const, label: 'Expenses', icon: ArrowDownRight },
   { id: 'reports' as const, label: 'Reports', icon: BarChart3 },
 ];
 
@@ -430,10 +430,10 @@ export function FundsWorkspace({
     lines.push('Chapter Funds Report');
     lines.push(`Generated,${new Date().toISOString()}`);
     lines.push(`Balance,${summary.balance}`);
-    lines.push(`Total raised,${summary.totalRaised}`);
-    lines.push(`Total disbursements,${summary.totalDisbursed}`);
+    lines.push(`Total income,${summary.totalRaised}`);
+    lines.push(`Total expenses,${summary.totalDisbursed}`);
     lines.push('');
-    lines.push('Month,Raised,Disbursed');
+    lines.push('Month,Income,Expenses');
     summary.monthlySeries.forEach((m) => {
       lines.push(`${m.month},${m.raised},${m.disbursed}`);
     });
@@ -442,13 +442,13 @@ export function FundsWorkspace({
       const t = termFor(terms, date);
       return `${JSON.stringify(t?.title ?? '')},${JSON.stringify(t?.mc ?? '')}`;
     };
-    lines.push('Fund sources (title,amount,type,date,term,master_councilor)');
+    lines.push('Income (title,amount,type,date,term,master_councilor)');
     [...sources, ...orderRows].forEach((s) => {
       const type = s.auto ? 'fundraiser orders' : s.source_type;
       lines.push(`${JSON.stringify(s.title)},${num(s.amount)},${type},${s.source_date},${csvTerm(s.source_date)}`);
     });
     lines.push('');
-    lines.push('Disbursements (title,amount,category,date,term,master_councilor)');
+    lines.push('Expenses (title,amount,category,date,term,master_councilor)');
     disbursements.forEach((d) => {
       lines.push(`${JSON.stringify(d.title)},${num(d.amount)},${d.category},${d.disbursement_date},${csvTerm(d.disbursement_date)}`);
     });
@@ -489,7 +489,7 @@ export function FundsWorkspace({
       <PageHeader
         kicker={chapterName?.trim() ? `Finance · ${chapterName}` : 'Finance'}
         title="Funds ledger"
-        lead="Money in, money out, and the chapter balance. Product orders live under Orders."
+        lead="Chapter income, expenses and balance. Fundraiser orders are under Orders."
       />
       <nav aria-label="Funds sections" className="cs-tabs -mt-2">
         {TABS.map((t) => {
@@ -521,7 +521,7 @@ export function FundsWorkspace({
               <section className="cs-tile flex flex-col p-5 xl:col-span-4">
                 <div className="mb-4">
                   <p className="cs-tile-title">Chapter balance</p>
-                  <p className="cs-tile-sub">What is left of all money raised</p>
+                  <p className="cs-tile-sub">Income minus expenses</p>
                 </div>
                 <div className="flex flex-1 flex-wrap items-center justify-center gap-6">
                   <Ring
@@ -543,8 +543,8 @@ export function FundsWorkspace({
                   />
                   <dl className="grid gap-3 text-sm">
                     {[
-                      { label: 'Raised', value: formatCurrency(raisedAnim), dot: '#d4af37' },
-                      { label: 'Spent', value: formatCurrency(disbAnim), dot: '#a3192c' },
+                      { label: 'Income', value: formatCurrency(raisedAnim), dot: '#d4af37' },
+                      { label: 'Expenses', value: formatCurrency(disbAnim), dot: '#a3192c' },
                       { label: 'Active fundraisers', value: String(Math.round(campAnim)), dot: 'rgba(255,255,255,0.25)' },
                     ].map((row) => (
                       <div key={row.label}>
@@ -563,14 +563,14 @@ export function FundsWorkspace({
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="cs-tile-title">Trend</p>
-                    <p className="cs-tile-sub">Money raised and spent per month</p>
+                    <p className="cs-tile-sub">Income and expenses per month</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="cs-legend">
-                      <i style={{ background: '#d4af37' }} /> Raised
+                      <i style={{ background: '#d4af37' }} /> Income
                     </span>
                     <span className="cs-legend">
-                      <i style={{ background: '#e0566b' }} /> Spent
+                      <i style={{ background: '#e0566b' }} /> Expenses
                     </span>
                   </div>
                 </div>
@@ -579,7 +579,7 @@ export function FundsWorkspace({
 
               <section className="cs-tile flex flex-col p-5 xl:col-span-4">
                 <div className="mb-4">
-                  <p className="cs-tile-title">Fund sources</p>
+                  <p className="cs-tile-title">Income by source</p>
                   <p className="cs-tile-sub">Where the money came from</p>
                 </div>
                 <SourcesDonut sources={summary.sourcesByType} />
@@ -587,7 +587,7 @@ export function FundsWorkspace({
 
               <section className="cs-tile flex flex-col p-5 xl:col-span-8">
                 <div className="mb-4">
-                  <p className="cs-tile-title">Disbursements by category</p>
+                  <p className="cs-tile-title">Expenses by category</p>
                   <p className="cs-tile-sub">Where the money went</p>
                 </div>
                 <CategoryBars categories={summary.disbursementsByCategory} />
@@ -620,7 +620,7 @@ export function FundsWorkspace({
               <section className="cs-tile flex flex-col p-5 xl:col-span-4">
                 <div className="mb-4">
                   <p className="cs-tile-title">Quick actions</p>
-                  <p className="cs-tile-sub">Record money in or out</p>
+                  <p className="cs-tile-sub">Record income or an expense</p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -633,7 +633,7 @@ export function FundsWorkspace({
                     }}
                   >
                     <ArrowDownRight className="h-6 w-6" />
-                    <span>Add fund source</span>
+                    <span>Add income</span>
                   </button>
                   <button
                     type="button"
@@ -645,7 +645,7 @@ export function FundsWorkspace({
                     }}
                   >
                     <ArrowUpRight className="h-6 w-6" />
-                    <span>Record disbursement</span>
+                    <span>Add expense</span>
                   </button>
                   <Link href={`${ADMIN_BASE}/fundraisers?new=1`} className="cs-stat cs-stat-ghost">
                     <Plus className="h-6 w-6 text-[var(--cs-accent)]" />
@@ -673,7 +673,7 @@ export function FundsWorkspace({
               <div className="flex min-w-0 w-full flex-nowrap items-center gap-2 overflow-x-auto sm:overflow-visible">
                 <input
                   type="search"
-                  placeholder="Search fund sources…"
+                  placeholder="Search income…"
                   value={srcSearch}
                   onChange={(e) => setSrcSearch(e.target.value)}
                   className={`${adminInputClass()} !w-auto min-w-[10rem] flex-1`}
@@ -721,7 +721,7 @@ export function FundsWorkspace({
             </div>
 
             {filteredSources.length === 0 ? (
-              <AdminEmptyState title="No fund sources" description="Add donations, event proceeds, or contributions." />
+              <AdminEmptyState title="No income yet" description="Add donations, event proceeds, or contributions." />
             ) : (
               <ul className="space-y-2">
                 {srcSlice.map((row) => (
@@ -804,7 +804,7 @@ export function FundsWorkspace({
               <div className="flex min-w-0 w-full flex-nowrap items-center gap-2 overflow-x-auto sm:overflow-visible">
                 <input
                   type="search"
-                  placeholder="Search disbursements…"
+                  placeholder="Search expenses…"
                   value={disSearch}
                   onChange={(e) => setDisSearch(e.target.value)}
                   className={`${adminInputClass()} !w-auto min-w-[10rem] flex-1`}
@@ -852,7 +852,7 @@ export function FundsWorkspace({
             </div>
 
             {filteredDis.length === 0 ? (
-              <AdminEmptyState title="No disbursements" description="Record chapter expenses with category and purpose." />
+              <AdminEmptyState title="No expenses yet" description="Add chapter expenses with a category and purpose." />
             ) : (
               <ul className="space-y-2">
                 {disSlice.map((row) => (
@@ -876,7 +876,7 @@ export function FundsWorkspace({
                       </span>
                       <button
                         type="button"
-                        aria-label={`Edit disbursement ${row.title}`}
+                        aria-label={`Edit expense ${row.title}`}
                         className="text-foreground/50 hover:text-gold rounded-lg p-2 focus-visible:ring-2 focus-visible:ring-gold/50"
                         onClick={() => {
                           setDisEdit(row);
@@ -888,7 +888,7 @@ export function FundsWorkspace({
                       {canDelete ? (
                         <button
                           type="button"
-                          aria-label={`Delete disbursement ${row.title}`}
+                          aria-label={`Delete expense ${row.title}`}
                           className="text-foreground/50 hover:text-rose-400 rounded-lg p-2 focus-visible:ring-2 focus-visible:ring-rose-400/50"
                           onClick={() => setDeleteTarget({ kind: 'dis', id: row.id, title: row.title })}
                         >
@@ -927,8 +927,8 @@ export function FundsWorkspace({
                 <thead className="bg-white/[0.04] text-foreground/60">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Month</th>
-                    <th className="px-4 py-3 text-right font-semibold">Raised</th>
-                    <th className="px-4 py-3 text-right font-semibold">Disbursed</th>
+                    <th className="px-4 py-3 text-right font-semibold">Income</th>
+                    <th className="px-4 py-3 text-right font-semibold">Expenses</th>
                     <th className="px-4 py-3 text-right font-semibold">Net</th>
                   </tr>
                 </thead>
@@ -1005,7 +1005,7 @@ export function FundsWorkspace({
             setSourceModal(false);
             setSourceEdit(null);
             await refresh();
-            toast('success', sourceEdit ? 'Fund source updated.' : 'Fund source added.');
+            toast('success', sourceEdit ? 'Income updated.' : 'Income added.');
           } catch (e) {
             toast('error', e instanceof Error ? e.message : 'Save failed');
           } finally {
@@ -1043,7 +1043,7 @@ export function FundsWorkspace({
             setDisModal(false);
             setDisEdit(null);
             await refresh();
-            toast('success', disEdit ? 'Disbursement updated.' : 'Disbursement recorded.');
+            toast('success', disEdit ? 'Expense updated.' : 'Expense added.');
           } catch (e) {
             toast('error', e instanceof Error ? e.message : 'Save failed');
           } finally {
@@ -1092,8 +1092,8 @@ function FundSourceModal({
     <DashboardModal
       open={open}
       onClose={onClose}
-      title={initial ? 'Edit fund source' : 'Add fund source'}
-      description="Record transparent incoming funds for the chapter."
+      title={initial ? 'Edit income' : 'Add income'}
+      description="Money the chapter received, such as donations or event proceeds."
       size="lg"
       footer={
         <>
@@ -1201,8 +1201,8 @@ function DisbursementModal({
     <DashboardModal
       open={open}
       onClose={onClose}
-      title={initial ? 'Edit disbursement' : 'Record disbursement'}
-      description="Outgoing chapter funds — keep categories consistent for reporting."
+      title={initial ? 'Edit expense' : 'Add expense'}
+      description="Money the chapter spent. Keep categories consistent for reporting."
       size="lg"
       footer={
         <>

@@ -9,7 +9,7 @@ import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { NewOrderModal } from '@/components/admin/funds/NewOrderModal';
 import { OrderPrintPreview } from '@/components/admin/funds/OrderPrintPreview';
-import { exportOrdersCsv, itemLabel, peso, pickupSummary } from '@/components/admin/funds/orderExports';
+import { exportOrdersCsv, itemLabel, ORDER_STATUS_TEXT, peso, pickupSummary } from '@/components/admin/funds/orderExports';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import type { CampaignOrderItem, CampaignProductItem, OrderStatus } from '@/components/admin/types';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
@@ -23,22 +23,9 @@ import { type DriveCard, OrdersDrivePicker } from './OrdersDrivePicker';
 
 const TABS = ['pending', 'paid', 'ready', 'claimed', 'cancelled', 'all'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = {
-  pending: 'To collect',
-  paid: 'In production',
-  ready: 'Ready to claim',
-  claimed: 'Claimed',
-  cancelled: 'Cancelled',
-  all: 'All',
-};
-/** Chip text per status. */
-export const STATUS_LABEL: Record<OrderStatus, string> = {
-  pending: 'Unpaid',
-  paid: 'In production',
-  ready: 'Ready',
-  claimed: 'Claimed',
-  cancelled: 'Cancelled',
-};
+/** Status names come from ORDER_STATUS_TEXT so tabs, chips, exports and print all match. */
+export const STATUS_LABEL: Record<OrderStatus, string> = ORDER_STATUS_TEXT;
+const TAB_LABEL: Record<Tab, string> = { ...ORDER_STATUS_TEXT, all: 'All' };
 
 type EmailAsk = { ids: number[]; kind: 'paid' | 'ready' | 'update' };
 const ASK_COPY: Record<EmailAsk['kind'], { title: string; action: string; hint: string; placeholder: string }> = {
@@ -223,7 +210,7 @@ export function OrdersSection() {
 
   const rawTab = params.get('status') as Tab | null;
   const tab: Tab = rawTab && TABS.includes(rawTab) ? rawTab : stats.pending > 0 ? 'pending' : 'all';
-  // In "To collect", orders whose buyer already sent proof of payment come first.
+  // In "Unpaid", orders whose buyer already sent proof of payment come first.
   const rows = useMemo(() => {
     const list = tab === 'all' ? scoped : scoped.filter((o) => o.status === tab);
     return tab === 'pending' ? [...list].sort((a, b) => Number(!!b.payment_submitted_at) - Number(!!a.payment_submitted_at)) : list;
@@ -399,9 +386,9 @@ export function OrdersSection() {
 
       <div className="mb-[14px] grid grid-cols-2 gap-[14px] xl:grid-cols-4">
         <KpiTile
-          label="To collect"
+          label="Unpaid"
           value={stats.pending}
-          note={stats.proofs ? `${stats.proofs} sent proof · ${peso(stats.toCollect)} unpaid` : `${peso(stats.toCollect)} unpaid`}
+          note={stats.proofs ? `${stats.proofs} sent proof · ${peso(stats.toCollect)} to collect` : `${peso(stats.toCollect)} to collect`}
           icon={Timer}
           color="var(--cs-amber)"
           href={`${ADMIN_BASE}/orders?status=pending${driveQuery}`}
@@ -503,7 +490,7 @@ export function OrdersSection() {
         activeRowId={openId}
         selection={tab === 'claimed' || tab === 'cancelled' ? undefined : { ids: visibleSelection, onChange: setSelected }}
         rowActions={(o) => <NextStep order={o} onSet={(s) => requestStatus([o.id], s)} />}
-        emptyTitle={tab === 'pending' ? 'Nothing to collect' : 'No orders here'}
+        emptyTitle={tab === 'pending' ? 'No unpaid orders' : 'No orders here'}
         emptyDescription="Orders from the public fundraiser page show up here right away."
         pageSize={15}
       />

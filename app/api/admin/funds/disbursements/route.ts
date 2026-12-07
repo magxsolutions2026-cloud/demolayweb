@@ -62,8 +62,8 @@ export async function POST(request: Request) {
     [title, amount, category, disbursementDate, purpose],
   );
 
-  await logFundActivity('disbursement', `Recorded disbursement: ${title} (${amount})`);
-  await logActivity(request, admin, { action: 'create', entity: 'disbursement', entityId: Number(inserted[0]?.id) || null, summary: `Recorded disbursement: ${title} (${amount})` });
+  await logFundActivity('disbursement', `Added expense: ${title} (${amount})`);
+  await logActivity(request, admin, { action: 'create', entity: 'disbursement', entityId: Number(inserted[0]?.id) || null, summary: `Added expense: ${title} (${amount})` });
 
   return NextResponse.json({ ok: true, id: Number(inserted[0]?.id ?? 0) });
 }
