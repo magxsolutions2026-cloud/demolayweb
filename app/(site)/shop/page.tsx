@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Eyebrow from '@/components/site/Eyebrow';
 import { peso } from '@/components/site/fundraising/format';
-import ShopGrid, { shortDate } from '@/components/site/shop/ShopGrid';
+import ShopGrid from '@/components/site/shop/ShopGrid';
+import { shortDate } from '@/components/site/shop/shopItem';
 import { loadActiveCampaigns } from '@/lib/campaigns';
 
 /** Cached and refreshed in the background at most once a minute, like the other public pages. */

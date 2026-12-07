@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { peso } from '@/components/site/fundraising/format';
 import type { PublicCampaign } from '@/lib/campaigns';
-
-const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-export const shortDate = (ymd: string) => dateFmt.format(new Date(`${ymd.slice(0, 10)}T00:00:00Z`));
+import { itemStatus, type ItemTone } from './shopItem';
 
 type Filter = 'all' | 'open' | 'soon';
 const FILTERS: { id: Filter; label: string }[] = [
@@ -15,16 +13,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'soon', label: 'Coming soon' },
 ];
 
-/** Status line for an item: what a buyer most needs to know at a glance. */
-export function itemStatus(c: PublicCampaign): { text: string; tone: 'live' | 'soon' | 'out' | 'low' } {
-  const p = c.products[0];
-  if (p.remaining === 0) return { text: 'Sold out', tone: 'out' };
-  if (!c.is_open) return { text: `Opens ${shortDate(c.start_date)}`, tone: 'soon' };
-  if (p.remaining != null && p.remaining <= 10) return { text: `Only ${p.remaining} left`, tone: 'low' };
-  return { text: 'Taking orders', tone: 'live' };
-}
-
-const TONE: Record<ReturnType<typeof itemStatus>['tone'], string> = {
+const TONE: Record<ItemTone, string> = {
   live: 'bg-emerald-400/15 text-emerald-300 ring-emerald-300/30',
   low: 'bg-amber-400/15 text-amber-300 ring-amber-300/30',
   soon: 'bg-gold/15 text-gold ring-gold/30',
