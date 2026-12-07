@@ -1,30 +1,34 @@
-/** Chapter offices in order of rank; unknown positions follow alphabetically. */
-const RANK = [
-  'master councilor',
-  'senior councilor',
-  'junior councilor',
-  'scribe',
-  'treasurer',
-  'chaplain',
-  'senior deacon',
-  'junior deacon',
-];
-
-/** Suggestions for the officer form: ranked offices first, then the other chapter offices. */
+/** Chapter offices in official order of rank. Used for the officer form suggestions and for sorting officers. */
 export const OFFICE_SUGGESTIONS = [
-  ...RANK.map((r) => r.replace(/\b\w/g, (c) => c.toUpperCase())),
+  'Master Councilor',
+  'Senior Councilor',
+  'Junior Councilor',
+  'Treasurer',
+  'Scribe',
+  'Senior Deacon',
+  'Junior Deacon',
   'Senior Steward',
   'Junior Steward',
-  'Orator',
-  'Almoner',
+  'Chaplain',
   'Marshal',
   'Standard Bearer',
+  'Almoner',
+  'Orator',
+  'First Preceptor',
+  'Second Preceptor',
+  'Third Preceptor',
+  'Fourth Preceptor',
+  'Fifth Preceptor',
+  'Sixth Preceptor',
+  'Seventh Preceptor',
   'Sentinel',
-  'Musician',
 ];
 
+const RANK = OFFICE_SUGGESTIONS.map((o) => o.toLowerCase());
+
+/** Position of an office in the official order; unknown positions sort after all known ones. */
 export function rankOf(position: string) {
-  const index = RANK.indexOf(position.trim().toLowerCase());
+  const index = RANK.indexOf(position.trim().replace(/\s+/g, ' ').toLowerCase());
   return index === -1 ? RANK.length : index;
 }
 
