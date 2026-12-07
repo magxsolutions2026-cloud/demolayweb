@@ -6,7 +6,6 @@ import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Activity,
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
@@ -16,10 +15,7 @@ import {
   Pencil,
   PiggyBank,
   Plus,
-  Sparkles,
-  Target,
   Trash2,
-  TrendingUp,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatCurrency } from '@/lib/formatCurrency';
@@ -34,14 +30,14 @@ import { AdminPagination } from '@/components/admin/AdminPagination';
 import { PageHeader } from '@/components/admin/ui/PageHeader';
 import type { MonthlyPoint, TypeSlice, CategorySlice } from '@/components/admin/funds/FundsCharts';
 import { useCountUp } from '@/components/admin/funds/useCountUp';
+import { CategoryBars, SourcesDonut } from '@/components/admin/funds/FundsBreakdown';
+import { Ring } from '@/components/admin/ui/Ring';
 
-const FundsCharts = dynamic(
-  () => import('@/components/admin/funds/FundsCharts').then((m) => m.FundsCharts),
+const FundsTrendChart = dynamic(
+  () => import('@/components/admin/funds/FundsCharts').then((m) => m.FundsTrendChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="border-gold/15 bg-white/[0.03] h-96 animate-pulse rounded-2xl border" />
-    ),
+    loading: () => <div className="h-[260px] animate-pulse rounded-2xl bg-white/[0.03]" />,
   },
 );
 
@@ -520,110 +516,147 @@ export function FundsWorkspace({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="space-y-6"
           >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard
-                label="Chapter balance"
-                value={formatCurrency(balanceAnim)}
-                sub="Raised − disbursements"
-                icon={Sparkles}
-                glow="from-amber-500/20 to-transparent"
-              />
-              <StatCard
-                label="Total funds raised"
-                value={formatCurrency(raisedAnim)}
-                sub="All fund sources"
-                icon={TrendingUp}
-                glow="from-emerald-500/15 to-transparent"
-              />
-              <StatCard
-                label="Total disbursements"
-                value={formatCurrency(disbAnim)}
-                sub="Outgoing funds"
-                icon={ArrowUpRight}
-                glow="from-rose-500/15 to-transparent"
-              />
-              <StatCard
-                label="Active fundraisers"
-                value={String(Math.round(campAnim))}
-                sub="In date range · active"
-                icon={Target}
-                glow="from-sky-500/15 to-transparent"
-              />
-            </div>
-
-            <FundsCharts
-              monthlySeries={summary.monthlySeries}
-              sourcesByType={summary.sourcesByType}
-              disbursementsByCategory={summary.disbursementsByCategory}
-            />
-
-            <div className="grid gap-4 lg:grid-cols-3">
-              <div className="border-gold/20 bg-gradient-to-br from-white/[0.05] to-transparent lg:col-span-2 rounded-2xl border p-4 md:p-5">
-                <div className="mb-4 flex items-center gap-2">
-                  <Activity className="text-gold h-5 w-5" />
-                  <h3 className="text-foreground text-base font-semibold">Activity</h3>
+            <div className="grid grid-cols-1 gap-[14px] xl:grid-cols-12">
+              <section className="cs-tile flex flex-col p-5 xl:col-span-4">
+                <div className="mb-4">
+                  <p className="cs-tile-title">Chapter balance</p>
+                  <p className="cs-tile-sub">What is left of all money raised</p>
                 </div>
-                <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
-                  {summary.activity.length === 0 ? (
-                    <p className="text-foreground/45 text-sm">No activity yet.</p>
-                  ) : (
-                    summary.activity.map((a) => (
-                      <li
-                        key={a.id}
-                        className="border-gold/10 hover:bg-white/4 flex gap-3 rounded-xl border border-transparent px-3 py-2.5 transition"
-                      >
-                        <span className="bg-gold/10 text-gold mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase">
-                          {a.action_type.slice(0, 2)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-foreground/90 text-sm leading-snug">{a.message}</p>
-                          <time className="text-foreground/40 text-[11px] tabular-nums" dateTime={a.created_at}>
+                <div className="flex flex-1 flex-wrap items-center justify-center gap-6">
+                  <Ring
+                    value={Math.max(0, summary.balance)}
+                    total={summary.totalRaised}
+                    size={156}
+                    center={
+                      <>
+                        <p className="font-[family-name:var(--font-display)] text-xl font-extrabold text-[var(--cs-ink)]">
+                          {formatCurrency(balanceAnim)}
+                        </p>
+                        <p className="cs-label mt-1">
+                          {summary.totalRaised > 0
+                            ? `${Math.max(0, Math.round((summary.balance / summary.totalRaised) * 100))}% left`
+                            : 'balance'}
+                        </p>
+                      </>
+                    }
+                  />
+                  <dl className="grid gap-3 text-sm">
+                    {[
+                      { label: 'Raised', value: formatCurrency(raisedAnim), dot: '#d4af37' },
+                      { label: 'Spent', value: formatCurrency(disbAnim), dot: '#a3192c' },
+                      { label: 'Active fundraisers', value: String(Math.round(campAnim)), dot: 'rgba(255,255,255,0.25)' },
+                    ].map((row) => (
+                      <div key={row.label}>
+                        <dt className="cs-legend">
+                          <i style={{ background: row.dot }} />
+                          {row.label}
+                        </dt>
+                        <dd className="mt-1 font-[family-name:var(--font-display)] text-base font-bold tabular-nums">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </section>
+
+              <section className="cs-tile min-w-0 p-5 xl:col-span-8">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="cs-tile-title">Trend</p>
+                    <p className="cs-tile-sub">Money raised and spent per month</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="cs-legend">
+                      <i style={{ background: '#d4af37' }} /> Raised
+                    </span>
+                    <span className="cs-legend">
+                      <i style={{ background: '#e0566b' }} /> Spent
+                    </span>
+                  </div>
+                </div>
+                <FundsTrendChart monthlySeries={summary.monthlySeries} />
+              </section>
+
+              <section className="cs-tile flex flex-col p-5 xl:col-span-4">
+                <div className="mb-4">
+                  <p className="cs-tile-title">Fund sources</p>
+                  <p className="cs-tile-sub">Where the money came from</p>
+                </div>
+                <SourcesDonut sources={summary.sourcesByType} />
+              </section>
+
+              <section className="cs-tile flex flex-col p-5 xl:col-span-8">
+                <div className="mb-4">
+                  <p className="cs-tile-title">Disbursements by category</p>
+                  <p className="cs-tile-sub">Where the money went</p>
+                </div>
+                <CategoryBars categories={summary.disbursementsByCategory} />
+              </section>
+
+              <section className="cs-tile p-5 xl:col-span-8">
+                <div className="mb-4">
+                  <p className="cs-tile-title">Recent activity</p>
+                  <p className="cs-tile-sub">Latest changes to the ledger</p>
+                </div>
+                {summary.activity.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-white/10 py-8 text-center text-sm text-white/50">No activity yet.</p>
+                ) : (
+                  <ul className="grid max-h-72 gap-2 overflow-y-auto pr-1">
+                    {summary.activity.map((a) => (
+                      <li key={a.id} className="cs-mini">
+                        <span className="cs-avatar-sm uppercase">{a.action_type.slice(0, 2)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm leading-snug text-white/90">{a.message}</span>
+                          <time className="block text-[11px] tabular-nums text-white/40" dateTime={a.created_at}>
                             {formatRelativeTime(a.created_at)}
                           </time>
-                        </div>
+                        </span>
                       </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-              <div className="border-gold/20 bg-gradient-to-br from-white/[0.05] to-transparent rounded-2xl border p-4 md:p-5">
-                <div className="mb-3 flex items-center gap-2">
-                  <HandCoins className="text-gold h-5 w-5" />
-                  <h3 className="text-foreground text-base font-semibold">Quick actions</h3>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="cs-tile flex flex-col p-5 xl:col-span-4">
+                <div className="mb-4">
+                  <p className="cs-tile-title">Quick actions</p>
+                  <p className="cs-tile-sub">Record money in or out</p>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <AdminPrimaryButton
+                <div className="grid grid-cols-2 gap-3">
+                  <button
                     type="button"
-                    className="justify-center"
+                    className="cs-stat cs-stat-gold border-0 text-left"
                     onClick={() => {
                       setTab('sources');
                       setSourceEdit(null);
                       setSourceModal(true);
                     }}
                   >
-                    <Plus className="mr-2 h-4 w-4" /> Add fund source
-                  </AdminPrimaryButton>
-                  <AdminGhostButton
+                    <ArrowDownRight className="h-6 w-6" />
+                    <span>Add fund source</span>
+                  </button>
+                  <button
                     type="button"
-                    className="justify-center"
+                    className="cs-stat cs-stat-maroon border-0 text-left"
                     onClick={() => {
                       setTab('disbursements');
                       setDisEdit(null);
                       setDisModal(true);
                     }}
                   >
-                    <Plus className="mr-2 h-4 w-4" /> Record disbursement
-                  </AdminGhostButton>
-                  <Link href={`${ADMIN_BASE}/fundraisers?new=1`} className="cs-btn cs-btn-ghost justify-center">
-                    <Plus className="h-4 w-4" /> New fundraiser
+                    <ArrowUpRight className="h-6 w-6" />
+                    <span>Record disbursement</span>
+                  </button>
+                  <Link href={`${ADMIN_BASE}/fundraisers?new=1`} className="cs-stat cs-stat-ghost">
+                    <Plus className="h-6 w-6 text-[var(--cs-accent)]" />
+                    <span>New fundraiser</span>
                   </Link>
-                  <Link href={`${ADMIN_BASE}/orders`} className="cs-btn cs-btn-ghost justify-center">
-                    <HandCoins className="h-4 w-4" /> Review orders
+                  <Link href={`${ADMIN_BASE}/orders`} className="cs-stat cs-stat-ghost">
+                    <HandCoins className="h-6 w-6 text-[var(--cs-accent)]" />
+                    <span>Review orders</span>
                   </Link>
                 </div>
-              </div>
+              </section>
             </div>
           </motion.div>
         )}
@@ -1029,39 +1062,6 @@ export function FundsWorkspace({
         onConfirm={runDelete}
       />
     </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  sub,
-  icon: Icon,
-  glow,
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  icon: import('react').ComponentType<{ className?: string }>;
-  glow: string;
-}) {
-  return (
-    <motion.div
-      whileHover={{ y: -3 }}
-      className={`border-gold/22 group relative overflow-hidden rounded-2xl border bg-gradient-to-br ${glow} p-5 shadow-xl shadow-black/30`}
-    >
-      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.14),transparent_55%)]" />
-      <div className="relative flex items-start justify-between gap-2">
-        <div>
-          <p className="text-foreground/55 text-[11px] font-semibold uppercase tracking-[0.14em]">{label}</p>
-          <p className="text-foreground mt-2 text-2xl font-bold tabular-nums tracking-tight md:text-3xl">{value}</p>
-          <p className="text-foreground/45 mt-1 text-xs">{sub}</p>
-        </div>
-        <div className="border-gold/25 bg-gold/12 text-gold flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition duration-300 group-hover:scale-110 group-hover:border-gold/45">
-          <Icon className="h-5 w-5" />
-        </div>
-      </div>
-    </motion.div>
   );
 }
 

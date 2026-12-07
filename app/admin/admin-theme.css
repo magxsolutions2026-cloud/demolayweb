@@ -1226,7 +1226,9 @@
 }
 .cs-stat {
   display: grid;
+  align-content: start;
   gap: 6px;
+  cursor: pointer;
   padding: 14px;
   border-radius: var(--cs-r-md);
   text-decoration: none;
@@ -1249,6 +1251,14 @@
   color: #fff;
   background: linear-gradient(150deg, #a3192c, #5a0b15);
   box-shadow: 0 12px 28px -12px rgba(163, 25, 44, 0.8);
+}
+.cs-stat-ghost {
+  color: var(--cs-ink);
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 0 0 1px var(--cs-line);
+}
+.cs-stat-ghost:hover {
+  box-shadow: inset 0 0 0 1px var(--cs-edge);
 }
 .cs-stat-gold {
   color: #140a0c;
