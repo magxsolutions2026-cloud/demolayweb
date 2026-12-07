@@ -64,7 +64,7 @@
   z-index: 40;
 }
 .cs-app.is-collapsed {
-  --cs-side-w: 72px;
+  --cs-side-w: 88px;
 }
 
 .cs-brand {
@@ -322,7 +322,10 @@
 /* Collapsed rail: round icon buttons, group titles become hairlines, labels show as tooltips. */
 .cs-app.is-collapsed .cs-sidebar {
   align-items: center;
+  gap: 0;
+  padding: 22px 0 20px;
   overflow: visible;
+  background: linear-gradient(180deg, #1b1417, #141012);
 }
 .cs-app.is-collapsed .cs-sidebar :is(.cs-brand-text, .cs-nav-link span) {
   display: none;
@@ -330,17 +333,23 @@
 .cs-app.is-collapsed .cs-sidebar .cs-brand {
   justify-content: center;
   padding: 0;
+  margin-bottom: 34px;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav {
   justify-items: center;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-link {
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border-radius: 999px;
-  color: var(--cs-dim);
+  color: #a39890;
+}
+.cs-app.is-collapsed .cs-sidebar .cs-nav-link svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.75;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-link:hover {
   color: var(--cs-ink);
@@ -348,33 +357,33 @@
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-group {
   justify-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-seal {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
   background: var(--cs-grad);
   box-shadow: 0 10px 22px -8px rgba(212, 175, 55, 0.6);
 }
 .cs-app.is-collapsed .cs-sidebar .cs-seal img {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-group > p {
   display: none;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav {
-  gap: 6px;
-  align-content: center;
+  gap: 8px;
+  align-content: start;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-link.is-active {
-  color: var(--cs-accent);
-  background: rgba(212, 175, 55, 0.14);
+  color: #f1d77a;
+  background: radial-gradient(circle at 50% 35%, #2a1e17, #140e10 70%);
   box-shadow:
-    0 0 0 4px rgba(212, 175, 55, 0.08),
-    inset 0 0 0 1.5px rgba(212, 175, 55, 0.55),
-    0 0 18px rgba(212, 175, 55, 0.25);
+    0 0 0 2px rgba(212, 175, 55, 0.85),
+    0 0 0 7px rgba(212, 175, 55, 0.1),
+    0 0 26px 2px rgba(212, 175, 55, 0.35);
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-link.is-active::before {
   display: none;
@@ -413,14 +422,14 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 999px;
   border: 0;
   cursor: pointer;
   color: #fff;
-  background: linear-gradient(140deg, #a3192c, #730e1b);
-  box-shadow: 0 10px 24px -6px rgba(163, 25, 44, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: linear-gradient(145deg, #ff6b81, #c21e3a 60%, #8f1226);
+  box-shadow: 0 12px 28px -6px rgba(226, 48, 80, 0.75), 0 0 0 6px rgba(226, 48, 80, 0.08);
   transition: filter 0.2s, transform 0.2s var(--cs-ease);
 }
 .cs-rail-toggle:hover {
@@ -1312,7 +1321,16 @@
   /* The mobile drawer always shows labels, even if the desktop rail is collapsed. */
   .cs-app.is-collapsed .cs-sidebar {
     align-items: stretch;
+    gap: 16px;
+    padding: 16px 12px;
     overflow-y: auto;
+  }
+  .cs-app.is-collapsed .cs-sidebar .cs-brand {
+    margin-bottom: 0;
+  }
+  .cs-app.is-collapsed .cs-sidebar .cs-nav-link svg {
+    width: 18px;
+    height: 18px;
   }
   .cs-app.is-collapsed .cs-sidebar :is(.cs-brand-text, .cs-nav-link span) {
     display: revert;
