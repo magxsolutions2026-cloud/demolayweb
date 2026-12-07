@@ -84,6 +84,8 @@ type DisbursementRow = {
   category: string;
   disbursement_date: string;
   purpose: string | null;
+  campaign_id?: number | null;
+  campaign_name?: string | null;
 };
 
 type CampaignRow = {
@@ -100,6 +102,7 @@ type CampaignRow = {
   cover_image_url?: string | null;
   image_urls?: string[];
   raised?: number | string;
+  expenses?: number | string;
   order_count?: number | string;
 };
 
@@ -865,7 +868,10 @@ export function FundsWorkspace({
                       <p className="text-foreground/55 mt-1 text-sm">
                         <span className="text-gold/90 font-medium">{row.category}</span> · {row.disbursement_date}
                       </p>
-                      <TermChip term={termFor(terms, row.disbursement_date)} />
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <TermChip term={termFor(terms, row.disbursement_date)} />
+                        {row.campaign_name ? <StatusChip tone="maroon">For {row.campaign_name}</StatusChip> : null}
+                      </div>
                       {row.purpose ? (
                         <p className="text-foreground/45 mt-1 line-clamp-2 text-sm">{row.purpose}</p>
                       ) : null}
@@ -956,6 +962,7 @@ export function FundsWorkspace({
                 {campaigns.map((c) => {
                   const goal = num(c.goal_amount);
                   const raised = num(c.raised);
+                  const spent = num(c.expenses);
                   const pct = goal > 0 ? Math.round((raised / goal) * 100) : 0;
                   return (
                     <div
@@ -964,8 +971,16 @@ export function FundsWorkspace({
                     >
                       <p className="text-foreground font-medium">{c.name}</p>
                       <p className="text-foreground/55 mt-1">
-                        {formatCurrency(raised)} of {formatCurrency(goal)} ({pct}%)
+                        {formatCurrency(raised)} raised{goal > 0 ? ` of ${formatCurrency(goal)} (${pct}%)` : ''}
                       </p>
+                      {spent > 0 ? (
+                        <p className="mt-0.5 text-xs text-foreground/45">
+                          {formatCurrency(spent)} expenses ·{' '}
+                          <span className={raised - spent >= 0 ? 'text-emerald-300/90' : 'text-rose-300/90'}>
+                            {formatCurrency(raised - spent)} net
+                          </span>
+                        </p>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -1022,6 +1037,7 @@ export function FundsWorkspace({
           setDisEdit(null);
         }}
         initial={disEdit}
+        campaigns={campaigns}
         saving={saving}
         onSave={async (payload) => {
           setSaving(true);
@@ -1184,12 +1200,14 @@ function DisbursementModal({
   open,
   onClose,
   initial,
+  campaigns,
   saving,
   onSave,
 }: {
   open: boolean;
   onClose: () => void;
   initial: DisbursementRow | null;
+  campaigns: CampaignRow[];
   saving: boolean;
   onSave: (p: Record<string, unknown>) => Promise<void>;
 }) {
@@ -1198,6 +1216,7 @@ function DisbursementModal({
   const [category, setCategory] = useState(initial?.category || '');
   const [date, setDate] = useState(initial?.disbursement_date?.slice(0, 10) || new Date().toISOString().slice(0, 10));
   const [purpose, setPurpose] = useState(initial?.purpose || '');
+  const [campaignId, setCampaignId] = useState(initial?.campaign_id != null ? String(initial.campaign_id) : '');
 
   return (
     <DashboardModal
@@ -1214,7 +1233,16 @@ function DisbursementModal({
           <AdminPrimaryButton
             type="button"
             loading={saving}
-            onClick={() => void onSave({ title, amount, category, disbursement_date: date, purpose })}
+            onClick={() =>
+              void onSave({
+                title,
+                amount,
+                category,
+                disbursement_date: date,
+                purpose,
+                campaign_id: campaignId === '' ? null : Number(campaignId),
+              })
+            }
           >
             Save
           </AdminPrimaryButton>
@@ -1240,6 +1268,18 @@ function DisbursementModal({
         <AdminField label="Date" htmlFor="fund-dis-date">
           <input id="fund-dis-date" className={adminInputClass()} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </AdminField>
+        {campaigns.length ? (
+          <AdminField label="For a fundraiser? (optional)" htmlFor="fund-dis-campaign" className="sm:col-span-2">
+            <select id="fund-dis-campaign" className={adminInputClass()} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
+              <option value="">— No, a general chapter expense —</option>
+              {campaigns.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </AdminField>
+        ) : null}
         <AdminField label="Notes (optional)" htmlFor="fund-dis-purpose" className="sm:col-span-2">
           <textarea id="fund-dis-purpose" className={`${adminInputClass()} min-h-[88px]`} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
         </AdminField>

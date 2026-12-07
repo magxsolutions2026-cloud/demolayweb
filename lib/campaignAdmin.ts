@@ -19,6 +19,7 @@ import {
 export const ADMIN_CAMPAIGN_SELECT = `SELECT c.id, c.name, c.slug, c.goal_amount, c.start_date, c.end_date, c.status, c.campaign_type,
        c.summary, c.description, c.cover_image_url, c.image_urls, c.payment_methods, c.created_at, c.updated_at,
        ${RAISED_SQL} AS raised,
+       COALESCE((SELECT SUM(amount) FROM disbursements WHERE campaign_id = c.id), 0) AS expenses,
        COALESCE((SELECT COUNT(*) FROM campaign_orders WHERE campaign_id = c.id AND status <> 'cancelled'), 0) AS order_count,
        COALESCE((SELECT COUNT(*) FROM campaign_orders WHERE campaign_id = c.id AND status = 'pending'), 0) AS pending_count,
        COALESCE((SELECT SUM(i.quantity) FROM campaign_order_items i JOIN campaign_orders o ON o.id = i.order_id
@@ -35,6 +36,7 @@ export async function loadAdminCampaigns(where = '', params: (string | number)[]
     image_urls: parseCampaignImageUrls(row.image_urls, row.cover_image_url),
     payment_methods: parsePaymentMethods(row.payment_methods),
     raised: Number(row.raised ?? 0),
+    expenses: Number(row.expenses ?? 0),
     order_count: Number(row.order_count ?? 0),
     pending_count: Number(row.pending_count ?? 0),
     items_sold: Number(row.items_sold ?? 0),

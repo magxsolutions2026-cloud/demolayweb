@@ -11,6 +11,15 @@ function sanitizeCategory(v: unknown): string {
     .slice(0, 64);
 }
 
+/** Optional fundraiser link: null when empty, an error message when the id is bad or unknown. */
+async function parseCampaignId(v: unknown): Promise<number | null | string> {
+  if (v == null || v === '') return null;
+  const cid = Number(v);
+  if (!Number.isInteger(cid) || cid <= 0) return 'Invalid fundraiser';
+  const found = await query('SELECT id FROM campaigns WHERE id = ?', [cid]);
+  return found.length ? cid : 'Fundraiser not found';
+}
+
 export async function PUT(request: Request, ctx: { params: Promise<{ id: string }> }) {
   const admin = await requireAdminSession(request);
   const { id: idStr } = await ctx.params;
@@ -33,10 +42,12 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (!disbursementDate) return NextResponse.json({ error: 'Valid date required' }, { status: 400 });
 
   const purpose = sanitizeText(body.purpose) || null;
+  const campaignId = await parseCampaignId(body.campaign_id);
+  if (typeof campaignId === 'string') return NextResponse.json({ error: campaignId }, { status: 400 });
 
   const { rowCount } = await execute(
-    `UPDATE disbursements SET title=?, amount=?, category=?, disbursement_date=?, purpose=? WHERE id=?`,
-    [title, amount, category, disbursementDate, purpose, id],
+    `UPDATE disbursements SET title=?, amount=?, category=?, disbursement_date=?, purpose=?, campaign_id=? WHERE id=?`,
+    [title, amount, category, disbursementDate, purpose, campaignId, id],
   );
   if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 

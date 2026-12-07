@@ -13,6 +13,15 @@ function sanitizeCategory(v: unknown): string {
     .slice(0, CAT_MAX);
 }
 
+/** Optional fundraiser link: null when empty, an error message when the id is bad or unknown. */
+async function parseCampaignId(v: unknown): Promise<number | null | string> {
+  if (v == null || v === '') return null;
+  const cid = Number(v);
+  if (!Number.isInteger(cid) || cid <= 0) return 'Invalid fundraiser';
+  const found = await query('SELECT id FROM campaigns WHERE id = ?', [cid]);
+  return found.length ? cid : 'Fundraiser not found';
+}
+
 export async function GET(request: Request) {
   await requireAdmin(request);
   const { searchParams } = new URL(request.url);
@@ -21,8 +30,10 @@ export async function GET(request: Request) {
   const order = searchParams.get('order') === 'asc' ? 'ASC' : 'DESC';
 
   const rows = (await query(
-    `SELECT id, title, amount, category, disbursement_date, purpose FROM disbursements
-     ORDER BY ${sort === 'amount' ? 'amount' : 'disbursement_date'} ${order}, id DESC`,
+    `SELECT d.id, d.title, d.amount, d.category, d.disbursement_date, d.purpose, d.campaign_id, c.name AS campaign_name
+     FROM disbursements d
+     LEFT JOIN campaigns c ON c.id = d.campaign_id
+     ORDER BY ${sort === 'amount' ? 'd.amount' : 'd.disbursement_date'} ${order}, d.id DESC`,
   )) as Record<string, unknown>[];
 
   const filtered = search
@@ -30,7 +41,8 @@ export async function GET(request: Request) {
         const t = String(r.title ?? '').toLowerCase();
         const p = String(r.purpose ?? '').toLowerCase();
         const c = String(r.category ?? '').toLowerCase();
-        return t.includes(search) || p.includes(search) || c.includes(search);
+        const f = String(r.campaign_name ?? '').toLowerCase();
+        return t.includes(search) || p.includes(search) || c.includes(search) || f.includes(search);
       })
     : rows;
 
@@ -55,11 +67,13 @@ export async function POST(request: Request) {
   if (!disbursementDate) return NextResponse.json({ error: 'Valid date (YYYY-MM-DD) required' }, { status: 400 });
 
   const purpose = sanitizeText(body.purpose) || null;
+  const campaignId = await parseCampaignId(body.campaign_id);
+  if (typeof campaignId === 'string') return NextResponse.json({ error: campaignId }, { status: 400 });
 
   const { rows: inserted } = await execute(
-    `INSERT INTO disbursements (title, amount, category, disbursement_date, purpose) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO disbursements (title, amount, category, disbursement_date, purpose, campaign_id) VALUES (?, ?, ?, ?, ?, ?)
      RETURNING id`,
-    [title, amount, category, disbursementDate, purpose],
+    [title, amount, category, disbursementDate, purpose, campaignId],
   );
 
   await logFundActivity('disbursement', `Added expense: ${title} (${amount})`);

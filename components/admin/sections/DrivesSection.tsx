@@ -134,6 +134,14 @@ export function DrivesSection() {
             <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10">
               <span className="block h-full rounded-full bg-[image:var(--cs-grad)]" style={{ width: `${pct}%` }} />
             </span>
+            {c.expenses > 0 ? (
+              <span className="mt-1 block text-[11px] text-white/45">
+                {peso(c.expenses)} expenses ·{' '}
+                <span className={c.raised - c.expenses >= 0 ? 'text-emerald-300/90' : 'text-rose-300/90'}>
+                  {peso(c.raised - c.expenses)} net
+                </span>
+              </span>
+            ) : null}
           </span>
         );
       },

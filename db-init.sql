@@ -170,6 +170,7 @@ CREATE TABLE IF NOT EXISTS disbursements (
   category VARCHAR(64) NOT NULL,
   disbursement_date DATE NOT NULL,
   purpose TEXT,
+  campaign_id INTEGER REFERENCES campaigns(id) ON DELETE SET NULL,  -- optional: the fundraiser this cost belongs to
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

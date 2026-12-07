@@ -117,6 +117,8 @@ export interface CampaignItem {
   image_urls: string[];
   payment_methods: PaymentMethodItem[];
   raised: number;
+  /** Expenses tagged to this fundraiser. */
+  expenses: number;
   order_count: number;
   pending_count: number;
   items_sold: number;
