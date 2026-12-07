@@ -219,8 +219,14 @@ export function DrivesSection() {
         rowActions={(c) => (
           <>
             {c.campaign_type === 'sale' ? (
-              <Link href={`${ADMIN_BASE}/orders?drive=${c.id}&status=all`} className="cs-icon-btn !h-8 !w-8" title="View orders" aria-label="View orders">
+              <Link
+                href={`${ADMIN_BASE}/orders?drive=${c.id}&status=${c.pending_count > 0 ? 'pending' : 'all'}`}
+                className="cs-icon-btn !h-8 !w-8"
+                title={c.pending_count > 0 ? `View orders · ${c.pending_count} unpaid` : 'View orders'}
+                aria-label={c.pending_count > 0 ? `View orders, ${c.pending_count} unpaid` : 'View orders'}
+              >
                 <ReceiptText />
+                {c.pending_count > 0 ? <b className="cs-dot">{c.pending_count > 99 ? '99+' : c.pending_count}</b> : null}
               </Link>
             ) : null}
             {c.campaign_type === 'sale' && c.slug && c.status !== 'draft' ? (
