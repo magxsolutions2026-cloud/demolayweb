@@ -2,6 +2,7 @@ import type React from 'react';
 import { orbitron } from '@/app/fonts';
 import HomeHeroVideoDynamic from '@/components/site/HomeHeroVideoDynamic';
 import InteractiveHeroHUD from '@/components/site/InteractiveHeroHUD';
+import HomeEmblem from '@/components/site/home/HomeEmblem';
 import HomeFundraiser from '@/components/site/home/HomeFundraiser';
 import HomeGlobe from '@/components/site/home/HomeGlobe';
 import HomeHappenings from '@/components/site/home/HomeHappenings';
@@ -27,6 +28,7 @@ export default function HomePageSections({ data }: { data: HomeData }) {
       </section>
 
       <div className="relative z-10 w-full">
+        <HomeEmblem />
         <HomeHappenings events={data.events} />
         <HomeFundraiser campaigns={data.campaigns} />
         <HomeGlobe />
