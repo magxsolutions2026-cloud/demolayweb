@@ -29,24 +29,19 @@ export type ConsoleNavGroup = { title: string; items: ConsoleNavItem[] };
 export const ADMIN_NAV: ConsoleNavGroup[] = [
   { title: 'Overview', items: [{ href: ADMIN_BASE, label: 'Dashboard', icon: LayoutDashboard }] },
   {
-    title: 'Members',
+    title: 'Chapter',
     items: [
       { href: `${ADMIN_BASE}/members`, label: 'Members', icon: ShieldCheck, badge: 'petitions' },
       { href: `${ADMIN_BASE}/officers`, label: 'Officers', icon: UsersRound },
+      { href: `${ADMIN_BASE}/events`, label: 'Events', icon: CalendarDays },
       { href: `${ADMIN_BASE}/terms`, label: 'Term reports', icon: ScrollText },
     ],
   },
   {
-    title: 'Content',
+    title: 'Finance',
     items: [
-      { href: `${ADMIN_BASE}/events`, label: 'Events', icon: CalendarDays },
-    ],
-  },
-  {
-    title: 'Fundraising',
-    items: [
-      { href: `${ADMIN_BASE}/orders`, label: 'Orders', icon: ReceiptText, badge: 'orders' },
       { href: `${ADMIN_BASE}/fundraisers`, label: 'Fundraisers', icon: ShoppingBag },
+      { href: `${ADMIN_BASE}/orders`, label: 'Orders', icon: ReceiptText, badge: 'orders' },
       { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
     ],
   },

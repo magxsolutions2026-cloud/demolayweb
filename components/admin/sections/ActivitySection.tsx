@@ -46,20 +46,19 @@ const ENTITY_LABEL: Record<string, string> = {
   session: 'Sign-in',
 };
 
-const TABS = ['all', 'members', 'content', 'fundraising', 'accounts', 'sessions'] as const;
+/** Filter areas match the sidebar groups. */
+const TABS = ['all', 'chapter', 'finance', 'accounts', 'sessions'] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
   all: 'All',
-  members: 'Members',
-  content: 'Content',
-  fundraising: 'Fundraising',
+  chapter: 'Chapter',
+  finance: 'Finance',
   accounts: 'Accounts',
   sessions: 'Sign-ins',
 };
 const TAB_ENTITIES: Record<Exclude<Tab, 'all'>, string[]> = {
-  members: ['petition', 'officer', 'term'],
-  content: ['event', 'news', 'site_content'],
-  fundraising: ['order', 'drive', 'fund_source', 'disbursement'],
+  chapter: ['petition', 'officer', 'event', 'term', 'news', 'site_content'],
+  finance: ['drive', 'order', 'fund_source', 'disbursement'],
   accounts: ['account'],
   sessions: ['session'],
 };
