@@ -214,10 +214,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button type="button" className="cs-icon-btn cs-menu-btn" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu />
           </button>
-          <div className="cs-titlebar">
-            <span className="cs-titlebar-kicker">
-              {current?.group ?? 'Admin'} · {chapterName}
-            </span>
+          <div className="cs-titlebar" title={chapterName}>
             <strong>{current?.label ?? 'Console'}</strong>
           </div>
           <button type="button" className="cs-search" onClick={() => setPaletteOpen(true)} aria-label="Search (Ctrl+K)">

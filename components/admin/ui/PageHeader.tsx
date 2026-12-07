@@ -1,8 +1,14 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
+import { usePathname } from 'next/navigation';
+import { ALL_NAV_ITEMS, isNavActive } from '@/components/admin/shell/nav';
 
-/** Title block for console pages: mono kicker, display title, lead line, meta chips and an actions slot. */
+/**
+ * Intro block for console pages: lead line, meta chips and actions. The top bar already shows the page name,
+ * so the title only shows here when it says something more (e.g. a greeting or a fundraiser name).
+ * `kicker` is kept for callers but no longer shown.
+ */
 export function PageHeader({
   kicker,
   title,
@@ -17,6 +23,10 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
+  const pathname = usePathname();
+  const navLabel = ALL_NAV_ITEMS.find((item) => isNavActive(item.href, pathname))?.label ?? '';
+  const sameAsTopBar = !!navLabel && title.toLowerCase().startsWith(navLabel.toLowerCase().split(' ')[0]);
+  void kicker;
   return (
     <motion.header
       className="cs-page-head"
@@ -25,8 +35,7 @@ export function PageHeader({
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="cs-page-titles">
-        <span className="cs-kicker">{kicker}</span>
-        <h1>{title}</h1>
+        {sameAsTopBar ? <h1 className="sr-only">{title}</h1> : <h1>{title}</h1>}
         {lead ? <p>{lead}</p> : null}
         {meta ? <div className="cs-page-meta">{meta}</div> : null}
       </div>
