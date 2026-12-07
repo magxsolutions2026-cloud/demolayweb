@@ -10,6 +10,19 @@ const RANK = [
   'junior deacon',
 ];
 
+/** Suggestions for the officer form: ranked offices first, then the other chapter offices. */
+export const OFFICE_SUGGESTIONS = [
+  ...RANK.map((r) => r.replace(/\b\w/g, (c) => c.toUpperCase())),
+  'Senior Steward',
+  'Junior Steward',
+  'Orator',
+  'Almoner',
+  'Marshal',
+  'Standard Bearer',
+  'Sentinel',
+  'Musician',
+];
+
 export function rankOf(position: string) {
   const index = RANK.indexOf(position.trim().toLowerCase());
   return index === -1 ? RANK.length : index;

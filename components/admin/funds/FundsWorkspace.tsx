@@ -1086,7 +1086,13 @@ function FundSourceModal({
   const [sourceDate, setSourceDate] = useState(initial?.source_date?.slice(0, 10) || new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState(initial?.description || '');
   const [campaignId, setCampaignId] = useState(initial?.campaign_id != null ? String(initial.campaign_id) : '');
+  // Kept only so older "Other — …" rows keep their label; the Title now describes the income.
   const [otherSpecify, setOtherSpecify] = useState(initial?.source_specify?.trim() || '');
+  // Product sales get their income from paid orders automatically, so only donation fundraisers are offered
+  // (plus whatever an older row is already linked to, so editing does not drop the link).
+  const linkable = campaigns.filter(
+    (c) => c.campaign_type !== 'sale' || (initial?.campaign_id != null && c.id === initial.campaign_id),
+  );
 
   return (
     <DashboardModal
@@ -1122,7 +1128,13 @@ function FundSourceModal({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <AdminField label="Title" htmlFor="fund-src-title">
-          <input id="fund-src-title" className={adminInputClass()} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            id="fund-src-title"
+            className={adminInputClass()}
+            value={title}
+            placeholder="e.g. Alumni donation, Car wash proceeds"
+            onChange={(e) => setTitle(e.target.value)}
+          />
         </AdminField>
         <AdminField label="Amount" htmlFor="fund-src-amount">
           <input id="fund-src-amount" className={adminInputClass()} type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -1148,29 +1160,19 @@ function FundSourceModal({
         <AdminField label="Date" htmlFor="fund-src-date">
           <input id="fund-src-date" className={adminInputClass()} type="date" value={sourceDate} onChange={(e) => setSourceDate(e.target.value)} />
         </AdminField>
-        {sourceType === 'other' ? (
-          <AdminField label="Specify source type" htmlFor="fund-src-other" className="sm:col-span-2">
-            <input
-              id="fund-src-other"
-              className={adminInputClass()}
-              value={otherSpecify}
-              onChange={(e) => setOtherSpecify(e.target.value)}
-              placeholder="e.g. Equipment co-op, Grant, In-kind…"
-              autoComplete="off"
-            />
+        {linkable.length ? (
+          <AdminField label="For a donation fundraiser? (optional)" htmlFor="fund-src-campaign" className="sm:col-span-2">
+            <select id="fund-src-campaign" className={adminInputClass()} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
+              <option value="">— No —</option>
+              {linkable.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </AdminField>
         ) : null}
-        <AdminField label="Link to a fundraiser (optional)" htmlFor="fund-src-campaign" className="sm:col-span-2">
-          <select id="fund-src-campaign" className={adminInputClass()} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}>
-            <option value="">— None —</option>
-            {campaigns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </AdminField>
-        <AdminField label="Description" htmlFor="fund-src-desc" className="sm:col-span-2">
+        <AdminField label="Notes (optional)" htmlFor="fund-src-desc" className="sm:col-span-2">
           <textarea id="fund-src-desc" className={`${adminInputClass()} min-h-[88px]`} value={description} onChange={(e) => setDescription(e.target.value)} />
         </AdminField>
       </div>
@@ -1202,7 +1204,7 @@ function DisbursementModal({
       open={open}
       onClose={onClose}
       title={initial ? 'Edit expense' : 'Add expense'}
-      description="Money the chapter spent. Keep categories consistent for reporting."
+      description="Money the chapter spent. Pick a category so reports group it correctly."
       size="lg"
       footer={
         <>
@@ -1238,7 +1240,7 @@ function DisbursementModal({
         <AdminField label="Date" htmlFor="fund-dis-date">
           <input id="fund-dis-date" className={adminInputClass()} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </AdminField>
-        <AdminField label="Purpose" htmlFor="fund-dis-purpose" className="sm:col-span-2">
+        <AdminField label="Notes (optional)" htmlFor="fund-dis-purpose" className="sm:col-span-2">
           <textarea id="fund-dis-purpose" className={`${adminInputClass()} min-h-[88px]`} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
         </AdminField>
       </div>

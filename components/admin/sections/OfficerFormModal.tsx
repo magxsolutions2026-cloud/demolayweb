@@ -8,6 +8,7 @@ import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import type { OfficerItem } from '@/components/admin/types';
 import { officerPhotoBackgroundStyle } from '@/lib/officerPhoto';
+import { OFFICE_SUGGESTIONS } from '@/lib/officerRank';
 
 const FRAMING_RESET = { photo_pos_x: 50, photo_pos_y: 45, photo_zoom: 100 };
 
@@ -117,7 +118,14 @@ export function OfficerFormModal({ officer, onClose }: { officer: OfficerItem | 
               value={form.position}
               onChange={(e) => setForm((p) => ({ ...p, position: e.target.value }))}
               placeholder="e.g. Master Councilor"
+              list="of-pos-options"
+              autoComplete="off"
             />
+            <datalist id="of-pos-options">
+              {OFFICE_SUGGESTIONS.map((o) => (
+                <option key={o} value={o} />
+              ))}
+            </datalist>
           </AdminField>
           <AdminField label="Photo" htmlFor="of-photo">
             <input

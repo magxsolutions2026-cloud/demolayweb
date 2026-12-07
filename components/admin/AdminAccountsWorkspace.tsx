@@ -556,22 +556,25 @@ export function AdminAccountsWorkspace({
             </div>
           </AdminField>
 
-          <AdminField label="Status" htmlFor="admin-status" className="md:max-w-xs">
-            <select
-              id="admin-status"
-              className={adminInputClass()}
-              value={adminForm.status}
-              onChange={(event) =>
-                setAdminForm((current) => ({ ...current, status: event.target.value as AdminAccountStatus }))
-              }
-            >
-              {ADMIN_ACCOUNT_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </AdminField>
+          {/* New accounts start Active; status only matters when editing. */}
+          {adminForm.id ? (
+            <AdminField label="Status" htmlFor="admin-status" className="md:max-w-xs">
+              <select
+                id="admin-status"
+                className={adminInputClass()}
+                value={adminForm.status}
+                onChange={(event) =>
+                  setAdminForm((current) => ({ ...current, status: event.target.value as AdminAccountStatus }))
+                }
+              >
+                {ADMIN_ACCOUNT_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </AdminField>
+          ) : null}
         </form>
       </DashboardModal>
 

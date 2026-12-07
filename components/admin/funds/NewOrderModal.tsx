@@ -13,7 +13,7 @@ export type NewOrderDrive = { id: number; name: string; products: CampaignProduc
 
 type Line = { key: string; productId: number; option: string; quantity: number };
 
-const emptyBuyer = { name: '', chapter: '', email: '', phone: '', notes: '', admin_note: '' };
+const emptyBuyer = { name: '', chapter: '', email: '', phone: '', admin_note: '' };
 
 /** Admin records an order by hand: walk-in, chat or phone buyers. */
 export function NewOrderModal({
@@ -172,12 +172,8 @@ export function NewOrderModal({
         </div>
 
         <label className={label}>
-          Buyer notes
-          <textarea rows={2} className={input} maxLength={1000} {...field('notes')} />
-        </label>
-        <label className={label}>
-          Admin note (only admins see this)
-          <textarea rows={2} className={input} maxLength={1000} {...field('admin_note')} />
+          Note (optional, only admins see this)
+          <textarea rows={2} className={input} maxLength={1000} placeholder="e.g. Paid cash to the Treasurer" {...field('admin_note')} />
         </label>
 
         <label className="flex items-center gap-2 text-sm text-white/80">
