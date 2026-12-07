@@ -325,7 +325,8 @@
   gap: 0;
   padding: 22px 0 20px;
   overflow: visible;
-  background: linear-gradient(180deg, #1b1417, #141012);
+  --cs-rail-bg: #201719;
+  background: var(--cs-rail-bg);
 }
 .cs-app.is-collapsed .cs-sidebar :is(.cs-brand-text, .cs-nav-link span) {
   display: none;
@@ -362,7 +363,7 @@
 .cs-app.is-collapsed .cs-sidebar .cs-seal {
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: 999px;
   background: var(--cs-grad);
   box-shadow: 0 10px 22px -8px rgba(212, 175, 55, 0.6);
 }
@@ -377,16 +378,30 @@
   gap: 8px;
   align-content: start;
 }
+/* Current page: a glowing ring sitting in a dark cut-out, with the rail bulging out to the right around it. */
 .cs-app.is-collapsed .cs-sidebar .cs-nav-link.is-active {
+  margin: 10px 0;
   color: #f1d77a;
-  background: radial-gradient(circle at 50% 35%, #2a1e17, #140e10 70%);
+  background: radial-gradient(circle at 50% 30%, #4a3519, #24180f 75%);
   box-shadow:
-    0 0 0 2px rgba(212, 175, 55, 0.85),
-    0 0 0 7px rgba(212, 175, 55, 0.1),
-    0 0 26px 2px rgba(212, 175, 55, 0.35);
+    0 0 0 2px rgba(212, 175, 55, 0.8),
+    0 0 16px 2px rgba(212, 175, 55, 0.45),
+    0 0 0 11px var(--cs-bg);
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-link.is-active::before {
-  display: none;
+  content: '';
+  position: absolute;
+  left: calc(50% + 10px);
+  top: 50%;
+  bottom: auto;
+  width: 100px;
+  height: 100px;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--cs-rail-bg);
+  z-index: -1;
+  pointer-events: none;
 }
 .cs-app.is-collapsed .cs-sidebar .cs-nav-badge {
   position: absolute;
@@ -1345,8 +1360,26 @@
   .cs-app.is-collapsed .cs-sidebar .cs-nav-link {
     color: var(--cs-muted);
   }
+  .cs-app.is-collapsed .cs-sidebar {
+    background: linear-gradient(180deg, #1a1215, var(--cs-tile) 40%, #120d10);
+  }
   .cs-app.is-collapsed .cs-sidebar .cs-nav-link.is-active {
+    margin: 0;
+    color: var(--cs-accent);
+    background: rgba(212, 175, 55, 0.13);
     box-shadow: none;
+  }
+  .cs-app.is-collapsed .cs-sidebar .cs-nav-link.is-active::before {
+    left: -12px;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    height: auto;
+    transform: none;
+    border-radius: 0 3px 3px 0;
+    background: var(--cs-accent);
+    box-shadow: 0 0 10px var(--cs-accent);
+    z-index: auto;
   }
   .cs-app.is-collapsed .cs-sidebar :is(.cs-brand, .cs-nav-link) {
     justify-content: flex-start;
