@@ -2,23 +2,35 @@
 
 import { useEffect, useRef } from 'react';
 
-/** Particle colors: each sampled pixel snaps to the nearest of these, so we draw one color batch at a time. */
-const PALETTE: [number, number, number][] = [
-  [240, 201, 72], // gold
-  [196, 140, 40], // deep gold
-  [200, 40, 52], // red
-  [40, 52, 140], // navy
-  [245, 240, 228], // white
-  [90, 70, 40], // dark outline
-];
-const FILL = PALETTE.map(([r, g, b]) => `rgb(${r},${g},${b})`);
+type Rgb = [number, number, number];
+
+/**
+ * Particle colors per logo: each sampled pixel snaps to the nearest color, so particles draw one color
+ * batch at a time. The last color is drawn dimmer (outlines and shadows).
+ */
+const PALETTES: Record<'demolay' | 'lodge', Rgb[]> = {
+  demolay: [
+    [240, 201, 72], // gold
+    [196, 140, 40], // deep gold
+    [200, 40, 52], // red
+    [40, 52, 140], // navy
+    [245, 240, 228], // white
+    [90, 70, 40], // dark outline
+  ],
+  lodge: [
+    [246, 244, 240], // white
+    [222, 36, 44], // red
+    [160, 160, 160], // gray
+    [30, 26, 26], // black
+  ],
+};
 
 type Particle = { hx: number; hy: number; x: number; y: number; vx: number; vy: number; c: number; seed: number };
 
-function nearest(r: number, g: number, b: number) {
+function nearest(palette: Rgb[], r: number, g: number, b: number) {
   let best = 0;
   let bestD = Infinity;
-  PALETTE.forEach(([pr, pg, pb], i) => {
+  palette.forEach(([pr, pg, pb], i) => {
     const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
     if (d < bestD) {
       bestD = d;
@@ -29,11 +41,23 @@ function nearest(r: number, g: number, b: number) {
 }
 
 /**
- * The DeMolay emblem as a field of glowing particles. They gather into the emblem when it scrolls into view,
- * scatter away from the cursor or finger, and drift back. Canvas 2D, paused off screen and in hidden tabs;
- * reduced-motion users get the still emblem.
+ * A logo as a field of particles. They gather into the logo when it scrolls into view, scatter away from the
+ * cursor or finger, and drift back. Canvas 2D, paused off screen and in hidden tabs; reduced-motion users get
+ * the still logo. `fine` packs small particles edge to edge so lettering stays readable at rest.
  */
-export default function EmblemParticles({ src, className = '' }: { src: string; className?: string }) {
+export default function EmblemParticles({
+  src,
+  palette = 'demolay',
+  fine = false,
+  label,
+  className = '',
+}: {
+  src: string;
+  palette?: keyof typeof PALETTES;
+  fine?: boolean;
+  label: string;
+  className?: string;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -44,6 +68,8 @@ export default function EmblemParticles({ src, className = '' }: { src: string; 
     if (!wrap || !canvas || !ctx) return;
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const colors = PALETTES[palette];
+    const fill = colors.map(([r, g, b]) => `rgb(${r},${g},${b})`);
     let particles: Particle[] = [];
     let W = 0;
     let H = 0;
@@ -81,9 +107,9 @@ export default function EmblemParticles({ src, className = '' }: { src: string; 
       octx.drawImage(img, 0, 0, iw, ih);
       const data = octx.getImageData(0, 0, iw, ih).data;
 
-      // Fewer, larger dots on small screens keep phones smooth.
-      const step = W < 420 ? 4 : 3;
-      dot = step - 1;
+      // Fewer, larger dots on small screens keep phones smooth; `fine` logos stay dense and gap-free.
+      const step = fine ? 2 : W < 420 ? 4 : 3;
+      dot = fine ? step : step - 1;
       const next: Particle[] = [];
       for (let y = 0; y < ih; y += step) {
         for (let x = 0; x < iw; x += step) {
@@ -97,7 +123,7 @@ export default function EmblemParticles({ src, className = '' }: { src: string; 
             : prev
               ? { x: prev.x, y: prev.y }
               : { x: W / 2 + (Math.random() - 0.5) * W * 1.4, y: H / 2 + (Math.random() - 0.5) * H * 1.4 };
-          next.push({ hx, hy, ...start, vx: 0, vy: 0, c: nearest(data[i], data[i + 1], data[i + 2]), seed: Math.random() * Math.PI * 2 });
+          next.push({ hx, hy, ...start, vx: 0, vy: 0, c: nearest(colors, data[i], data[i + 1], data[i + 2]), seed: Math.random() * Math.PI * 2 });
         }
       }
       particles = next;
@@ -112,13 +138,13 @@ export default function EmblemParticles({ src, className = '' }: { src: string; 
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, W, H);
 
-      const cx = W / 2;
-      const turn = reduce ? 1 : 0.94 + 0.06 * Math.cos(t * 0.00045); // a slow "breathing" turn
       const R = Math.max(60, W * 0.16);
+      // A tiny shimmer while idle (none for `fine` logos, so their text stays sharp).
+      const wobble = fine ? 0 : 0.6;
       for (const p of particles) {
         if (!reduce) {
-          const tx = cx + (p.hx - cx) * turn + Math.sin(t * 0.0012 + p.seed) * 0.6;
-          const ty = p.hy + Math.cos(t * 0.001 + p.seed) * 0.6;
+          const tx = p.hx + Math.sin(t * 0.0012 + p.seed) * wobble;
+          const ty = p.hy + Math.cos(t * 0.001 + p.seed) * wobble;
           p.vx += (tx - p.x) * 0.045;
           p.vy += (ty - p.y) * 0.045;
           if (pointer.active) {
@@ -138,10 +164,11 @@ export default function EmblemParticles({ src, className = '' }: { src: string; 
           p.y += p.vy;
         }
       }
-      ctx.globalCompositeOperation = 'lighter';
-      for (let c = 0; c < FILL.length; c += 1) {
-        ctx.fillStyle = FILL[c];
-        ctx.globalAlpha = c === 5 ? 0.55 : 0.9;
+      // Glowy additive blend for the emblem; plain painting for `fine` logos so black text stays black.
+      ctx.globalCompositeOperation = fine ? 'source-over' : 'lighter';
+      for (let c = 0; c < fill.length; c += 1) {
+        ctx.fillStyle = fill[c];
+        ctx.globalAlpha = fine ? 1 : c === fill.length - 1 ? 0.55 : 0.9;
         for (const p of particles) if (p.c === c) ctx.fillRect(p.x, p.y, dot, dot);
       }
       ctx.globalAlpha = 1;
@@ -212,11 +239,11 @@ export default function EmblemParticles({ src, className = '' }: { src: string; 
       canvas.removeEventListener('pointerup', leave);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [src]);
+  }, [src, palette, fine]);
 
   return (
     <div ref={wrapRef} className={`relative ${className}`}>
-      <canvas ref={canvasRef} className="absolute inset-0 touch-pan-y" role="img" aria-label="The DeMolay emblem, drawn in glowing particles" />
+      <canvas ref={canvasRef} className="absolute inset-0 touch-pan-y" role="img" aria-label={label} />
     </div>
   );
 }
