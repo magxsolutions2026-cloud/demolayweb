@@ -88,7 +88,9 @@ export default function ShopGrid({ items }: { items: PublicCampaign[] }) {
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col gap-1 p-4">
-                  <p className="truncate font-mono text-[0.6rem] uppercase tracking-[0.18em] text-gold/70">{c.name}</p>
+                  {c.name.trim().toLowerCase() !== p.name.trim().toLowerCase() ? (
+                    <p className="truncate font-mono text-[0.6rem] uppercase tracking-[0.18em] text-gold/70">{c.name}</p>
+                  ) : null}
                   <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground md:text-base">{p.name}</h3>
                   <p className="mt-auto pt-2 font-serif text-lg font-bold text-gold md:text-xl">{peso(p.price)}</p>
                 </div>

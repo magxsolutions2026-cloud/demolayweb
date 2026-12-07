@@ -81,18 +81,28 @@ export type CampaignInput = {
 
 /** Returns the parsed body, or an error message for the admin. */
 export function parseCampaignBody(body: Record<string, unknown>): CampaignInput | string {
-  const name = sanitizeTitle(body.name);
-  if (!name) return 'Give the fundraiser a name.';
+  const campaignType = parseCampaignType(body.campaign_type) || 'general';
+  const firstProduct = (Array.isArray(body.products) ? body.products[0] : null) as Record<string, unknown> | null;
+  // A product sale has one item, so its name doubles as the fundraiser name.
+  const name = sanitizeTitle(body.name) || (campaignType === 'sale' ? sanitizeTitle(firstProduct?.name) : '');
+  if (!name) return campaignType === 'sale' ? 'Give the item a name.' : 'Give the fundraiser a name.';
 
-  const goal = parseAmount(body.goal_amount);
-  if (goal === null || goal === 0) return 'Enter a goal amount above zero.';
+  const goalRaw = String(body.goal_amount ?? '').trim();
+  let goal = parseAmount(body.goal_amount);
+  if (campaignType === 'sale' && goalRaw === '') {
+    // Optional for sales: default to selling out the stock (0 when stock is unlimited).
+    const price = parseAmount(firstProduct?.price) ?? 0;
+    const stock = Number.parseInt(String(firstProduct?.stock_limit ?? ''), 10);
+    goal = Number.isInteger(stock) && stock > 0 ? Math.round(price * stock * 100) / 100 : 0;
+  } else if (goal === null || goal === 0) {
+    return 'Enter a goal amount above zero.';
+  }
 
   const start = parseDateOnly(body.start_date);
   const end = parseDateOnly(body.end_date);
   if (!start || !end) return 'Pick a start and end date.';
   if (end < start) return 'The end date must be on or after the start date.';
 
-  const campaignType = parseCampaignType(body.campaign_type) || 'general';
   const imageUrls = parseCampaignImageUrls(body.image_urls, body.cover_image_url);
 
   const products: ProductInput[] = [];

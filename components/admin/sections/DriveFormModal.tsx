@@ -177,7 +177,7 @@ function ProductCard({
         />
         <div className="grid gap-3">
           <div className="grid grid-cols-[1fr_120px] gap-3">
-            <AdminField label="Product name" htmlFor={`${id}-name`} required>
+            <AdminField label="Item name" htmlFor={`${id}-name`} required>
               <input
                 id={`${id}-name`}
                 className={adminInputClass()}
@@ -404,7 +404,8 @@ export function DriveFormModal({
     if (uploading) return;
     const status = statusOverride ?? form.status;
     const payload = {
-      name: form.name,
+      // A product sale has one item, so the item name is the fundraiser name.
+      name: isSale ? form.product.name : form.name,
       slug: form.slug,
       campaign_type: form.campaign_type,
       status,
@@ -446,13 +447,18 @@ export function DriveFormModal({
   };
 
   const canPublish = !campaign || campaign.status === 'draft';
+  const autoGoal = (() => {
+    const price = Number(form.product.price) || 0;
+    const stock = Number.parseInt(form.product.stock_limit, 10);
+    return Number.isInteger(stock) && stock > 0 ? Math.round(price * stock * 100) / 100 : 0;
+  })();
 
   return (
     <DashboardModal
       open
       onClose={() => !saving && !uploading && onClose()}
       title={campaign ? 'Edit fundraiser' : 'New fundraiser'}
-      description={isSale ? 'One product per fundraiser. It shows on the home page while the fundraiser is Active.' : 'A donation fundraiser tracks money toward a goal.'}
+      description={isSale ? 'One item per fundraiser. It shows in the Shop while orders are open.' : 'A donation fundraiser tracks money toward a goal.'}
       size="xl"
       footer={
         <>
@@ -505,39 +511,30 @@ export function DriveFormModal({
           ))}
         </div>
 
+        {isSale ? (
+          <section className="grid gap-3">
+            <div className="flex items-center gap-2">
+              <Gift className="h-4 w-4 text-gold" />
+              <span className="cs-tile-title">Item</span>
+              <span className="text-xs text-white/45">What this fundraiser sells</span>
+            </div>
+            <ProductCard product={form.product} onChange={patchProduct} onBusyChange={setBusy} />
+          </section>
+        ) : null}
+
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <AdminField label="Fundraiser name" htmlFor="dr-name" required className="md:col-span-2">
-            <input
-              id="dr-name"
-              autoFocus={!campaign}
-              className={adminInputClass()}
-              value={form.name}
-              placeholder="e.g. Brotherhood Merch 2026"
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            />
-          </AdminField>
-          <AdminField label="Goal ₱" htmlFor="dr-goal" required>
-            <input
-              id="dr-goal"
-              inputMode="decimal"
-              className={adminInputClass()}
-              value={form.goal_amount}
-              placeholder="20000"
-              onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value.replace(/[^0-9.]/g, '') }))}
-            />
-          </AdminField>
-          <AdminField label="Status" htmlFor="dr-status">
-            <select
-              id="dr-status"
-              className={adminInputClass()}
-              value={form.status}
-              onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as CampaignItem['status'] }))}
-            >
-              <option value="draft">Draft — hidden</option>
-              <option value="active">Active — open for orders</option>
-              <option value="completed">Completed — closed</option>
-            </select>
-          </AdminField>
+          {!isSale ? (
+            <AdminField label="Fundraiser name" htmlFor="dr-name" required className="md:col-span-2">
+              <input
+                id="dr-name"
+                autoFocus={!campaign}
+                className={adminInputClass()}
+                value={form.name}
+                placeholder="e.g. Christmas outreach 2026"
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              />
+            </AdminField>
+          ) : null}
           <AdminField label="Orders open" htmlFor="dr-start" required>
             <input
               id="dr-start"
@@ -556,39 +553,45 @@ export function DriveFormModal({
               onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))}
             />
           </AdminField>
-          <AdminField label="Short pitch (shown on the home page)" htmlFor="dr-sum" className="md:col-span-2">
-            <textarea
-              id="dr-sum"
-              rows={2}
-              maxLength={600}
+          <AdminField label={isSale ? 'Goal ₱ (optional)' : 'Goal ₱'} htmlFor="dr-goal" required={!isSale}>
+            <input
+              id="dr-goal"
+              inputMode="decimal"
               className={adminInputClass()}
-              value={form.summary}
-              placeholder="Every purchase funds our chapter's community service projects."
-              onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
+              value={form.goal_amount}
+              placeholder={isSale ? (autoGoal ? `${autoGoal} (price × stock)` : 'Leave empty if none') : '20000'}
+              onChange={(e) => setForm((f) => ({ ...f, goal_amount: e.target.value.replace(/[^0-9.]/g, '') }))}
             />
           </AdminField>
-          <AdminField label="Details, payment and pickup info" htmlFor="dr-desc" className="md:col-span-2">
-            <textarea
-              id="dr-desc"
-              rows={3}
-              className={adminInputClass()}
-              value={form.description}
-              placeholder="Pay cash or GCash to any officer. Claim at the chapter hall on Saturdays."
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            />
-          </AdminField>
+          {campaign ? (
+            <AdminField label="Status" htmlFor="dr-status">
+              <select
+                id="dr-status"
+                className={adminInputClass()}
+                value={form.status}
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as CampaignItem['status'] }))}
+              >
+                <option value="draft">Draft — hidden</option>
+                <option value="active">Active — open for orders</option>
+                <option value="completed">Completed — closed</option>
+              </select>
+            </AdminField>
+          ) : null}
+          {!isSale ? (
+            <AdminField label="Short description" htmlFor="dr-sum" className="md:col-span-2">
+              <textarea
+                id="dr-sum"
+                rows={2}
+                maxLength={600}
+                className={adminInputClass()}
+                value={form.summary}
+                placeholder="Every peso goes to our community service projects."
+                onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
+              />
+            </AdminField>
+          ) : null}
         </section>
 
-        {isSale ? (
-          <section className="grid gap-3">
-            <div className="flex items-center gap-2">
-              <Gift className="h-4 w-4 text-gold" />
-              <span className="cs-tile-title">Product</span>
-              <span className="text-xs text-white/45">What this fundraiser sells</span>
-            </div>
-            <ProductCard product={form.product} onChange={patchProduct} onBusyChange={setBusy} />
-          </section>
-        ) : null}
 
         {isSale ? (
           <section className="grid gap-3">

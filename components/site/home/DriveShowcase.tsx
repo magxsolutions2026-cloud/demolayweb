@@ -30,7 +30,9 @@ export function DriveSlide({ campaign }: { campaign: PublicCampaign }) {
       </div>
 
       <div className="relative flex flex-col p-6 md:p-10">
-        <p className="font-mono text-[0.65rem] uppercase tracking-[0.26em] text-gold/80">{campaign.name}</p>
+        {campaign.name.trim().toLowerCase() !== product.name.trim().toLowerCase() ? (
+          <p className="font-mono text-[0.65rem] uppercase tracking-[0.26em] text-gold/80">{campaign.name}</p>
+        ) : null}
         <h3 className="mt-3 font-serif text-3xl font-bold leading-tight text-foreground md:text-[2.6rem]">{product.name}</h3>
 
         <div className="mt-4 flex items-end gap-3">

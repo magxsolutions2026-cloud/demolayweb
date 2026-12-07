@@ -43,7 +43,8 @@ export default async function ShopPage() {
             <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold/25 blur-3xl" aria-hidden />
             <div className="relative flex flex-col justify-center gap-4 p-7 md:p-12">
               <p className="font-mono text-[0.65rem] uppercase tracking-[0.26em] text-amber-100/80">
-                {featured.is_open ? 'Now open' : 'Coming soon'} · {featured.name}
+                {featured.is_open ? 'Now open' : 'Coming soon'}
+                {featured.name.trim().toLowerCase() !== fp.name.trim().toLowerCase() ? ` · ${featured.name}` : ''}
               </p>
               <h2 className="font-serif text-3xl font-bold leading-tight text-white md:text-5xl">{fp.name}</h2>
               <p className="inline-flex items-center gap-2 text-sm text-amber-50/80">
