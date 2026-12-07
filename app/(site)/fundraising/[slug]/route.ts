@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-/** Ordering now happens on the home page card; old drive links land there. */
-export function GET(request: Request) {
-  return NextResponse.redirect(new URL('/#shop', request.url), 307);
+/** Old fundraiser links now open the item in the Chapter Shop. */
+export async function GET(request: Request, ctx: { params: Promise<{ slug: string }> }) {
+  const { slug } = await ctx.params;
+  return NextResponse.redirect(new URL(`/shop/${encodeURIComponent(slug)}`, request.url), 308);
 }

@@ -155,14 +155,14 @@ const CAMPAIGN_SELECT = `SELECT c.id, c.name, c.slug, c.summary, c.description, 
 FROM campaigns c`;
 
 /** Product sales that are live (or opening soon) — what the landing page shows. */
-export async function loadActiveCampaigns(): Promise<PublicCampaign[]> {
+export async function loadActiveCampaigns(limit = 6): Promise<PublicCampaign[]> {
   try {
     const rows = await query(
       `${CAMPAIGN_SELECT}
        WHERE c.campaign_type = 'sale' AND c.status = 'active' AND c.slug IS NOT NULL AND c.end_date >= ?
        ORDER BY c.start_date ASC, c.id DESC
-       LIMIT 6`,
-      [todayIsoDate()],
+       LIMIT ?`,
+      [todayIsoDate(), Math.max(1, Math.min(48, Math.floor(limit)))],
     );
     const products = await loadProducts(rows.map((r) => Number(r.id)), true);
     return rows.map((r) => toPublicCampaign(r, products)).filter((c) => c.products.length > 0);

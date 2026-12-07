@@ -15,7 +15,7 @@ const fmt = (ymd: string) => dateFmt.format(new Date(`${ymd.slice(0, 10)}T00:00:
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** One drive: framed product case on the left, spec sheet with ordering and goal tracker on the right. */
-function DriveSlide({ campaign }: { campaign: PublicCampaign }) {
+export function DriveSlide({ campaign }: { campaign: PublicCampaign }) {
   const product = campaign.products[0];
   const soldOut = product.remaining === 0;
   const status = soldOut ? 'Sold out' : campaign.is_open ? 'Taking orders' : `Opens ${fmt(campaign.start_date)}`;
