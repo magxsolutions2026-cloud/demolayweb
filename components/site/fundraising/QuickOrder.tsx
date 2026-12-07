@@ -5,7 +5,7 @@ import { Check, CheckCircle2, Copy, Download, IdCard, ImagePlus, Minus, Plus, X 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { CampaignProduct, PaymentMethod, PublicCampaign } from '@/lib/campaigns';
-import { CHAPTERS } from '@/lib/chapters';
+import { ChapterInput } from '@/components/ChapterInput';
 import { shrinkImage } from '@/lib/shrinkImage';
 import { framedBackgroundStyle } from '@/lib/imageFraming';
 import { peso } from './format';
@@ -25,103 +25,6 @@ type Selection = { option: string | null; quantity: number };
 const fieldClass =
   'w-full rounded-xl bg-black/40 px-3.5 py-2.5 text-sm text-foreground ring-1 ring-white/10 outline-none transition placeholder:text-foreground/30 focus:ring-gold/60';
 const labelClass = 'grid gap-1.5 text-xs uppercase tracking-[0.14em] text-foreground/55';
-
-const fold = (v: string) =>
-  v
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[.\-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const SEARCHABLE = CHAPTERS.map((name) => ({ name, key: fold(name), no: name.match(/(\d+)$/)?.[1] ?? '' }));
-
-/** Free-text chapter field with suggestions from the chapter list (matches names or the chapter number). */
-function ChapterInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [focused, setFocused] = useState(false);
-  const [active, setActive] = useState(0);
-
-  const matches = useMemo(() => {
-    const q = fold(value);
-    if (!q) return [];
-    const digits = q.replace(/\D/g, '');
-    const words = q.split(' ').filter((w) => w && w !== 'chapter' && w !== 'no');
-    return SEARCHABLE.filter((c) =>
-      digits && /^\d+$/.test(q.replace(/\s|no/g, '')) ? c.no === digits || c.no.startsWith(digits) : words.every((w) => c.key.includes(w)),
-    )
-      .filter((c) => c.name !== value)
-      .slice(0, 8);
-  }, [value]);
-
-  const show = focused && matches.length > 0;
-  const pick = (name: string) => {
-    onChange(name);
-    setFocused(false);
-  };
-
-  return (
-    <div className="relative">
-      <input
-        required
-        role="combobox"
-        aria-expanded={show}
-        aria-controls="chapter-suggestions"
-        aria-autocomplete="list"
-        autoComplete="off"
-        placeholder="Type your chapter name or number"
-        className={fieldClass}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setActive(0);
-          setFocused(true);
-        }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setTimeout(() => setFocused(false), 120)}
-        onKeyDown={(e) => {
-          if (!show) return;
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setActive((i) => Math.min(matches.length - 1, i + 1));
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setActive((i) => Math.max(0, i - 1));
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            pick(matches[active].name);
-          } else if (e.key === 'Escape') {
-            e.stopPropagation();
-            setFocused(false);
-          }
-        }}
-      />
-      {show ? (
-        <ul
-          id="chapter-suggestions"
-          role="listbox"
-          className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl bg-[#17110f] py-1 text-sm normal-case tracking-normal shadow-2xl ring-1 ring-gold/30"
-        >
-          {matches.map((c, i) => (
-            <li
-              key={c.name}
-              role="option"
-              aria-selected={i === active}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(c.name);
-              }}
-              onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3.5 py-2 ${i === active ? 'bg-gold/15 text-gold' : 'text-foreground/80'}`}
-            >
-              {c.name}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
@@ -518,7 +421,7 @@ function OrderModal({
               </label>
               <label className={labelClass}>
                 Chapter *
-                <ChapterInput value={form.chapter} onChange={(chapter) => setForm({ ...form, chapter })} />
+                <ChapterInput required className={fieldClass} placeholder="Type your chapter name or number" value={form.chapter} onChange={(chapter) => setForm({ ...form, chapter })} />
               </label>
               <label className={labelClass}>
                 Email *

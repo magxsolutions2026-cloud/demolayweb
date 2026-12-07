@@ -2,6 +2,7 @@
 
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { ChapterInput } from '@/components/ChapterInput';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
@@ -117,7 +118,7 @@ export function NewOrderModal({
           </label>
           <label className={label}>
             Chapter
-            <input className={input} maxLength={255} {...field('chapter')} />
+            <ChapterInput className={input} value={buyer.chapter} onChange={(chapter) => setBuyer((b) => ({ ...b, chapter }))} />
           </label>
           <label className={label}>
             Email (for status emails)
@@ -139,10 +140,12 @@ export function NewOrderModal({
               return (
                 <div key={l.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2">
                   <div className="min-w-0 text-sm">
-                    <div className="truncate text-white">
-                      {p.name}
-                      {l.option ? <span className="text-white/60"> · {p.option_label}: {l.option}</span> : null}
-                    </div>
+                    <div className="truncate text-white" title={p.name}>{p.name}</div>
+                    {l.option ? (
+                      <div className="text-xs font-semibold text-[#d4af37]">
+                        {p.option_label}: {l.option}
+                      </div>
+                    ) : null}
                     <div className="text-xs text-white/50">
                       {peso(p.price)}
                       {p.remaining != null ? ` · ${p.remaining} left` : ''}
