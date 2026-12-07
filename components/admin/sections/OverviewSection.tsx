@@ -84,16 +84,16 @@ export function OverviewSection() {
     return { raised, goal, fromOrders: Math.min(fromOrders, raised), other: Math.max(0, raised - fromOrders), count: active.length };
   }, [drives, orders]);
 
-  /** Petitions + orders per day over the last 14 days. */
+  /** Orders per day over the last 14 days. */
   const daily = useMemo(() => {
     const out = new Array<number>(14).fill(0);
-    for (const v of [...petitioners.map((p) => p.submitted_at), ...orders.map((o) => o.created_at)]) {
+    for (const v of orders.map((o) => o.created_at)) {
       const t = v ? new Date(v).getTime() : NaN;
       const ago = Math.floor((now - t) / DAY_MS);
       if (ago >= 0 && ago < 14) out[13 - ago] += 1;
     }
     return out;
-  }, [petitioners, orders, now]);
+  }, [orders, now]);
 
   const firstName = username.trim().split(/\s+/)[0] || username;
 
@@ -191,11 +191,7 @@ export function OverviewSection() {
 
         <section className="cs-tile flex flex-col p-5 xl:col-span-4">
           <TileHead title="Recent activity" sub="What needs a decision" />
-          <div className="grid grid-cols-2 gap-3">
-            <Link href={`${ADMIN_BASE}/members?status=pending`} className="cs-stat cs-stat-maroon">
-              <strong>{stats.pending.length}</strong>
-              <span>Pending petitions</span>
-            </Link>
+          <div className="grid gap-3">
             <Link href={`${ADMIN_BASE}/orders?status=pending`} className="cs-stat cs-stat-gold">
               <strong>{stats.unpaid.length}</strong>
               <span>Unpaid orders</span>
@@ -205,7 +201,7 @@ export function OverviewSection() {
             <Sparkline values={daily} height={80} />
             <p className="cs-label mt-2 flex justify-between">
               <span>14 days ago</span>
-              <span>Petitions + orders per day</span>
+              <span>Orders per day</span>
               <span>Today</span>
             </p>
           </div>
