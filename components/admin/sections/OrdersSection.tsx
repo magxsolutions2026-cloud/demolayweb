@@ -1,16 +1,17 @@
 'use client';
 
-import { ArrowLeftRight, Ban, CheckCheck, ClipboardList, Download, Hammer, HandCoins, Mail, PackageCheck, Printer, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Ban, Plus, CheckCheck, ClipboardList, Download, Hammer, HandCoins, Mail, PackageCheck, Printer, Receipt, Timer, Undo2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
+import { NewOrderModal } from '@/components/admin/funds/NewOrderModal';
 import { OrderPrintPreview } from '@/components/admin/funds/OrderPrintPreview';
 import { exportOrdersCsv, itemLabel, peso, pickupSummary } from '@/components/admin/funds/orderExports';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
-import type { CampaignOrderItem, OrderStatus } from '@/components/admin/types';
+import type { CampaignOrderItem, CampaignProductItem, OrderStatus } from '@/components/admin/types';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
 import { DetailsDrawer } from '@/components/admin/ui/DetailsDrawer';
 import { KpiTile } from '@/components/admin/ui/KpiTile';
@@ -98,6 +99,7 @@ type DriveRow = {
   end_date: string | null;
   cover_image_url: string | null;
   created_at?: string;
+  products?: CampaignProductItem[];
 };
 
 const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
@@ -118,7 +120,8 @@ function driveState(d: DriveRow | undefined, today: string): DriveCard['state'] 
 const PREVIOUS: Partial<Record<OrderStatus, OrderStatus>> = { paid: 'pending', ready: 'paid', claimed: 'ready', cancelled: 'pending' };
 
 export function OrdersSection() {
-  const { orders, updateOrders, booting } = useAdminData();
+  const { orders, updateOrders, booting, refresh, fundsRefreshSignal } = useAdminData();
+  const [newOrderOpen, setNewOrderOpen] = useState(false);
   const { toast } = useAdminToast();
   const { params, set } = useQueryState();
   const [selected, setSelected] = useState<number[]>([]);
@@ -140,7 +143,7 @@ export function OrdersSection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fundsRefreshSignal]);
 
   /** Product-sale drives plus any drive that has orders, with what needs attention in each. */
   const driveCards = useMemo<DriveCard[]>(() => {
@@ -199,6 +202,10 @@ export function OrdersSection() {
   /** Keeps the current drive (or "all") on links within Orders. */
   const driveQuery = allDrives ? '&drive=all' : driveId ? `&drive=${driveId}` : '';
 
+  const newOrderDrive = useMemo(() => {
+    const row = driveId ? driveRows?.find((d) => d.id === driveId) : undefined;
+    return row && row.campaign_type === 'sale' ? { id: row.id, name: row.name, products: row.products ?? [] } : null;
+  }, [driveRows, driveId]);
   const scoped = useMemo(() => (driveId ? orders.filter((o) => o.campaign_id === driveId) : orders), [orders, driveId]);
 
   const stats = useMemo(() => {
@@ -370,6 +377,11 @@ export function OrdersSection() {
         lead="Mark paid when the money arrives, ready when the item is done, and claimed when the buyer has it. Buyers are emailed at each step."
         actions={
           <>
+            {newOrderDrive ? (
+              <button type="button" className="cs-btn cs-btn-primary" onClick={() => setNewOrderOpen(true)}>
+                <Plus /> New order
+              </button>
+            ) : null}
             {driveCards.length > 1 ? (
               <button type="button" className="cs-btn cs-btn-ghost" onClick={() => set({ drive: null, status: null, order: null })}>
                 <ArrowLeftRight /> Change fundraiser
@@ -724,6 +736,7 @@ export function OrdersSection() {
           setCancelIds([]);
         }}
       />
+      <NewOrderModal open={newOrderOpen} drive={newOrderDrive} onClose={() => setNewOrderOpen(false)} onSaved={() => void refresh()} />
       {printOpen ? (
         <OrderPrintPreview
           onClose={() => setPrintOpen(false)}

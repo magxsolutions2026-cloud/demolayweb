@@ -4,8 +4,16 @@ import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { requireAdmin, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { execute, query } from '@/lib/db';
+import { OrderError, parseOrderLines, placeCampaignOrder } from '@/lib/campaignOrders';
 import { logFundActivity } from '@/lib/fundActivityLog';
-import { parseOrderStatus, sanitizeText } from '@/lib/fundsValidation';
+import {
+  looksLikeEmail,
+  parseOrderStatus,
+  sanitizeEmail,
+  sanitizePhone,
+  sanitizeText,
+  sanitizeTitle,
+} from '@/lib/fundsValidation';
 import { sendOrderUpdateEmail, type OrderUpdateKind } from '@/lib/orderEmail';
 import { signedUrls } from '@/lib/storage';
 
@@ -75,6 +83,67 @@ export async function GET(request: Request) {
   });
 }
 
+/**
+ * Admin records an order by hand (walk-in, chat, phone). Email is optional; the order can start as paid.
+ * Body: { campaign_id, name, chapter?, email?, phone?, notes?, admin_note?, status?: 'pending'|'paid', items }
+ */
+export async function POST(request: Request) {
+  const admin = await requireAdminSession(request);
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  const campaignId = Number(body.campaign_id);
+  const [campaign] = Number.isInteger(campaignId)
+    ? await query<{ id: number; name: string; campaign_type: string }>(
+        'SELECT id, name, campaign_type FROM campaigns WHERE id = ? LIMIT 1',
+        [campaignId],
+      )
+    : [];
+  if (!campaign || campaign.campaign_type !== 'sale') {
+    return NextResponse.json({ error: 'Choose a fundraiser that sells items.' }, { status: 404 });
+  }
+
+  const name = sanitizeTitle(body.name);
+  const chapter = sanitizeTitle(body.chapter) || null;
+  const email = sanitizeEmail(body.email);
+  const phone = sanitizePhone(body.phone) || null;
+  const notes = sanitizeText(body.notes).slice(0, 1000) || null;
+  const adminNote = sanitizeText(body.admin_note).slice(0, 1000) || null;
+  const status = body.status === 'paid' ? 'paid' : 'pending';
+
+  if (!name) return NextResponse.json({ error: "Enter the buyer's name." }, { status: 400 });
+  if (email && !looksLikeEmail(email)) return NextResponse.json({ error: 'That email address does not look right.' }, { status: 400 });
+
+  try {
+    const wanted = parseOrderLines(body.items, 500);
+    const result = await placeCampaignOrder(
+      campaign.id,
+      { name, chapter, email: email || '', phone, notes, adminNote },
+      wanted,
+      status,
+    );
+    const itemCount = result.lines.reduce((n, l) => n + l.quantity, 0);
+    await logFundActivity('order', `Admin added order ${result.referenceCode} for ${campaign.name}: ${name}, ${itemCount} item(s)`);
+    await logActivity(request, admin, {
+      action: 'create',
+      entity: 'order',
+      entityId: result.orderId,
+      summary: `Added order ${result.referenceCode} for ${name} (${campaign.name})${status === 'paid' ? ', already paid' : ''}`,
+    });
+    publishAdminRealtime('orders');
+    revalidatePath('/');
+    return NextResponse.json({ ok: true, id: result.orderId, referenceCode: result.referenceCode, total: result.total });
+  } catch (error) {
+    if (error instanceof OrderError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error('[api/admin/funds/orders] POST failed:', error);
+    return NextResponse.json({ error: 'Could not save the order.' }, { status: 500 });
+  }
+}
+
 const EMAIL_CAP = 200;
 
 /** Emails each order's buyer, one at a time. Returns how many were sent / failed. */
@@ -87,7 +156,7 @@ async function emailBuyers(ids: number[], kind: OrderUpdateKind, message: string
   );
   let emailed = 0;
   let failed = 0;
-  for (const row of rows.slice(0, EMAIL_CAP)) {
+  for (const row of rows.filter((r) => r.email).slice(0, EMAIL_CAP)) {
     const sent = await sendOrderUpdateEmail({
       to: row.email,
       buyerName: row.brother_name,
