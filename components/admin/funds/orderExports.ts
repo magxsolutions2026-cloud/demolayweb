@@ -128,16 +128,24 @@ export async function buildOrdersPdf(opts: OrderSheetOptions): Promise<BuiltPdf>
 
   const base = tableBase(doc);
   const sig = opts.show.signature;
+  // One item on the sheet (the usual case: one fundraiser): the title already names it, so the column
+  // shows just the choice (e.g. Size: "L × 1"). Mixed items keep their names.
+  const lines = opts.orders.flatMap((o) => o.items);
+  const oneItem = lines.length > 0 && lines.every((it) => it.product_name === lines[0].product_name);
+  const choiceLabel = lines.find((it) => it.option_label)?.option_label?.trim();
+  const itemsHead = oneItem ? choiceLabel || 'Qty' : 'Items';
+  const itemText = (it: (typeof lines)[number]) =>
+    oneItem ? (it.option_value ? `${it.option_value} × ${it.quantity}` : `× ${it.quantity}`) : `${it.quantity}× ${itemLabel(it)}`;
   autoTable(doc, {
     ...base,
     startY: sectionLabel(doc, 'Orders', y),
-    head: [['#', 'Ref', 'Buyer', 'Items', 'Total', 'Status', ...(sig ? ['Received by'] : [])]],
+    head: [['#', 'Ref', 'Buyer', itemsHead, 'Total', 'Status', ...(sig ? ['Received by'] : [])]],
     body: opts.orders.length
       ? opts.orders.map((o, i) => [
           String(i + 1),
           o.reference_code ?? `#${o.id}`,
           [o.brother_name, opts.show.contact ? [o.buyer_chapter, o.phone].filter(Boolean).join(' · ') : ''].filter(Boolean).join('\n'),
-          o.items.map((it) => `${it.quantity}× ${itemLabel(it)}`).join('\n'),
+          o.items.map(itemText).join('\n'),
           pdfMoney(o.total_amount),
           ORDER_STATUS_TEXT[o.status],
           ...(sig ? [''] : []),

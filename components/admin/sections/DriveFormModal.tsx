@@ -28,8 +28,6 @@ type ProductDraft = {
 const CHOICE_PRESETS: Record<string, string[]> = {
   Size: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
   Color: ['Black', 'White', 'Maroon'],
-  Flavor: [],
-  Design: [],
 };
 
 let keySeq = 0;
@@ -280,7 +278,7 @@ function ProductCard({
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-white/40">No sizes or variants. Turn on for shirts, flavors, colors…</p>
+                <p className="text-xs text-white/40">No sizes or variants. Turn on for sizes or colors.</p>
               )}
             </div>
             <AdminField label="Stock limit" htmlFor={`${id}-stock`}>
