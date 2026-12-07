@@ -1,6 +1,6 @@
 'use client';
 
-import { ExternalLink, HandHeart, Pencil, Plus, ReceiptText, ShoppingBag, Trash2 } from 'lucide-react';
+import { ExternalLink, HandHeart, Pencil, Plus, Printer, ReceiptText, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sendJson, useAdminData } from '@/components/admin/AdminDataProvider';
@@ -8,6 +8,7 @@ import { AdminIconButton } from '@/components/admin/AdminIconButton';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { peso } from '@/components/admin/funds/orderExports';
+import { FundraiserReportPrintPreview } from '@/components/admin/print/FundraiserReportPrintPreview';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import type { CampaignItem } from '@/components/admin/types';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
@@ -30,6 +31,7 @@ export function DrivesSection() {
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [pendingDelete, setPendingDelete] = useState<CampaignItem | null>(null);
+  const [reportFor, setReportFor] = useState<CampaignItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
@@ -134,14 +136,26 @@ export function DrivesSection() {
             <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10">
               <span className="block h-full rounded-full bg-[image:var(--cs-grad)]" style={{ width: `${pct}%` }} />
             </span>
-            {c.expenses > 0 ? (
-              <span className="mt-1 block text-[11px] text-white/45">
-                {peso(c.expenses)} expenses ·{' '}
-                <span className={c.raised - c.expenses >= 0 ? 'text-emerald-300/90' : 'text-rose-300/90'}>
-                  {peso(c.raised - c.expenses)} net
-                </span>
-              </span>
-            ) : null}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'expenses',
+      header: 'Expenses',
+      sortValue: (c) => c.expenses,
+      render: (c) => <span className="tabular-nums text-white/70">{c.expenses > 0 ? peso(c.expenses) : '—'}</span>,
+    },
+    {
+      key: 'profit',
+      header: 'Profit',
+      sortValue: (c) => c.raised - c.expenses,
+      render: (c) => {
+        const profit = c.raised - c.expenses;
+        return (
+          <span className={`font-semibold tabular-nums ${profit >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+            {profit < 0 ? '−' : ''}
+            {peso(Math.abs(profit))}
           </span>
         );
       },
@@ -201,10 +215,13 @@ export function DrivesSection() {
               </Link>
             ) : null}
             {c.campaign_type === 'sale' && c.slug && c.status !== 'draft' ? (
-              <a href="/#shop" target="_blank" rel="noreferrer" className="cs-icon-btn !h-8 !w-8" title="Open public page" aria-label="Open public page">
+              <a href={`/shop/${c.slug}`} target="_blank" rel="noreferrer" className="cs-icon-btn !h-8 !w-8" title="Open public page" aria-label="Open public page">
                 <ExternalLink />
               </a>
             ) : null}
+            <AdminIconButton label="Print report" onClick={() => setReportFor(c)}>
+              <Printer />
+            </AdminIconButton>
             <AdminIconButton label="Edit fundraiser" onClick={() => set({ edit: String(c.id), new: null })}>
               <Pencil />
             </AdminIconButton>
@@ -219,6 +236,7 @@ export function DrivesSection() {
         emptyDescription={loading ? undefined : 'Create a fundraiser, add the products you are selling, and open orders.'}
       />
 
+      {reportFor ? <FundraiserReportPrintPreview campaign={reportFor} onClose={() => setReportFor(null)} /> : null}
       {formOpen ? (
         <DriveFormModal
           key={editing ? `edit-${editing.id}` : 'new'}
