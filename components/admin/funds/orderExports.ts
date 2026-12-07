@@ -139,7 +139,7 @@ export async function buildOrdersPdf(opts: OrderSheetOptions): Promise<BuiltPdf>
   autoTable(doc, {
     ...base,
     startY: sectionLabel(doc, 'Orders', y),
-    head: [['#', 'Ref', 'Buyer', itemsHead, 'Total', 'Status', ...(sig ? ['Received by'] : [])]],
+    head: [['#', 'Ref', 'Name', itemsHead, 'Total', 'Status', ...(sig ? ['Received by'] : [])]],
     body: opts.orders.length
       ? opts.orders.map((o, i) => [
           String(i + 1),
