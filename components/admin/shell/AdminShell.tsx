@@ -152,7 +152,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </span>
           <span className="cs-brand-text">
             <strong>
-              DeMolay <b>No. 47</b>
+              TDLC <b>No. 47</b>
             </strong>
             <em>Admin console</em>
           </span>
