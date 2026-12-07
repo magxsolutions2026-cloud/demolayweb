@@ -1,15 +1,12 @@
 'use client';
 
 import {
-  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   LogOut,
   Menu,
-  Plus,
   Search,
-  UserPlus,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -50,11 +47,6 @@ function writeCollapsed(next: boolean) {
   window.dispatchEvent(new Event(COLLAPSE_EVENT));
 }
 
-const QUICK_ADD = [
-  { href: `${ADMIN_BASE}/events?new=1`, label: 'Event', icon: CalendarPlus },
-  { href: `${ADMIN_BASE}/officers?new=1`, label: 'Officer', icon: UserPlus },
-];
-
 /** Closes a popover when clicking outside its wrapper. */
 function usePopover() {
   const [open, setOpen] = useState(false);
@@ -90,16 +82,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const data = useAdminData();
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const quick = usePopover();
   const account = usePopover();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
 
-  // Navigating closes the mobile drawer and the quick-add menu.
+  // Navigating closes the mobile drawer and the account menu.
   if (lastPath !== pathname) {
     setLastPath(pathname);
     setMobileOpen(false);
-    quick.setOpen(false);
     account.setOpen(false);
   }
 
@@ -116,7 +106,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         setPaletteOpen(true);
       } else if (e.key === 'Escape') {
         setMobileOpen(false);
-        quick.setOpen(false);
         account.setOpen(false);
       }
     };
@@ -236,29 +225,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <LiveDate />
             </span>
             <NotificationBell />
-            <div className="relative" ref={quick.ref}>
-              <button
-                type="button"
-                className="cs-round-cta"
-                aria-label="Quick add"
-                title="Quick add"
-                aria-expanded={quick.open}
-                aria-haspopup="menu"
-                onClick={() => quick.setOpen((v) => !v)}
-              >
-                <Plus />
-              </button>
-              {quick.open ? (
-                <div className="cs-cta-menu cs-menu-right" role="menu">
-                  {QUICK_ADD.map(({ href, label, icon: Icon }) => (
-                    <Link key={href} href={href} role="menuitem">
-                      <Icon />
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              ) : null}
-            </div>
             <div className="relative" ref={account.ref}>
               <button
                 type="button"

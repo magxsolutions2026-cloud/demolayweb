@@ -546,27 +546,6 @@
   font: 500 10px/1 var(--font-mono);
   color: var(--cs-muted);
 }
-.cs-round-cta {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  border: 0;
-  cursor: pointer;
-  color: #140a0c;
-  background: var(--cs-grad);
-  box-shadow: 0 8px 22px -6px rgba(212, 175, 55, 0.55);
-  transition: filter 0.2s, transform 0.2s var(--cs-ease);
-}
-.cs-round-cta:hover {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-}
-.cs-round-cta svg {
-  width: 18px;
-  height: 18px;
-}
 .cs-digital {
   display: inline-flex;
   align-items: center;
