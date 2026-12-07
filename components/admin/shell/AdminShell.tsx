@@ -188,6 +188,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <Icon />
                     <span>{item.label}</span>
                     {count > 0 ? <b className="cs-nav-badge">{count > 99 ? '99+' : count}</b> : null}
+                    {active ? (
+                      // Rail edge bulging out around the current page, with smooth curves into the straight edge.
+                      <svg className="cs-bulge" viewBox="-2 0 16 128" aria-hidden>
+                        <path className="cs-bulge-fill" d="M-2,0 L0,0 C0,30 13,32 13,64 C13,96 0,98 0,128 L-2,128 Z" />
+                        <path className="cs-bulge-edge" d="M0,0 C0,30 13,32 13,64 C13,96 0,98 0,128" />
+                      </svg>
+                    ) : null}
                   </Link>
                 );
               })}
