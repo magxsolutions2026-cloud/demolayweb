@@ -15,7 +15,7 @@ import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminEmptyState } from '@/components/admin/AdminEmptyState';
 import { CommandPalette } from './CommandPalette';
 import { LiveClock, LiveDate } from './LiveClock';
-import { ADMIN_BASE, ADMIN_NAV, ALL_NAV_ITEMS, isNavActive, type BadgeKey } from './nav';
+import { ADMIN_BASE, ADMIN_NAV, ALL_NAV_ITEMS, isNavActive, isNavItemActive, type BadgeKey } from './nav';
 import { NotificationBell } from './NotificationBell';
 
 const COLLAPSE_KEY = 'demolay-admin-rail';
@@ -163,7 +163,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <div key={group.title} className="cs-nav-group">
               <p>{group.title}</p>
               {group.items.map((item) => {
-                const active = isNavActive(item.href, pathname);
+                const active = isNavItemActive(item, pathname);
                 const count = item.badge ? badges[item.badge] : 0;
                 const Icon = item.icon;
                 return (

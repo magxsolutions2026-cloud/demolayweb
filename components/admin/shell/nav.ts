@@ -22,6 +22,8 @@ export type ConsoleNavItem = {
   label: string;
   icon: LucideIcon;
   badge?: BadgeKey;
+  /** Other pages that count as this item (highlight it in the sidebar). */
+  alsoActive?: string[];
 };
 
 export type ConsoleNavGroup = { title: string; items: ConsoleNavItem[] };
@@ -40,8 +42,14 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
   {
     title: 'Finance',
     items: [
-      { href: `${ADMIN_BASE}/fundraisers`, label: 'Fundraisers', icon: ShoppingBag },
-      { href: `${ADMIN_BASE}/orders`, label: 'Orders', icon: ReceiptText, badge: 'orders' },
+      // Orders are reached from each fundraiser row, so the unpaid badge lives on Fundraisers.
+      {
+        href: `${ADMIN_BASE}/fundraisers`,
+        label: 'Fundraisers',
+        icon: ShoppingBag,
+        badge: 'orders',
+        alsoActive: [`${ADMIN_BASE}/orders`],
+      },
       { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
     ],
   },
@@ -55,7 +63,20 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
   },
 ];
 
-export const ALL_NAV_ITEMS = ADMIN_NAV.flatMap((group) => group.items.map((item) => ({ ...item, group: group.title })));
+/** Pages without their own sidebar link; still named in the top bar and found by Ctrl+K search. */
+const HIDDEN_NAV_ITEMS: (ConsoleNavItem & { group: string })[] = [
+  { href: `${ADMIN_BASE}/orders`, label: 'Orders', icon: ReceiptText, group: 'Finance' },
+];
+
+export const ALL_NAV_ITEMS = [
+  ...ADMIN_NAV.flatMap((group) => group.items.map((item) => ({ ...item, group: group.title }))),
+  ...HIDDEN_NAV_ITEMS,
+];
+
+/** Sidebar highlight: the item's own page or any page listed in `alsoActive`. */
+export function isNavItemActive(item: ConsoleNavItem, pathname: string) {
+  return isNavActive(item.href, pathname) || (item.alsoActive ?? []).some((href) => isNavActive(href, pathname));
+}
 
 export function isNavActive(href: string, pathname: string) {
   return href === ADMIN_BASE ? pathname === ADMIN_BASE : pathname === href || pathname.startsWith(`${href}/`);

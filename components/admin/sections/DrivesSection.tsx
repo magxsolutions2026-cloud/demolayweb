@@ -168,7 +168,16 @@ export function DrivesSection() {
         c.campaign_type === 'sale' ? (
           <span className="flex items-center gap-2 text-sm tabular-nums">
             {c.order_count}
-            {c.pending_count > 0 ? <StatusChip tone="amber">{c.pending_count} unpaid</StatusChip> : null}
+            {c.pending_count > 0 ? (
+              <Link
+                href={`${ADMIN_BASE}/orders?drive=${c.id}&status=pending`}
+                onClick={(e) => e.stopPropagation()}
+                title="See unpaid orders"
+                className="rounded-full hover:brightness-125"
+              >
+                <StatusChip tone="amber">{c.pending_count} unpaid</StatusChip>
+              </Link>
+            ) : null}
           </span>
         ) : (
           <span className="text-white/35">—</span>
