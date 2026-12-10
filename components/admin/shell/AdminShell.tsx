@@ -119,6 +119,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const badges: Record<BadgeKey, number> = {
     petitions: data.notifications.unreadPetitions,
     orders: data.notifications.pendingOrders,
+    conclaves: data.conclavePending,
   };
   const current = ALL_NAV_ITEMS.find((item) => isNavActive(item.href, pathname));
   const chapterName = data.landing.hero?.title?.trim() || 'T. De Leon Chapter No. 47';

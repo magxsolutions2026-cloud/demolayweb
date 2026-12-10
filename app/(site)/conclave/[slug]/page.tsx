@@ -1,0 +1,80 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { ConclaveSignup } from '@/components/site/conclave/ConclaveSignup';
+import { feeFor, isRegistrationOpen, kindForToday, LEVEL_LABEL, loadConclave } from '@/lib/conclaves';
+
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ slug: string }> };
+
+async function load(slug: string) {
+  try {
+    return await loadConclave({ slug });
+  } catch (error) {
+    console.error('[conclave] load failed:', error);
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const conclave = await load((await params).slug);
+  if (!conclave) return { title: 'Conclave registration' };
+  return { title: `${conclave.name} · Registration`, description: `Register your chapter's delegates for the ${conclave.name}.` };
+}
+
+const longDay = (ymd: string) =>
+  new Date(`${ymd.slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
+
+export default async function ConclavePage({ params }: Props) {
+  const conclave = await load((await params).slug);
+  if (!conclave) notFound();
+
+  const open = isRegistrationOpen(conclave);
+  const kind = kindForToday(conclave);
+  const dates = conclave.end_date !== conclave.start_date ? `${longDay(conclave.start_date)} – ${longDay(conclave.end_date)}` : longDay(conclave.start_date);
+
+  return (
+    <main className="relative overflow-hidden pb-20 pt-28 md:pt-36">
+      <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-maroon/30 blur-3xl" aria-hidden />
+      <div className="home-container relative mx-auto max-w-3xl">
+        <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">{LEVEL_LABEL[conclave.level]} · Hosted by T. De Leon Chapter No. 47</p>
+        <h1 className="mt-3 font-serif text-3xl font-bold leading-tight md:text-5xl">{conclave.name}</h1>
+        <p className="mt-3 text-foreground/70">
+          {dates}
+          {conclave.venue ? ` · ${conclave.venue}` : ''}
+        </p>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className={`glass rounded-2xl p-4 ${kind === 'early_bird' && open ? 'ring-1 ring-gold/60' : 'opacity-80'}`}>
+            <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/80">Early bird</p>
+            <p className="mt-1 text-2xl font-bold">₱{conclave.early_bird_fee.toLocaleString('en-PH')}</p>
+            <p className="text-xs text-foreground/60">
+              per delegate{conclave.early_bird_until ? `, until ${longDay(conclave.early_bird_until)}` : ''}
+            </p>
+          </div>
+          <div className={`glass rounded-2xl p-4 ${kind === 'walk_in' && open ? 'ring-1 ring-gold/60' : 'opacity-80'}`}>
+            <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/80">Regular / walk-in</p>
+            <p className="mt-1 text-2xl font-bold">₱{conclave.walk_in_fee.toLocaleString('en-PH')}</p>
+            <p className="text-xs text-foreground/60">per delegate</p>
+          </div>
+        </div>
+
+        {conclave.notes ? <p className="mt-6 whitespace-pre-line text-sm text-foreground/75">{conclave.notes}</p> : null}
+
+        {open ? (
+          <ConclaveSignup
+            slug={conclave.slug}
+            fee={feeFor(conclave, kind)}
+            kindLabel={kind === 'early_bird' ? 'Early bird' : 'Regular'}
+            paymentMethods={conclave.payment_methods}
+          />
+        ) : (
+          <div className="glass mt-8 rounded-3xl px-6 py-12 text-center">
+            <p className="font-serif text-2xl font-bold">Online registration is closed.</p>
+            <p className="mt-2 text-foreground/60">Walk-in delegates can still register at the venue.</p>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -75,6 +75,7 @@ function useAdminDataState(username: string) {
   const [officers, setOfficers] = useState<OfficerItem[]>([]);
   const [petitioners, setPetitioners] = useState<PetitionerItem[]>([]);
   const [orders, setOrders] = useState<CampaignOrderItem[]>([]);
+  const [conclavePending, setConclavePending] = useState(0);
   const [admins, setAdmins] = useState<AdminUserItem[]>([]);
   const [landing, setLanding] = useState<LandingData>({});
 
@@ -86,9 +87,11 @@ function useAdminDataState(username: string) {
       if (!opts?.silent) setRefreshing(true);
       try {
         const endpoints = ['landing', 'events', 'officers', 'petitioners', 'accounts'];
-        const [core, ord] = await Promise.all([
+        const [core, ord, conc] = await Promise.all([
           Promise.all(endpoints.map((name) => fetch(`/api/admin/${name}`, { credentials: 'include' }))),
           fetch('/api/admin/funds/orders', { credentials: 'include' }),
+          // Optional: before the conclaves migration runs this fails, and the badge just stays at 0.
+          fetch('/api/admin/conclaves', { credentials: 'include' }).catch(() => null),
         ]);
         const failed = core.flatMap((r, i) => (r.ok ? [] : [`${endpoints[i]} ${r.status}`]));
         if (failed.length) throw new Error(failed.join(', '));
@@ -102,6 +105,10 @@ function useAdminDataState(username: string) {
         setPetitioners(pt.petitioners || []);
         setAdmins(ac.admins || []);
         setOrders(ordJson.orders || []);
+        const concJson = conc?.ok ? await conc.json().catch(() => ({})) : {};
+        setConclavePending(
+          ((concJson.conclaves as { pending?: number }[] | undefined) ?? []).reduce((n, c) => n + Number(c.pending ?? 0), 0),
+        );
         setLoadError('');
       } catch (err) {
         console.error(err);
@@ -366,6 +373,7 @@ function useAdminDataState(username: string) {
     officers,
     petitioners,
     orders,
+    conclavePending,
     updateOrders,
     admins,
     notifications,

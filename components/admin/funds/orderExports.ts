@@ -44,7 +44,7 @@ export function pickupSummary(orders: CampaignOrderItem[]): PickupRow[] {
   );
 }
 
-function download(blob: Blob, filename: string) {
+export function download(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = href;
@@ -66,7 +66,7 @@ export const ORDER_STATUS_TEXT: Record<CampaignOrderItem['status'], string> = {
   cancelled: 'Cancelled',
 };
 
-const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+export const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export function exportOrdersCsv(orders: CampaignOrderItem[], title: string) {
   const header = ['Reference', 'Status', 'Payment ref', 'Name', 'Chapter', 'Email', 'Phone', 'Fundraiser', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];

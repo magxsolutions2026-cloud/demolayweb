@@ -38,6 +38,7 @@ const ENTITY_LABEL: Record<string, string> = {
   petition: 'Member',
   order: 'Order',
   drive: 'Fundraiser',
+  conclave: 'Conclave',
   fund_source: 'Income',
   disbursement: 'Expense',
   term: 'Term report',

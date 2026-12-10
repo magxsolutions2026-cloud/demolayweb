@@ -1,0 +1,338 @@
+import 'server-only';
+
+import { generateReferenceCode, parsePaymentMethods, todayIsoDate, type PaymentMethod } from '@/lib/campaigns';
+import { query, type TxClient } from '@/lib/db';
+import { parseAmount, parseDateOnly, sanitizeSlug, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
+
+export const CONCLAVE_LEVELS = ['national', 'luzon_jurisdictional', 'region_ii'] as const;
+export type ConclaveLevel = (typeof CONCLAVE_LEVELS)[number];
+export const LEVEL_LABEL: Record<ConclaveLevel, string> = {
+  national: 'National Conclave',
+  luzon_jurisdictional: 'Luzon Jurisdictional Conclave',
+  region_ii: 'Region II Conclave',
+};
+
+export const REGISTRATION_KINDS = ['early_bird', 'walk_in'] as const;
+export type RegistrationKind = (typeof REGISTRATION_KINDS)[number];
+export const REGISTRATION_STATUSES = ['pending', 'paid', 'cancelled'] as const;
+export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
+export const DELEGATE_ROLES = ['delegate', 'advisor', 'observer'] as const;
+export type DelegateRole = (typeof DELEGATE_ROLES)[number];
+
+const MAX_DELEGATES = 60;
+
+export type Conclave = {
+  id: number;
+  name: string;
+  slug: string;
+  level: ConclaveLevel;
+  venue: string | null;
+  start_date: string;
+  end_date: string;
+  early_bird_fee: number;
+  early_bird_until: string | null;
+  walk_in_fee: number;
+  registration_open: boolean;
+  payment_methods: PaymentMethod[];
+  notes: string | null;
+};
+
+export type ConclaveSummary = Conclave & {
+  chapters: number;
+  delegates: number;
+  pending: number;
+  expected: number;
+  collected: number;
+};
+
+export type Delegate = { id: number; full_name: string; role: DelegateRole; fee: number; checked_in_at: string | null };
+
+export type Registration = {
+  id: number;
+  conclave_id: number;
+  reference_code: string;
+  chapter_name: string;
+  contact_name: string;
+  email: string | null;
+  phone: string | null;
+  kind: RegistrationKind;
+  status: RegistrationStatus;
+  total_amount: number;
+  payment_ref: string | null;
+  payment_submitted_at: string | null;
+  paid_at: string | null;
+  admin_note: string | null;
+  created_at: string;
+  payment_proof_path: string | null;
+  delegates: Delegate[];
+};
+
+const CONCLAVE_COLUMNS = `c.id, c.name, c.slug, c.level, c.venue, c.start_date, c.end_date, c.early_bird_fee, c.early_bird_until,
+  c.walk_in_fee, c.registration_open, c.payment_methods, c.notes`;
+
+function toConclave(row: Record<string, unknown>): Conclave {
+  return {
+    id: Number(row.id),
+    name: String(row.name),
+    slug: String(row.slug),
+    level: (CONCLAVE_LEVELS as readonly string[]).includes(String(row.level)) ? (row.level as ConclaveLevel) : 'region_ii',
+    venue: (row.venue as string | null) ?? null,
+    start_date: String(row.start_date),
+    end_date: String(row.end_date),
+    early_bird_fee: Number(row.early_bird_fee ?? 0),
+    early_bird_until: (row.early_bird_until as string | null) ?? null,
+    walk_in_fee: Number(row.walk_in_fee ?? 0),
+    registration_open: !!row.registration_open,
+    payment_methods: parsePaymentMethods(row.payment_methods),
+    notes: (row.notes as string | null) ?? null,
+  };
+}
+
+export async function loadConclaves(): Promise<ConclaveSummary[]> {
+  const rows = await query(
+    `SELECT ${CONCLAVE_COLUMNS},
+            (SELECT COUNT(*) FROM conclave_registrations r WHERE r.conclave_id = c.id AND r.status <> 'cancelled') AS chapters,
+            (SELECT COUNT(*) FROM conclave_delegates d JOIN conclave_registrations r ON r.id = d.registration_id
+              WHERE r.conclave_id = c.id AND r.status <> 'cancelled') AS delegates,
+            (SELECT COUNT(*) FROM conclave_registrations r WHERE r.conclave_id = c.id AND r.status = 'pending') AS pending,
+            (SELECT COALESCE(SUM(r.total_amount), 0) FROM conclave_registrations r WHERE r.conclave_id = c.id AND r.status <> 'cancelled') AS expected,
+            (SELECT COALESCE(SUM(r.total_amount), 0) FROM conclave_registrations r WHERE r.conclave_id = c.id AND r.status = 'paid') AS collected
+     FROM conclaves c
+     ORDER BY c.start_date DESC, c.id DESC`,
+  );
+  return rows.map((row) => ({
+    ...toConclave(row),
+    chapters: Number(row.chapters ?? 0),
+    delegates: Number(row.delegates ?? 0),
+    pending: Number(row.pending ?? 0),
+    expected: Number(row.expected ?? 0),
+    collected: Number(row.collected ?? 0),
+  }));
+}
+
+export async function loadConclave(by: { id: number } | { slug: string }): Promise<Conclave | null> {
+  const [row] = 'id' in by
+    ? await query(`SELECT ${CONCLAVE_COLUMNS} FROM conclaves c WHERE c.id = ? LIMIT 1`, [by.id])
+    : await query(`SELECT ${CONCLAVE_COLUMNS} FROM conclaves c WHERE c.slug = ? LIMIT 1`, [by.slug]);
+  return row ? toConclave(row) : null;
+}
+
+export async function loadRegistrations(conclaveId: number): Promise<Registration[]> {
+  const regs = await query(
+    `SELECT id, conclave_id, reference_code, chapter_name, contact_name, email, phone, kind, status, total_amount,
+            payment_ref, payment_proof_path, payment_submitted_at, paid_at, admin_note, created_at
+     FROM conclave_registrations WHERE conclave_id = ? ORDER BY created_at DESC, id DESC`,
+    [conclaveId],
+  );
+  const dels = await query(
+    `SELECT d.id, d.registration_id, d.full_name, d.role, d.fee, d.checked_in_at
+     FROM conclave_delegates d JOIN conclave_registrations r ON r.id = d.registration_id
+     WHERE r.conclave_id = ? ORDER BY d.id ASC`,
+    [conclaveId],
+  );
+  const byReg = new Map<number, Delegate[]>();
+  for (const d of dels) {
+    const list = byReg.get(Number(d.registration_id)) ?? [];
+    list.push({
+      id: Number(d.id),
+      full_name: String(d.full_name),
+      role: d.role as DelegateRole,
+      fee: Number(d.fee ?? 0),
+      checked_in_at: d.checked_in_at ? String(d.checked_in_at) : null,
+    });
+    byReg.set(Number(d.registration_id), list);
+  }
+  return regs.map((r) => ({
+    id: Number(r.id),
+    conclave_id: Number(r.conclave_id),
+    reference_code: String(r.reference_code),
+    chapter_name: String(r.chapter_name),
+    contact_name: String(r.contact_name),
+    email: (r.email as string | null) ?? null,
+    phone: (r.phone as string | null) ?? null,
+    kind: r.kind as RegistrationKind,
+    status: r.status as RegistrationStatus,
+    total_amount: Number(r.total_amount ?? 0),
+    payment_ref: (r.payment_ref as string | null) ?? null,
+    payment_proof_path: (r.payment_proof_path as string | null) ?? null,
+    payment_submitted_at: r.payment_submitted_at ? String(r.payment_submitted_at) : null,
+    paid_at: r.paid_at ? String(r.paid_at) : null,
+    admin_note: (r.admin_note as string | null) ?? null,
+    created_at: String(r.created_at),
+    delegates: byReg.get(Number(r.id)) ?? [],
+  }));
+}
+
+/** Early bird while today is on or before the cut-off date; walk-in after. */
+export function kindForToday(c: Conclave, today = todayIsoDate()): RegistrationKind {
+  return c.early_bird_until && today <= c.early_bird_until ? 'early_bird' : 'walk_in';
+}
+
+export function feeFor(c: Conclave, kind: RegistrationKind) {
+  return kind === 'early_bird' ? c.early_bird_fee : c.walk_in_fee;
+}
+
+/** Public sign-up is allowed while registration is open and the conclave has not ended. */
+export function isRegistrationOpen(c: Conclave, today = todayIsoDate()) {
+  return c.registration_open && today <= c.end_date;
+}
+
+export type ConclaveInput = Omit<Conclave, 'id' | 'payment_methods'> & { payment_methods: PaymentMethod[] };
+
+export function parseConclaveBody(body: Record<string, unknown>): ConclaveInput | string {
+  const level = (CONCLAVE_LEVELS as readonly string[]).includes(String(body.level)) ? (body.level as ConclaveLevel) : null;
+  if (!level) return 'Choose the conclave level.';
+  const name = sanitizeTitle(body.name) || LEVEL_LABEL[level];
+  const start = parseDateOnly(body.start_date);
+  const end = parseDateOnly(body.end_date) ?? start;
+  if (!start || !end) return 'Enter the conclave dates.';
+  if (end < start) return 'The end date is before the start date.';
+  const earlyFee = parseAmount(body.early_bird_fee ?? 0);
+  const walkFee = parseAmount(body.walk_in_fee ?? 0);
+  if (earlyFee === null || walkFee === null) return 'Fees must be zero or more.';
+  const earlyUntil = body.early_bird_until ? parseDateOnly(body.early_bird_until) : null;
+  if (body.early_bird_until && !earlyUntil) return 'Enter a valid early bird deadline.';
+  const slug = sanitizeSlug(body.slug) || sanitizeSlug(`${name}-${start.slice(0, 4)}`);
+  if (!slug) return 'Enter a name.';
+  return {
+    name,
+    slug,
+    level,
+    venue: sanitizeTitle(body.venue) || null,
+    start_date: start,
+    end_date: end,
+    early_bird_fee: earlyFee,
+    early_bird_until: earlyUntil,
+    walk_in_fee: walkFee,
+    registration_open: body.registration_open === true || body.registration_open === 'true',
+    payment_methods: parsePaymentMethods(body.payment_methods),
+    notes: sanitizeText(body.notes).slice(0, 2000) || null,
+  };
+}
+
+export type DelegateInput = { full_name: string; role: DelegateRole; fee: number };
+
+/**
+ * Delegate rows from a form. `defaultFee` applies when a row has no fee or when fees may not be
+ * overridden (public sign-up). Blank names are skipped.
+ */
+export function parseDelegates(raw: unknown, defaultFee: number, allowFee: boolean): DelegateInput[] | string {
+  if (!Array.isArray(raw)) return 'Add at least one delegate.';
+  const out: DelegateInput[] = [];
+  for (const item of raw as Record<string, unknown>[]) {
+    const fullName = sanitizeTitle(item?.full_name);
+    if (!fullName) continue;
+    const role = (DELEGATE_ROLES as readonly string[]).includes(String(item?.role)) ? (item.role as DelegateRole) : 'delegate';
+    let fee = defaultFee;
+    if (allowFee && item?.fee !== undefined && item?.fee !== null && String(item.fee).trim() !== '') {
+      const parsed = parseAmount(item.fee);
+      if (parsed === null) return `Fee for ${fullName} must be zero or more.`;
+      fee = parsed;
+    }
+    out.push({ full_name: fullName, role, fee });
+  }
+  if (out.length === 0) return 'Add at least one delegate.';
+  if (out.length > MAX_DELEGATES) return `Up to ${MAX_DELEGATES} delegates per chapter.`;
+  return out;
+}
+
+const totalOf = (delegates: DelegateInput[]) => Math.round(delegates.reduce((s, d) => s + d.fee, 0) * 100) / 100;
+
+/** Conclave reference codes look like CV-7KQ2M (same alphabet as order codes). */
+function conclaveCode() {
+  return `CV-${generateReferenceCode().slice(5)}`;
+}
+
+export async function insertRegistration(
+  tx: TxClient,
+  conclaveId: number,
+  info: { chapter_name: string; contact_name: string; email: string | null; phone: string | null; kind: RegistrationKind; admin_note?: string | null },
+  delegates: DelegateInput[],
+) {
+  const total = totalOf(delegates);
+  let id = 0;
+  let referenceCode = '';
+  for (let attempt = 0; attempt < 5 && !id; attempt += 1) {
+    referenceCode = conclaveCode();
+    const { rows } = await tx.execute(
+      `INSERT INTO conclave_registrations (conclave_id, reference_code, chapter_name, contact_name, email, phone, kind, total_amount, admin_note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (reference_code) DO NOTHING
+       RETURNING id`,
+      [conclaveId, referenceCode, info.chapter_name, info.contact_name, info.email, info.phone, info.kind, total, info.admin_note ?? null],
+    );
+    id = Number(rows[0]?.id ?? 0);
+  }
+  if (!id) throw new Error('Could not allocate a reference code');
+  await insertDelegates(tx, id, delegates);
+  return { id, referenceCode, total };
+}
+
+export async function insertDelegates(tx: TxClient, registrationId: number, delegates: DelegateInput[]) {
+  for (const d of delegates) {
+    await tx.execute('INSERT INTO conclave_delegates (registration_id, full_name, role, fee) VALUES (?, ?, ?, ?)', [
+      registrationId,
+      d.full_name,
+      d.role,
+      d.fee,
+    ]);
+  }
+}
+
+/** Replace a registration's delegates (keeps check-ins of names that stay) and recompute its total. */
+export async function replaceDelegates(tx: TxClient, registrationId: number, delegates: DelegateInput[]) {
+  const before = await tx.query<{ full_name: string; checked_in_at: string | null }>(
+    'SELECT full_name, checked_in_at FROM conclave_delegates WHERE registration_id = ?',
+    [registrationId],
+  );
+  const checkedIn = new Map(before.filter((d) => d.checked_in_at).map((d) => [d.full_name.toLowerCase(), d.checked_in_at]));
+  await tx.execute('DELETE FROM conclave_delegates WHERE registration_id = ?', [registrationId]);
+  for (const d of delegates) {
+    await tx.execute(
+      'INSERT INTO conclave_delegates (registration_id, full_name, role, fee, checked_in_at) VALUES (?, ?, ?, ?, ?)',
+      [registrationId, d.full_name, d.role, d.fee, checkedIn.get(d.full_name.toLowerCase()) ?? null],
+    );
+  }
+  await tx.execute('UPDATE conclave_registrations SET total_amount = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [
+    totalOf(delegates),
+    registrationId,
+  ]);
+}
+
+/**
+ * Keep the Funds ledger in step with a registration: a paid registration has exactly one income row
+ * (source type "events"), any other status has none.
+ */
+export async function syncLedger(tx: TxClient, registrationId: number) {
+  const [reg] = await tx.query<Record<string, unknown>>(
+    `SELECT r.id, r.status, r.total_amount, r.chapter_name, r.reference_code, r.fund_source_id, r.paid_at, c.name AS conclave_name
+     FROM conclave_registrations r JOIN conclaves c ON c.id = r.conclave_id WHERE r.id = ?`,
+    [registrationId],
+  );
+  if (!reg) return;
+  const sourceId = reg.fund_source_id ? Number(reg.fund_source_id) : null;
+  if (reg.status !== 'paid') {
+    if (sourceId) {
+      await tx.execute('UPDATE conclave_registrations SET fund_source_id = NULL WHERE id = ?', [registrationId]);
+      await tx.execute('DELETE FROM fund_sources WHERE id = ?', [sourceId]);
+    }
+    return;
+  }
+  const title = `${reg.conclave_name} — ${reg.chapter_name}`.slice(0, 255);
+  const description = `Conclave registration ${reg.reference_code}`;
+  const amount = Number(reg.total_amount ?? 0);
+  if (sourceId) {
+    const { rowCount } = await tx.execute('UPDATE fund_sources SET title = ?, amount = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [
+      title,
+      amount,
+      sourceId,
+    ]);
+    if (rowCount > 0) return;
+  }
+  const { rows } = await tx.execute(
+    `INSERT INTO fund_sources (title, amount, source_type, source_date, description)
+     VALUES (?, ?, 'events', ?, ?) RETURNING id`,
+    [title, amount, todayIsoDate(), description],
+  );
+  await tx.execute('UPDATE conclave_registrations SET fund_source_id = ? WHERE id = ?', [Number(rows[0]?.id), registrationId]);
+}

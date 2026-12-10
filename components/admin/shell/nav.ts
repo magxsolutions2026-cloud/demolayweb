@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   History,
+  Landmark,
   LayoutDashboard,
   ReceiptText,
   ScrollText,
@@ -15,7 +16,7 @@ import {
 
 export const ADMIN_BASE = '/admin/dashboard';
 
-export type BadgeKey = 'petitions' | 'orders';
+export type BadgeKey = 'petitions' | 'orders' | 'conclaves';
 
 export type ConsoleNavItem = {
   href: string;
@@ -50,6 +51,7 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
         badge: 'orders',
         alsoActive: [`${ADMIN_BASE}/orders`],
       },
+      { href: `${ADMIN_BASE}/conclaves`, label: 'Conclaves', icon: Landmark, badge: 'conclaves' },
       { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
     ],
   },

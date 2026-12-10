@@ -11,6 +11,7 @@ export type ActivityEntity =
   | 'petition'
   | 'order'
   | 'drive'
+  | 'conclave'
   | 'fund_source'
   | 'disbursement'
   | 'term'

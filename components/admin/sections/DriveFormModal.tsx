@@ -299,7 +299,7 @@ function ProductCard({
 }
 
 /** Payment QR codes buyers see after placing an order (GCash, Maya, bank…). */
-function PaymentMethodsEditor({
+export function PaymentMethodsEditor({
   value,
   onChange,
   onBusyChange,
