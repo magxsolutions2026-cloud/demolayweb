@@ -105,7 +105,7 @@ const Events: React.FC<EventsProps> = ({ events: initialEvents }) => {
         title: 'Monthly Chapter Meeting',
         date: 'March 15, 2026',
         time: '7:00 PM',
-        location: 'Isabela Lodge No. 60, Ilagan City',
+        location: 'Isabela Masonic Lodge No. 60, Ilagan City',
         description: 'Regular chapter meeting with ritual work and business discussions. All members are encouraged to attend.',
         type: 'upcoming',
       },

@@ -49,7 +49,7 @@ export default function LodgeMap() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-2xl">
         {mode === 'map' ? (
           <iframe
-            title="Isabela Lodge No. 60 on Google Maps"
+            title="Isabela Masonic Lodge No. 60 on Google Maps"
             className="block h-full min-h-0 w-full flex-1 rounded-b-2xl border-0"
             style={{ minHeight: 0 }}
             loading="lazy"
