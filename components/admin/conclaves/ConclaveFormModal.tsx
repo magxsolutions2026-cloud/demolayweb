@@ -7,6 +7,7 @@ import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields'
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { PaymentMethodsEditor } from '@/components/admin/sections/DriveFormModal';
+import { PhotoPicker } from '@/components/admin/ui/PhotoPicker';
 import { LEVEL_LABEL, type ConclaveItem, type ConclaveLevel } from './types';
 
 const LEVELS = Object.keys(LEVEL_LABEL) as ConclaveLevel[];
@@ -23,10 +24,12 @@ function initial(c: ConclaveItem | null) {
     early_bird_fee: c ? String(c.early_bird_fee) : '',
     early_bird_until: c?.early_bird_until?.slice(0, 10) ?? '',
     walk_in_fee: c ? String(c.walk_in_fee) : '',
-    registration_open: c?.registration_open ?? false,
+    // New conclaves take sign-ups right away; that is what puts the Register button on the site.
+    registration_open: c?.registration_open ?? true,
     payment_methods: c?.payment_methods ?? [],
     notes: c?.notes ?? '',
     show_on_events: c ? !!c.event_id : true,
+    image_urls: c?.image_urls ?? [],
   };
 }
 
@@ -132,6 +135,15 @@ export function ConclaveFormModal({ conclave, onClose, onSaved }: { conclave: Co
         <AdminField label="Notes for chapters" htmlFor="cv-notes" className="sm:col-span-2">
           <textarea id="cv-notes" rows={3} className={adminInputClass()} value={form.notes} placeholder="What to bring, schedule, dress code…" onChange={(e) => set({ notes: e.target.value })} />
         </AdminField>
+      </div>
+      <div className="mt-6">
+        <PhotoPicker
+          max={6}
+          label="Poster & photos (the first one is the cover)"
+          value={form.image_urls}
+          onChange={(next) => setForm((f) => ({ ...f, image_urls: typeof next === 'function' ? next(f.image_urls) : next }))}
+          onBusyChange={(b) => setBusy((n) => Math.max(0, n + (b ? 1 : -1)))}
+        />
       </div>
       <p className="mb-2 mt-6 text-xs font-medium uppercase tracking-wider text-white/70">Payment QR codes</p>
       <PaymentMethodsEditor

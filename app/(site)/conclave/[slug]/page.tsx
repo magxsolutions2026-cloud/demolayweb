@@ -59,6 +59,23 @@ export default async function ConclavePage({ params }: Props) {
           </div>
         </div>
 
+        {conclave.image_urls.length ? (
+          <div className="mt-8 grid gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded poster from storage */}
+            <img src={conclave.image_urls[0]} alt={`${conclave.name} poster`} className="w-full rounded-3xl object-cover ring-1 ring-gold/25" />
+            {conclave.image_urls.length > 1 ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {conclave.image_urls.slice(1).map((url, i) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl ring-1 ring-white/10">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded photo from storage */}
+                    <img src={url} alt={`${conclave.name} photo ${i + 2}`} className="aspect-[4/3] w-full object-cover transition hover:scale-105" loading="lazy" />
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         {conclave.notes ? <p className="mt-6 whitespace-pre-line text-sm text-foreground/75">{conclave.notes}</p> : null}
 
         {open ? (

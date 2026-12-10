@@ -2,6 +2,7 @@ import 'server-only';
 
 import { generateReferenceCode, parsePaymentMethods, todayIsoDate, type PaymentMethod } from '@/lib/campaigns';
 import { query, type TxClient } from '@/lib/db';
+import { cleanImageUrls, parseImageUrls } from '@/lib/imageUrls';
 import { parseAmount, parseDateOnly, sanitizeSlug, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
 
 export const CONCLAVE_LEVELS = ['national', 'luzon_jurisdictional', 'region_ii'] as const;
@@ -20,6 +21,7 @@ export const DELEGATE_ROLES = ['delegate', 'advisor', 'observer'] as const;
 export type DelegateRole = (typeof DELEGATE_ROLES)[number];
 
 const MAX_DELEGATES = 60;
+const MAX_IMAGES = 6;
 
 export type Conclave = {
   id: number;
@@ -36,6 +38,7 @@ export type Conclave = {
   payment_methods: PaymentMethod[];
   notes: string | null;
   event_id: number | null;
+  image_urls: string[];
 };
 
 export type ConclaveSummary = Conclave & {
@@ -69,7 +72,7 @@ export type Registration = {
 };
 
 const CONCLAVE_COLUMNS = `c.id, c.name, c.slug, c.level, c.venue, c.start_date, c.end_date, c.early_bird_fee, c.early_bird_until,
-  c.walk_in_fee, c.registration_open, c.payment_methods, c.notes, c.event_id`;
+  c.walk_in_fee, c.registration_open, c.payment_methods, c.notes, c.event_id, c.image_urls`;
 
 function toConclave(row: Record<string, unknown>): Conclave {
   return {
@@ -87,6 +90,7 @@ function toConclave(row: Record<string, unknown>): Conclave {
     payment_methods: parsePaymentMethods(row.payment_methods),
     notes: (row.notes as string | null) ?? null,
     event_id: row.event_id ? Number(row.event_id) : null,
+    image_urls: parseImageUrls(row.image_urls, MAX_IMAGES),
   };
 }
 
@@ -214,6 +218,7 @@ export function parseConclaveBody(body: Record<string, unknown>): ConclaveInput 
     payment_methods: parsePaymentMethods(body.payment_methods),
     notes: sanitizeText(body.notes).slice(0, 2000) || null,
     show_on_events: body.show_on_events !== false && body.show_on_events !== 'false',
+    image_urls: cleanImageUrls(body.image_urls, MAX_IMAGES).filter((u) => /^https?:\/\//i.test(u)),
   };
 }
 
@@ -231,7 +236,8 @@ export async function syncConclaveEvent(tx: TxClient, conclaveId: number, input:
     }
     return;
   }
-  const days = input.end_date !== input.start_date ? `Until ${input.end_date}. ` : '';
+  const until = new Date(`${input.end_date}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
+  const days = input.end_date !== input.start_date ? `Runs until ${until}. ` : '';
   const description = `${days}${input.notes ?? `Hosted by T. De Leon Chapter No. 47. Visiting chapters may register their delegates online.`}`.slice(0, 5000);
   const values = [input.name, input.start_date, 'Whole day', input.venue ?? 'To be announced', description];
   if (eventId) {
@@ -248,13 +254,24 @@ export async function syncConclaveEvent(tx: TxClient, conclaveId: number, input:
   await tx.execute('UPDATE conclaves SET event_id = ? WHERE id = ?', [Number(rows[0]?.id), conclaveId]);
 }
 
-export type OpenConclaveLink = { id: number; name: string; slug: string; level: ConclaveLevel; start_date: string; venue: string | null; event_id: number | null };
+export type OpenConclaveLink = {
+  id: number;
+  name: string;
+  slug: string;
+  level: ConclaveLevel;
+  start_date: string;
+  end_date: string;
+  venue: string | null;
+  event_id: number | null;
+  image_url: string | null;
+  early_bird_until: string | null;
+};
 
 /** Conclaves taking online sign-ups, for the public Events pages. Empty when the table is missing or the DB is down. */
 export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
   try {
     const rows = await query(
-      `SELECT id, name, slug, level, start_date, venue, event_id FROM conclaves
+      `SELECT id, name, slug, level, start_date, end_date, venue, event_id, image_urls, early_bird_until FROM conclaves
        WHERE registration_open AND end_date >= ? ORDER BY start_date ASC`,
       [todayIsoDate()],
     );
@@ -264,8 +281,11 @@ export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
       slug: String(r.slug),
       level: r.level as ConclaveLevel,
       start_date: String(r.start_date),
+      end_date: String(r.end_date),
       venue: (r.venue as string | null) ?? null,
       event_id: r.event_id ? Number(r.event_id) : null,
+      image_url: parseImageUrls(r.image_urls, 1)[0] ?? null,
+      early_bird_until: (r.early_bird_until as string | null) ?? null,
     }));
   } catch {
     return [];

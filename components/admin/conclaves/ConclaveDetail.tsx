@@ -232,6 +232,17 @@ export function ConclaveDetail({ id }: { id: number }) {
         }
       />
 
+      {!conclave.registration_open ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.35)]">
+          <span className="flex-1">
+            Sign-up is closed, so the website shows no Register button. Turn on “Open the public sign-up page” to let chapters register online.
+          </span>
+          <button type="button" className="cs-btn cs-btn-primary" onClick={() => setEditingConclave(true)}>
+            Open sign-up
+          </button>
+        </div>
+      ) : null}
+
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="cs-tile p-4">

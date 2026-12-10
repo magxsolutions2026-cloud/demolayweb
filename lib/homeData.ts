@@ -1,4 +1,4 @@
-import { loadOpenConclaves, withRegisterUrls } from '@/lib/conclaves';
+import { loadOpenConclaves, withRegisterUrls, type OpenConclaveLink } from '@/lib/conclaves';
 import { loadActiveCampaigns, type PublicCampaign } from '@/lib/campaigns';
 import { query } from '@/lib/db';
 import { formatSqlDate } from '@/lib/formatDb';
@@ -15,7 +15,7 @@ export type HomeEvent = {
   register_url?: string;
 };
 
-export type HomeData = { events: HomeEvent[]; campaigns: PublicCampaign[] };
+export type HomeData = { events: HomeEvent[]; campaigns: PublicCampaign[]; conclaves: OpenConclaveLink[] };
 
 /** Real chapter data for the landing page; each part is empty when the database is unavailable. */
 export async function loadHomeData(): Promise<HomeData> {
@@ -28,5 +28,5 @@ export async function loadHomeData(): Promise<HomeData> {
     loadActiveCampaigns(),
     loadOpenConclaves(),
   ]);
-  return { events: withRegisterUrls(events, openConclaves), campaigns };
+  return { events: withRegisterUrls(events, openConclaves), campaigns, conclaves: openConclaves };
 }

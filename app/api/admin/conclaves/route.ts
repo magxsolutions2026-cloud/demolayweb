@@ -19,8 +19,8 @@ export async function POST(request: Request) {
     const id = await withTransaction(async (tx) => {
       const { rows } = await tx.execute(
       `INSERT INTO conclaves (name, slug, level, venue, start_date, end_date, early_bird_fee, early_bird_until, walk_in_fee,
-                              registration_open, payment_methods, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+                              registration_open, payment_methods, notes, image_urls)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       [
         input.name,
         input.slug,
@@ -34,6 +34,7 @@ export async function POST(request: Request) {
         input.registration_open,
         JSON.stringify(input.payment_methods),
         input.notes,
+        JSON.stringify(input.image_urls),
       ],
       );
       const newId = Number(rows[0]?.id);

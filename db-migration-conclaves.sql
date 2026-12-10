@@ -55,3 +55,6 @@ CREATE INDEX IF NOT EXISTS idx_conclave_delegates_registration ON conclave_deleg
 
 -- Linked entry on the public Events calendar (kept in step when the conclave is saved).
 ALTER TABLE conclaves ADD COLUMN IF NOT EXISTS event_id INTEGER REFERENCES events(id) ON DELETE SET NULL;
+
+-- Poster and photos shown on the sign-up page, the Events page and the home page.
+ALTER TABLE conclaves ADD COLUMN IF NOT EXISTS image_urls JSONB;

@@ -43,7 +43,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
     const rowCount = await withTransaction(async (tx) => {
       const res = await tx.execute(
       `UPDATE conclaves SET name = ?, slug = ?, level = ?, venue = ?, start_date = ?, end_date = ?, early_bird_fee = ?,
-              early_bird_until = ?, walk_in_fee = ?, registration_open = ?, payment_methods = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
+              early_bird_until = ?, walk_in_fee = ?, registration_open = ?, payment_methods = ?, notes = ?, image_urls = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
         input.name,
@@ -58,6 +58,7 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
         input.registration_open,
         JSON.stringify(input.payment_methods),
         input.notes,
+        JSON.stringify(input.image_urls),
         id,
       ],
       );
