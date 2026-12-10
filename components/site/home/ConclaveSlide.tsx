@@ -1,9 +1,10 @@
 'use client';
 
-import { ArrowUpRight, CalendarClock, MapPin } from 'lucide-react';
-import Link from 'next/link';
+import { CalendarClock, MapPin } from 'lucide-react';
+import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
 import Countdown from '@/components/site/fundraising/Countdown';
 import { peso } from '@/components/site/fundraising/format';
+import { registerTarget } from '@/lib/conclaveTarget';
 import type { OpenConclaveLink } from '@/lib/conclaves';
 import ProductVitrine from './ProductVitrine';
 
@@ -68,9 +69,9 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
         {c.notes ? <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-foreground/65">{c.notes}</p> : null}
 
         {c.registration_open ? (
-          <Link href={`/conclave/${c.slug}`} className="cta-primary btn-shine mt-6 inline-flex w-fit text-sm uppercase tracking-[0.18em]">
-            Register your chapter <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden />
-          </Link>
+          <div className="mt-6">
+            <ConclaveRegisterButton target={registerTarget(c)} />
+          </div>
         ) : (
           <p className="mt-6 text-sm text-foreground/60">Online registration opens soon. Watch this page.</p>
         )}

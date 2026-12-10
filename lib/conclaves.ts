@@ -3,6 +3,7 @@ import 'server-only';
 import { generateReferenceCode, parsePaymentMethods, todayIsoDate, type PaymentMethod } from '@/lib/campaigns';
 import { query, type TxClient } from '@/lib/db';
 import { cleanImageUrls, parseImageUrls } from '@/lib/imageUrls';
+export { registerTarget, type RegisterTarget } from '@/lib/conclaveTarget';
 import { parseAmount, parseDateOnly, sanitizeSlug, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
 
 export const CONCLAVE_LEVELS = ['national', 'luzon_jurisdictional', 'region_ii'] as const;
@@ -282,7 +283,9 @@ export type OpenConclaveLink = {
   /** Chapters registered so far (not cancelled). */
   chapters: number;
   notes: string | null;
+  payment_methods: PaymentMethod[];
 };
+
 
 /**
  * Conclaves that have not ended, for the public pages; `registration_open` says whether to show the Register
@@ -292,7 +295,7 @@ export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
   try {
     const rows = await query(
       `SELECT c.id, c.name, c.slug, c.level, c.start_date, c.end_date, c.venue, c.event_id, c.image_urls, c.early_bird_fee,
-              c.early_bird_until, c.walk_in_fee, c.registration_open, c.notes,
+              c.early_bird_until, c.walk_in_fee, c.registration_open, c.notes, c.payment_methods,
               (SELECT COUNT(*) FROM conclave_registrations r WHERE r.conclave_id = c.id AND r.status <> 'cancelled') AS chapters
        FROM conclaves c
        WHERE c.end_date >= ? ORDER BY c.start_date ASC`,
@@ -315,6 +318,7 @@ export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
       registration_open: !!r.registration_open,
       chapters: Number(r.chapters ?? 0),
       notes: (r.notes as string | null) ?? null,
+      payment_methods: parsePaymentMethods(r.payment_methods),
     }));
   } catch {
     return [];

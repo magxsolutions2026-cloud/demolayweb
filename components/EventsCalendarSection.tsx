@@ -832,10 +832,10 @@ export default function EventsCalendarSection({
 
                     {previewEvent.register_url ? (
                       <a
-                        href={previewEvent.register_url}
+                        href={`${previewEvent.register_url}?register=1`}
                         className="cta-primary btn-shine mt-4 flex w-full justify-center text-sm uppercase tracking-[0.18em]"
                       >
-                        Register your chapter
+                        Register now
                       </a>
                     ) : null}
                   </div>

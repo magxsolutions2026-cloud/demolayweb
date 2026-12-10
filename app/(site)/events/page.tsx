@@ -1,9 +1,9 @@
-import { ArrowRight, Clock3, Landmark, MapPin } from 'lucide-react';
-import Link from 'next/link';
+import { Clock3, Landmark, MapPin } from 'lucide-react';
 
 import EventsCalendarSection from '@/components/EventsCalendarSection';
 import Eyebrow from '@/components/site/Eyebrow';
-import { LEVEL_LABEL, loadOpenConclaves, withRegisterUrls, type OpenConclaveLink } from '@/lib/conclaves';
+import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
+import { LEVEL_LABEL, loadOpenConclaves, registerTarget, withRegisterUrls, type OpenConclaveLink, type RegisterTarget } from '@/lib/conclaves';
 import { query } from '@/lib/db';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_STYLES, normalizeEventCategory, type EventCategory } from '@/lib/eventCategory';
 import { formatSqlDate } from '@/lib/formatDb';
@@ -79,7 +79,14 @@ export default async function EventsPage() {
         ) : null}
 
         {nextEvent ? (
-          <NextEventCard event={nextEvent} todayKey={todayKey} />
+          <NextEventCard
+            event={nextEvent}
+            todayKey={todayKey}
+            target={(() => {
+              const c = openConclaves.find((x) => x.registration_open && `/conclave/${x.slug}` === nextEvent.register_url);
+              return c ? registerTarget(c) : null;
+            })()}
+          />
         ) : (
           <div className="reveal glass mt-12 rounded-3xl px-6 py-8 md:px-8">
             <Eyebrow>Next event</Eyebrow>
@@ -116,7 +123,7 @@ function daysUntil(dateKey: string, todayKey: string) {
   return Math.round((toUtc(dateKey) - toUtc(todayKey)) / 86_400_000);
 }
 
-function NextEventCard({ event, todayKey }: { event: EventItem; todayKey: string }) {
+function NextEventCard({ event, todayKey, target }: { event: EventItem; todayKey: string; target: RegisterTarget | null }) {
   const [year, month, day] = event.event_date.slice(0, 10).split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   const monthLabel = date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
@@ -155,11 +162,7 @@ function NextEventCard({ event, todayKey }: { event: EventItem; todayKey: string
             ) : null}
           </div>
           {event.description ? <p className="line-clamp-2 max-w-2xl leading-relaxed text-foreground/60">{event.description}</p> : null}
-          {event.register_url ? (
-            <Link href={event.register_url} className="cta-primary btn-shine w-fit text-sm uppercase tracking-[0.18em]">
-              Register your chapter <ArrowRight className="ml-2 inline h-4 w-4" aria-hidden />
-            </Link>
-          ) : null}
+          {target ? <ConclaveRegisterButton target={target} /> : null}
         </div>
       </div>
     </article>
@@ -174,10 +177,9 @@ function ConclaveRegistrations({ conclaves }: { conclaves: OpenConclaveLink[] })
   return (
     <section className="reveal mt-12 grid gap-3" aria-label="Conclave registration">
       {conclaves.map((c) => (
-        <Link
+        <div
           key={c.id}
-          href={`/conclave/${c.slug}`}
-          className="glass group flex flex-col gap-4 rounded-3xl border border-gold/30 p-6 transition hover:border-gold/60 sm:flex-row sm:items-center md:p-8"
+          className="glass flex flex-col gap-4 rounded-3xl border border-gold/30 p-6 transition hover:border-gold/60 sm:flex-row sm:items-center md:p-8"
         >
           {c.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded poster from storage
@@ -197,10 +199,8 @@ function ConclaveRegistrations({ conclaves }: { conclaves: OpenConclaveLink[] })
               {c.venue ? ` · ${c.venue}` : ''}
             </span>
           </span>
-          <span className="cta-primary btn-shine w-fit shrink-0 text-sm uppercase tracking-[0.18em]">
-            Register your chapter <ArrowRight className="ml-2 inline h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
-          </span>
-        </Link>
+          <ConclaveRegisterButton target={registerTarget(c)} className="cta-primary btn-shine inline-flex w-fit shrink-0 text-sm uppercase tracking-[0.18em]" />
+        </div>
       ))}
     </section>
   );

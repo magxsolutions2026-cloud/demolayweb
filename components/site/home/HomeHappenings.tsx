@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, Clock, MapPin } from 'lucide-react';
 import type { HomeEvent } from '@/lib/homeData';
 import type { OpenConclaveLink } from '@/lib/conclaves';
+import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
+import { registerTarget } from '@/lib/conclaveTarget';
 import ConclaveSlide from './ConclaveSlide';
 import SectionHeading from './SectionHeading';
 
@@ -44,6 +46,10 @@ function ColumnHead({ label, count, href, linkLabel }: { label: string; count: n
 /** "What's happening": one board with upcoming events (featured next event + timeline). */
 export default function HomeHappenings({ events, conclaves = [] }: { events: HomeEvent[]; conclaves?: OpenConclaveLink[] }) {
   const [next, ...later] = events;
+  const targetFor = (url?: string) => {
+    const c = url ? conclaves.find((x) => `/conclave/${x.slug}` === url) : undefined;
+    return c ? registerTarget(c) : null;
+  };
   const nextDate = next ? calendarDate(next.event_date) : null;
 
   return (
@@ -100,10 +106,10 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
                     {next.description ? (
                       <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-foreground/65">{next.description}</p>
                     ) : null}
-                    {next.register_url ? (
-                      <Link href={next.register_url} className="cta-primary btn-shine mt-5 inline-flex text-sm uppercase tracking-[0.18em]">
-                        Register your chapter <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden />
-                      </Link>
+                    {targetFor(next.register_url) ? (
+                      <div className="mt-5">
+                        <ConclaveRegisterButton target={targetFor(next.register_url)!} />
+                      </div>
                     ) : null}
                   </div>
                 </article>
@@ -118,10 +124,12 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
                             {date ? `${monthFormatter.format(date)} ${date.getUTCDate()}` : event.event_date}
                           </span>
                           <span className="truncate text-foreground/80">{event.title}</span>
-                          {event.register_url ? (
-                            <Link href={event.register_url} className="ml-auto shrink-0 text-xs font-semibold text-gold hover:underline">
-                              Register
-                            </Link>
+                          {targetFor(event.register_url) ? (
+                            <ConclaveRegisterButton
+                              target={targetFor(event.register_url)!}
+                              label="Register"
+                              className="ml-auto inline-flex shrink-0 items-center text-xs font-semibold text-gold hover:underline"
+                            />
                           ) : null}
                         </li>
                       );

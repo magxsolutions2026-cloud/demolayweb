@@ -16,7 +16,24 @@ let seq = 0;
 const newRow = () => ({ key: (seq += 1), full_name: '', role: 'delegate' as ConclaveRole, role_other: '' });
 
 /** Public chapter sign-up: contact, delegate list, then payment details and proof upload. */
-export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug: string; fee: number; kindLabel: string; paymentMethods: PaymentMethod[] }) {
+export function ConclaveSignup({
+  slug,
+  fee,
+  kindLabel,
+  paymentMethods,
+  bare,
+  onDone,
+}: {
+  slug: string;
+  fee: number;
+  kindLabel: string;
+  paymentMethods: PaymentMethod[];
+  /** Inside the popup: no card frame of its own. */
+  bare?: boolean;
+  /** Shown as a Done button once the registration is finished. */
+  onDone?: () => void;
+}) {
+  const frame = bare ? '' : 'glass mt-8 rounded-3xl p-6 md:p-8';
   const [info, setInfo] = useState({ chapter_name: '', contact_name: '', email: '', phone: '', website: '' });
   const [rows, setRows] = useState([newRow()]);
   // "chapter" registers a group; "individual" signs up one person, who joins their chapter's record.
@@ -49,7 +66,7 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Could not register. Please try again.');
       setDone({ referenceCode: data.referenceCode, total: Number(data.total ?? total), emailed: !!data.emailed, merged: !!data.merged });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!bare) window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not register.');
     } finally {
@@ -78,7 +95,7 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
 
   if (done) {
     return (
-      <div className="glass mt-8 rounded-3xl p-6 md:p-8">
+      <div className={frame}>
         <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">Registration received</p>
         <p className="mt-2 font-serif text-2xl font-bold">{info.chapter_name}</p>
         <p className="mt-1 text-foreground/70">
@@ -137,12 +154,17 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
             </button>
           </form>
         )}
+        {onDone ? (
+          <button type="button" onClick={onDone} className="mt-6 w-full rounded-xl py-2.5 text-sm text-foreground/70 ring-1 ring-white/15 hover:text-gold">
+            Done
+          </button>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="glass mt-8 grid gap-5 rounded-3xl p-6 md:p-8">
+    <form onSubmit={submit} className={`${frame} grid gap-5`}>
       <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">Register · {kindLabel} rate</p>
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-black/30 p-1 ring-1 ring-white/10" role="radiogroup" aria-label="Who is registering">
         {(

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ConclaveSignup } from '@/components/site/conclave/ConclaveSignup';
-import { feeFor, isRegistrationOpen, kindForToday, LEVEL_LABEL, loadConclave } from '@/lib/conclaves';
+import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
+import { isRegistrationOpen, kindForToday, LEVEL_LABEL, loadConclave, registerTarget } from '@/lib/conclaves';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 async function load(slug: string) {
   try {
@@ -25,8 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const longDay = (ymd: string) =>
   new Date(`${ymd.slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
 
-export default async function ConclavePage({ params }: Props) {
+export default async function ConclavePage({ params, searchParams }: Props) {
   const conclave = await load((await params).slug);
+  const autoOpen = (await searchParams)?.register === '1';
   if (!conclave) notFound();
 
   const open = isRegistrationOpen(conclave);
@@ -79,12 +80,13 @@ export default async function ConclavePage({ params }: Props) {
         {conclave.notes ? <p className="mt-6 whitespace-pre-line text-sm text-foreground/75">{conclave.notes}</p> : null}
 
         {open ? (
-          <ConclaveSignup
-            slug={conclave.slug}
-            fee={feeFor(conclave, kind)}
-            kindLabel={kind === 'early_bird' ? 'Early bird' : 'Regular'}
-            paymentMethods={conclave.payment_methods}
-          />
+          <div className="glass mt-8 flex flex-col items-start gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+            <div>
+              <p className="font-serif text-2xl font-bold">Registration is open.</p>
+              <p className="mt-1 text-sm text-foreground/60">Register your whole chapter or just yourself.</p>
+            </div>
+            <ConclaveRegisterButton target={registerTarget(conclave)} autoOpen={autoOpen} />
+          </div>
         ) : (
           <div className="glass mt-8 rounded-3xl px-6 py-12 text-center">
             <p className="font-serif text-2xl font-bold">Online registration is closed.</p>
