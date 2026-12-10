@@ -74,7 +74,9 @@ export default async function EventsPage() {
           </ul>
         </header>
 
-        {openConclaves.length ? <ConclaveRegistrations conclaves={openConclaves} /> : null}
+        {openConclaves.some((c) => c.registration_open) ? (
+          <ConclaveRegistrations conclaves={openConclaves.filter((c) => c.registration_open)} />
+        ) : null}
 
         {nextEvent ? (
           <NextEventCard event={nextEvent} todayKey={todayKey} />

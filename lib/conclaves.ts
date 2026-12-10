@@ -264,15 +264,28 @@ export type OpenConclaveLink = {
   venue: string | null;
   event_id: number | null;
   image_url: string | null;
+  image_urls: string[];
+  early_bird_fee: number;
   early_bird_until: string | null;
+  walk_in_fee: number;
+  registration_open: boolean;
+  /** Chapters registered so far (not cancelled). */
+  chapters: number;
+  notes: string | null;
 };
 
-/** Conclaves taking online sign-ups, for the public Events pages. Empty when the table is missing or the DB is down. */
+/**
+ * Conclaves that have not ended, for the public pages; `registration_open` says whether to show the Register
+ * button. Empty when the table is missing or the DB is down.
+ */
 export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
   try {
     const rows = await query(
-      `SELECT id, name, slug, level, start_date, end_date, venue, event_id, image_urls, early_bird_until FROM conclaves
-       WHERE registration_open AND end_date >= ? ORDER BY start_date ASC`,
+      `SELECT c.id, c.name, c.slug, c.level, c.start_date, c.end_date, c.venue, c.event_id, c.image_urls, c.early_bird_fee,
+              c.early_bird_until, c.walk_in_fee, c.registration_open, c.notes,
+              (SELECT COUNT(*) FROM conclave_registrations r WHERE r.conclave_id = c.id AND r.status <> 'cancelled') AS chapters
+       FROM conclaves c
+       WHERE c.end_date >= ? ORDER BY c.start_date ASC`,
       [todayIsoDate()],
     );
     return rows.map((r) => ({
@@ -285,7 +298,13 @@ export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
       venue: (r.venue as string | null) ?? null,
       event_id: r.event_id ? Number(r.event_id) : null,
       image_url: parseImageUrls(r.image_urls, 1)[0] ?? null,
+      image_urls: parseImageUrls(r.image_urls, MAX_IMAGES),
+      early_bird_fee: Number(r.early_bird_fee ?? 0),
       early_bird_until: (r.early_bird_until as string | null) ?? null,
+      walk_in_fee: Number(r.walk_in_fee ?? 0),
+      registration_open: !!r.registration_open,
+      chapters: Number(r.chapters ?? 0),
+      notes: (r.notes as string | null) ?? null,
     }));
   } catch {
     return [];
@@ -294,7 +313,7 @@ export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
 
 /** Adds `register_url` to events linked to a conclave that is taking sign-ups. */
 export function withRegisterUrls<T extends { id: number }>(events: T[], open: OpenConclaveLink[]): (T & { register_url?: string })[] {
-  const byEvent = new Map(open.filter((c) => c.event_id).map((c) => [c.event_id as number, `/conclave/${c.slug}`]));
+  const byEvent = new Map(open.filter((c) => c.event_id && c.registration_open).map((c) => [c.event_id as number, `/conclave/${c.slug}`]));
   return events.map((e) => (byEvent.has(Number(e.id)) ? { ...e, register_url: byEvent.get(Number(e.id)) } : e));
 }
 

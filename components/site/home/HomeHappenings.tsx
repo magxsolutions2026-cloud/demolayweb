@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, Clock, MapPin } from 'lucide-react';
 import type { HomeEvent } from '@/lib/homeData';
 import type { OpenConclaveLink } from '@/lib/conclaves';
+import ConclaveSlide from './ConclaveSlide';
 import SectionHeading from './SectionHeading';
 
 const monthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
@@ -58,27 +59,9 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
         </div>
 
         {conclaves.map((c) => (
-          <Link
-            key={c.id}
-            href={`/conclave/${c.slug}`}
-            className="reveal glass group mt-12 flex flex-col gap-4 rounded-3xl border border-gold/30 p-6 transition hover:border-gold/60 sm:flex-row sm:items-center md:p-8"
-          >
-            {c.image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded poster from storage
-              <img src={c.image_url} alt="" className="h-44 w-full shrink-0 rounded-2xl object-cover ring-1 ring-gold/40 sm:h-28 sm:w-44" />
-            ) : null}
-            <span className="min-w-0 flex-1">
-              <span className="block font-mono text-[0.65rem] uppercase tracking-[0.22em] text-gold/80">Conclave registration open</span>
-              <span className="mt-1 block font-serif text-2xl font-bold leading-tight text-foreground">{c.name}</span>
-              <span className="mt-1 block text-sm text-foreground/65">
-                {longDateFormatter.format(new Date(`${c.start_date.slice(0, 10)}T00:00:00Z`))}
-                {c.venue ? ` · ${c.venue}` : ''}
-              </span>
-            </span>
-            <span className="cta-primary btn-shine inline-flex w-fit shrink-0 text-sm uppercase tracking-[0.18em]">
-              Register your chapter <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden />
-            </span>
-          </Link>
+          <div key={c.id} className="reveal mt-12">
+            <ConclaveSlide conclave={c} />
+          </div>
         ))}
 
         <div className="reveal showcase-panel mt-12">
