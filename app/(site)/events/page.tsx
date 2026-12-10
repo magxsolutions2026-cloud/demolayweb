@@ -1,7 +1,9 @@
-import { Clock3, MapPin } from 'lucide-react';
+import { ArrowRight, Clock3, Landmark, MapPin } from 'lucide-react';
+import Link from 'next/link';
 
 import EventsCalendarSection from '@/components/EventsCalendarSection';
 import Eyebrow from '@/components/site/Eyebrow';
+import { LEVEL_LABEL, loadOpenConclaves, withRegisterUrls, type OpenConclaveLink } from '@/lib/conclaves';
 import { query } from '@/lib/db';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_STYLES, normalizeEventCategory, type EventCategory } from '@/lib/eventCategory';
 import { formatSqlDate } from '@/lib/formatDb';
@@ -17,6 +19,7 @@ interface EventItem {
   location: string;
   description?: string;
   category?: string;
+  register_url?: string;
 }
 
 async function fetchEvents() {
@@ -30,11 +33,14 @@ async function fetchEvents() {
 }
 
 export default async function EventsPage() {
-  const raw = await fetchEvents();
-  const events = raw.map((e) => ({
-    ...e,
-    event_date: formatSqlDate(e.event_date),
-  }));
+  const [raw, openConclaves] = await Promise.all([fetchEvents(), loadOpenConclaves()]);
+  const events = withRegisterUrls(
+    raw.map((e) => ({
+      ...e,
+      event_date: formatSqlDate(e.event_date),
+    })),
+    openConclaves,
+  );
   const todayKey = formatSqlDate(new Date());
   const upcomingEvents = events.filter((event) => event.event_date >= todayKey);
   const nextEvent = upcomingEvents[0] ?? null;
@@ -67,6 +73,8 @@ export default async function EventsPage() {
             ))}
           </ul>
         </header>
+
+        {openConclaves.length ? <ConclaveRegistrations conclaves={openConclaves} /> : null}
 
         {nextEvent ? (
           <NextEventCard event={nextEvent} todayKey={todayKey} />
@@ -145,8 +153,48 @@ function NextEventCard({ event, todayKey }: { event: EventItem; todayKey: string
             ) : null}
           </div>
           {event.description ? <p className="line-clamp-2 max-w-2xl leading-relaxed text-foreground/60">{event.description}</p> : null}
+          {event.register_url ? (
+            <Link href={event.register_url} className="cta-primary btn-shine w-fit text-sm uppercase tracking-[0.18em]">
+              Register your chapter <ArrowRight className="ml-2 inline h-4 w-4" aria-hidden />
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>
+  );
+}
+
+const shortDay = (ymd: string) =>
+  new Date(`${ymd.slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
+
+/** Conclaves the chapter hosts that are taking online sign-ups, so visiting chapters find the form. */
+function ConclaveRegistrations({ conclaves }: { conclaves: OpenConclaveLink[] }) {
+  return (
+    <section className="reveal mt-12 grid gap-3" aria-label="Conclave registration">
+      {conclaves.map((c) => (
+        <Link
+          key={c.id}
+          href={`/conclave/${c.slug}`}
+          className="glass group flex flex-col gap-4 rounded-3xl border border-gold/30 p-6 transition hover:border-gold/60 sm:flex-row sm:items-center md:p-8"
+        >
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-maroon/60 ring-1 ring-gold/40">
+            <Landmark className="h-7 w-7 text-gold" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-mono text-[0.65rem] uppercase tracking-[0.22em] text-gold/80">
+              Registration open · {LEVEL_LABEL[c.level]}
+            </span>
+            <span className="mt-1 block font-serif text-2xl font-bold leading-tight">{c.name}</span>
+            <span className="mt-1 block text-sm text-foreground/65">
+              {shortDay(c.start_date)}
+              {c.venue ? ` · ${c.venue}` : ''}
+            </span>
+          </span>
+          <span className="cta-primary btn-shine w-fit shrink-0 text-sm uppercase tracking-[0.18em]">
+            Register your chapter <ArrowRight className="ml-2 inline h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
+          </span>
+        </Link>
+      ))}
+    </section>
   );
 }

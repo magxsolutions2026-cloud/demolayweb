@@ -52,3 +52,6 @@ CREATE TABLE IF NOT EXISTS conclave_delegates (
   checked_in_at TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_conclave_delegates_registration ON conclave_delegates (registration_id);
+
+-- Linked entry on the public Events calendar (kept in step when the conclave is saved).
+ALTER TABLE conclaves ADD COLUMN IF NOT EXISTS event_id INTEGER REFERENCES events(id) ON DELETE SET NULL;

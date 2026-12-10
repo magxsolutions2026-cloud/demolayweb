@@ -92,6 +92,11 @@ export default function HomeHappenings({ events }: { events: HomeEvent[] }) {
                     {next.description ? (
                       <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-foreground/65">{next.description}</p>
                     ) : null}
+                    {next.register_url ? (
+                      <Link href={next.register_url} className="cta-primary btn-shine mt-5 inline-flex text-sm uppercase tracking-[0.18em]">
+                        Register your chapter <ArrowUpRight className="ml-2 h-4 w-4" aria-hidden />
+                      </Link>
+                    ) : null}
                   </div>
                 </article>
 
@@ -105,6 +110,11 @@ export default function HomeHappenings({ events }: { events: HomeEvent[] }) {
                             {date ? `${monthFormatter.format(date)} ${date.getUTCDate()}` : event.event_date}
                           </span>
                           <span className="truncate text-foreground/80">{event.title}</span>
+                          {event.register_url ? (
+                            <Link href={event.register_url} className="ml-auto shrink-0 text-xs font-semibold text-gold hover:underline">
+                              Register
+                            </Link>
+                          ) : null}
                         </li>
                       );
                     })}

@@ -26,6 +26,7 @@ function initial(c: ConclaveItem | null) {
     registration_open: c?.registration_open ?? false,
     payment_methods: c?.payment_methods ?? [],
     notes: c?.notes ?? '',
+    show_on_events: c ? !!c.event_id : true,
   };
 }
 
@@ -120,6 +121,13 @@ export function ConclaveFormModal({ conclave, onClose, onSaved }: { conclave: Co
         <label className="flex items-center gap-3 self-end rounded-xl bg-black/25 px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--cs-line)]">
           <input type="checkbox" checked={form.registration_open} onChange={(e) => set({ registration_open: e.target.checked })} />
           Open the public sign-up page
+        </label>
+        <label className="flex items-center gap-3 rounded-xl bg-black/25 px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--cs-line)] sm:col-span-2">
+          <input type="checkbox" checked={form.show_on_events} onChange={(e) => set({ show_on_events: e.target.checked })} />
+          <span>
+            Post on the public Events calendar
+            <span className="block text-xs text-white/50">Creates an Important event and keeps it updated. While sign-up is open it shows a “Register your chapter” button.</span>
+          </span>
         </label>
         <AdminField label="Notes for chapters" htmlFor="cv-notes" className="sm:col-span-2">
           <textarea id="cv-notes" rows={3} className={adminInputClass()} value={form.notes} placeholder="What to bring, schedule, dress code…" onChange={(e) => set({ notes: e.target.value })} />

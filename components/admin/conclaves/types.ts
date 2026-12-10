@@ -28,6 +28,7 @@ export type ConclaveItem = {
   registration_open: boolean;
   payment_methods: PaymentMethodItem[];
   notes: string | null;
+  event_id: number | null;
   chapters: number;
   delegates: number;
   pending: number;

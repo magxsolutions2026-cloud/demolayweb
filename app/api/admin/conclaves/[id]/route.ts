@@ -1,8 +1,9 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { forbidStandard, requireAdmin, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
-import { loadConclave, loadConclaves, loadRegistrations, parseConclaveBody } from '@/lib/conclaves';
-import { execute, query } from '@/lib/db';
+import { loadConclave, loadConclaves, loadRegistrations, parseConclaveBody, syncConclaveEvent } from '@/lib/conclaves';
+import { execute, query, withTransaction } from '@/lib/db';
 import { signedUrls } from '@/lib/storage';
 
 async function readId(ctx: { params: Promise<{ id: string }> }) {
@@ -39,7 +40,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
   if (typeof input === 'string') return NextResponse.json({ error: input }, { status: 400 });
 
   try {
-    const { rowCount } = await execute(
+    const rowCount = await withTransaction(async (tx) => {
+      const res = await tx.execute(
       `UPDATE conclaves SET name = ?, slug = ?, level = ?, venue = ?, start_date = ?, end_date = ?, early_bird_fee = ?,
               early_bird_until = ?, walk_in_fee = ?, registration_open = ?, payment_methods = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
@@ -58,7 +60,10 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
         input.notes,
         id,
       ],
-    );
+      );
+      if (res.rowCount > 0) await syncConclaveEvent(tx, id, input);
+      return res.rowCount;
+    });
     if (!rowCount) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   } catch (error) {
     if ((error as { code?: string })?.code === '23505') {
@@ -66,6 +71,8 @@ export async function PUT(request: Request, ctx: { params: Promise<{ id: string 
     }
     throw error;
   }
+  revalidatePath('/');
+  revalidatePath('/events');
   await logActivity(request, admin, { action: 'update', entity: 'conclave', entityId: id, summary: `Updated conclave: ${input.name}` });
   return NextResponse.json({ ok: true });
 }
@@ -84,6 +91,9 @@ export async function DELETE(request: Request, ctx: { params: Promise<{ id: stri
     return NextResponse.json({ error: 'This conclave has registrations, so it cannot be deleted. Close registration instead.' }, { status: 409 });
   }
   await execute('DELETE FROM conclaves WHERE id = ?', [id]);
+  if (conclave.event_id) await execute('DELETE FROM events WHERE id = ?', [conclave.event_id]);
+  revalidatePath('/');
+  revalidatePath('/events');
   await logActivity(request, admin, { action: 'delete', entity: 'conclave', entityId: id, summary: `Removed conclave: ${conclave.name}` });
   return NextResponse.json({ ok: true });
 }

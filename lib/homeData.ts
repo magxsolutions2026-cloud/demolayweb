@@ -1,3 +1,4 @@
+import { loadOpenConclaves, withRegisterUrls } from '@/lib/conclaves';
 import { loadActiveCampaigns, type PublicCampaign } from '@/lib/campaigns';
 import { query } from '@/lib/db';
 import { formatSqlDate } from '@/lib/formatDb';
@@ -10,19 +11,22 @@ export type HomeEvent = {
   location: string;
   description?: string;
   category?: string;
+  /** Set when the event is a conclave taking online sign-ups. */
+  register_url?: string;
 };
 
 export type HomeData = { events: HomeEvent[]; campaigns: PublicCampaign[] };
 
 /** Real chapter data for the landing page; each part is empty when the database is unavailable. */
 export async function loadHomeData(): Promise<HomeData> {
-  const [events, campaigns] = await Promise.all([
+  const [events, campaigns, openConclaves] = await Promise.all([
     query<HomeEvent>(
       'SELECT id, title, event_date, event_time, location, description, category FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date ASC, id ASC LIMIT 4',
     )
       .then((rows) => rows.map((e) => ({ ...e, event_date: formatSqlDate(e.event_date) })))
       .catch(() => []),
     loadActiveCampaigns(),
+    loadOpenConclaves(),
   ]);
-  return { events, campaigns };
+  return { events: withRegisterUrls(events, openConclaves), campaigns };
 }

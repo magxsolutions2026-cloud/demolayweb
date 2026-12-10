@@ -35,6 +35,7 @@ export type Conclave = {
   registration_open: boolean;
   payment_methods: PaymentMethod[];
   notes: string | null;
+  event_id: number | null;
 };
 
 export type ConclaveSummary = Conclave & {
@@ -68,7 +69,7 @@ export type Registration = {
 };
 
 const CONCLAVE_COLUMNS = `c.id, c.name, c.slug, c.level, c.venue, c.start_date, c.end_date, c.early_bird_fee, c.early_bird_until,
-  c.walk_in_fee, c.registration_open, c.payment_methods, c.notes`;
+  c.walk_in_fee, c.registration_open, c.payment_methods, c.notes, c.event_id`;
 
 function toConclave(row: Record<string, unknown>): Conclave {
   return {
@@ -85,6 +86,7 @@ function toConclave(row: Record<string, unknown>): Conclave {
     registration_open: !!row.registration_open,
     payment_methods: parsePaymentMethods(row.payment_methods),
     notes: (row.notes as string | null) ?? null,
+    event_id: row.event_id ? Number(row.event_id) : null,
   };
 }
 
@@ -177,7 +179,11 @@ export function isRegistrationOpen(c: Conclave, today = todayIsoDate()) {
   return c.registration_open && today <= c.end_date;
 }
 
-export type ConclaveInput = Omit<Conclave, 'id' | 'payment_methods'> & { payment_methods: PaymentMethod[] };
+export type ConclaveInput = Omit<Conclave, 'id' | 'payment_methods' | 'event_id'> & {
+  payment_methods: PaymentMethod[];
+  /** Post (and keep updated) an entry on the public Events calendar. */
+  show_on_events: boolean;
+};
 
 export function parseConclaveBody(body: Record<string, unknown>): ConclaveInput | string {
   const level = (CONCLAVE_LEVELS as readonly string[]).includes(String(body.level)) ? (body.level as ConclaveLevel) : null;
@@ -207,7 +213,69 @@ export function parseConclaveBody(body: Record<string, unknown>): ConclaveInput 
     registration_open: body.registration_open === true || body.registration_open === 'true',
     payment_methods: parsePaymentMethods(body.payment_methods),
     notes: sanitizeText(body.notes).slice(0, 2000) || null,
+    show_on_events: body.show_on_events !== false && body.show_on_events !== 'false',
   };
+}
+
+/**
+ * Create, update or remove the conclave's entry on the Events calendar so admins enter it once.
+ * The event is marked "important" and carries the venue, start date and notes.
+ */
+export async function syncConclaveEvent(tx: TxClient, conclaveId: number, input: ConclaveInput) {
+  const [row] = await tx.query<{ event_id: number | null }>('SELECT event_id FROM conclaves WHERE id = ?', [conclaveId]);
+  const eventId = row?.event_id ? Number(row.event_id) : null;
+  if (!input.show_on_events) {
+    if (eventId) {
+      await tx.execute('UPDATE conclaves SET event_id = NULL WHERE id = ?', [conclaveId]);
+      await tx.execute('DELETE FROM events WHERE id = ?', [eventId]);
+    }
+    return;
+  }
+  const days = input.end_date !== input.start_date ? `Until ${input.end_date}. ` : '';
+  const description = `${days}${input.notes ?? `Hosted by T. De Leon Chapter No. 47. Visiting chapters may register their delegates online.`}`.slice(0, 5000);
+  const values = [input.name, input.start_date, 'Whole day', input.venue ?? 'To be announced', description];
+  if (eventId) {
+    const { rowCount } = await tx.execute(
+      `UPDATE events SET title = ?, event_date = ?, event_time = ?, location = ?, description = ?, category = 'important' WHERE id = ?`,
+      [...values, eventId],
+    );
+    if (rowCount > 0) return;
+  }
+  const { rows } = await tx.execute(
+    `INSERT INTO events (title, event_date, event_time, location, description, category) VALUES (?, ?, ?, ?, ?, 'important') RETURNING id`,
+    values,
+  );
+  await tx.execute('UPDATE conclaves SET event_id = ? WHERE id = ?', [Number(rows[0]?.id), conclaveId]);
+}
+
+export type OpenConclaveLink = { id: number; name: string; slug: string; level: ConclaveLevel; start_date: string; venue: string | null; event_id: number | null };
+
+/** Conclaves taking online sign-ups, for the public Events pages. Empty when the table is missing or the DB is down. */
+export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
+  try {
+    const rows = await query(
+      `SELECT id, name, slug, level, start_date, venue, event_id FROM conclaves
+       WHERE registration_open AND end_date >= ? ORDER BY start_date ASC`,
+      [todayIsoDate()],
+    );
+    return rows.map((r) => ({
+      id: Number(r.id),
+      name: String(r.name),
+      slug: String(r.slug),
+      level: r.level as ConclaveLevel,
+      start_date: String(r.start_date),
+      venue: (r.venue as string | null) ?? null,
+      event_id: r.event_id ? Number(r.event_id) : null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** Adds `register_url` to events linked to a conclave that is taking sign-ups. */
+export function withRegisterUrls<T extends { id: number }>(events: T[], open: OpenConclaveLink[]): (T & { register_url?: string })[] {
+  const byEvent = new Map(open.filter((c) => c.event_id).map((c) => [c.event_id as number, `/conclave/${c.slug}`]));
+  return events.map((e) => (byEvent.has(Number(e.id)) ? { ...e, register_url: byEvent.get(Number(e.id)) } : e));
 }
 
 export type DelegateInput = { full_name: string; role: DelegateRole; fee: number };

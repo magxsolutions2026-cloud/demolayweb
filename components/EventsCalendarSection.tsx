@@ -28,6 +28,8 @@ export interface EventsCalendarEvent {
   location: string;
   description?: string;
   category?: string;
+  /** Conclave sign-up page, when the event is a conclave taking registrations. */
+  register_url?: string;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -385,7 +387,7 @@ export default function EventsCalendarSection({
 
                             <div className="mt-3 flex items-center gap-2 text-[11px] font-medium text-white/35">
                               <span className={`h-2 w-2 rounded-full ${styles.dot} ${styles.glow}`} />
-                              Open preview
+                              {event.register_url ? <span className="text-gold">Registration open</span> : 'Open preview'}
                             </div>
                           </div>
                         </div>
@@ -827,6 +829,15 @@ export default function EventsCalendarSection({
                         {previewEvent.description?.trim() || 'More information for this event will be shared soon.'}
                       </p>
                     </div>
+
+                    {previewEvent.register_url ? (
+                      <a
+                        href={previewEvent.register_url}
+                        className="cta-primary btn-shine mt-4 flex w-full justify-center text-sm uppercase tracking-[0.18em]"
+                      >
+                        Register your chapter
+                      </a>
+                    ) : null}
                   </div>
                 );
               })()}

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
-import { loadConclaves, parseConclaveBody } from '@/lib/conclaves';
-import { execute } from '@/lib/db';
+import { revalidatePath } from 'next/cache';
+import { loadConclaves, parseConclaveBody, syncConclaveEvent } from '@/lib/conclaves';
+import { withTransaction } from '@/lib/db';
 
 export async function GET(request: Request) {
   await requireAdmin(request);
@@ -15,7 +16,8 @@ export async function POST(request: Request) {
   if (typeof input === 'string') return NextResponse.json({ error: input }, { status: 400 });
 
   try {
-    const { rows } = await execute(
+    const id = await withTransaction(async (tx) => {
+      const { rows } = await tx.execute(
       `INSERT INTO conclaves (name, slug, level, venue, start_date, end_date, early_bird_fee, early_bird_until, walk_in_fee,
                               registration_open, payment_methods, notes)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
@@ -33,8 +35,13 @@ export async function POST(request: Request) {
         JSON.stringify(input.payment_methods),
         input.notes,
       ],
-    );
-    const id = Number(rows[0]?.id);
+      );
+      const newId = Number(rows[0]?.id);
+      await syncConclaveEvent(tx, newId, input);
+      return newId;
+    });
+    revalidatePath('/');
+    revalidatePath('/events');
     await logActivity(request, admin, { action: 'create', entity: 'conclave', entityId: id, summary: `Created conclave: ${input.name}` });
     return NextResponse.json({ ok: true, id });
   } catch (error) {
