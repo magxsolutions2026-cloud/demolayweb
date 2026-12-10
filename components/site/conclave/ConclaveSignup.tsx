@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ChapterInput } from '@/components/ChapterInput';
+import { ConclaveRoleField, type ConclaveRole } from '@/components/ConclaveRoleField';
 
 type PaymentMethod = { label: string; account_name: string | null; account_number: string | null; qr_url: string | null };
 
@@ -12,34 +13,42 @@ const labelClass = 'grid gap-1.5 text-xs uppercase tracking-[0.14em] text-foregr
 const peso = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 let seq = 0;
-const newRow = () => ({ key: (seq += 1), full_name: '', role: 'delegate' });
+const newRow = () => ({ key: (seq += 1), full_name: '', role: 'delegate' as ConclaveRole, role_other: '' });
 
 /** Public chapter sign-up: contact, delegate list, then payment details and proof upload. */
 export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug: string; fee: number; kindLabel: string; paymentMethods: PaymentMethod[] }) {
   const [info, setInfo] = useState({ chapter_name: '', contact_name: '', email: '', phone: '', website: '' });
   const [rows, setRows] = useState([newRow()]);
+  // "chapter" registers a group; "individual" signs up one person, who joins their chapter's record.
+  const [mode, setMode] = useState<'chapter' | 'individual'>('chapter');
+  const [me, setMe] = useState({ role: 'delegate' as ConclaveRole, role_other: '' });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<{ referenceCode: string; total: number; emailed: boolean } | null>(null);
+  const [done, setDone] = useState<{ referenceCode: string; total: number; emailed: boolean; merged: boolean } | null>(null);
   const [proof, setProof] = useState({ payment_ref: '', file: null as File | null, sending: false, sent: false, error: '' });
 
-  const named = rows.filter((r) => r.full_name.trim());
+  const individual = mode === 'individual';
+  const named = individual ? [{ key: 0, full_name: info.contact_name, ...me }] : rows.filter((r) => r.full_name.trim());
   const total = named.length * fee;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (named.length === 0) return setError('Add at least one delegate.');
+    if (!individual && named.length === 0) return setError('Add at least one delegate.');
     setSending(true);
     try {
       const res = await fetch(`/api/conclaves/${slug}/registrations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...info, delegates: named.map(({ full_name, role }) => ({ full_name, role })) }),
+        body: JSON.stringify(
+          individual
+            ? { ...info, mode, role: me.role, role_other: me.role_other }
+            : { ...info, mode, delegates: named.map(({ full_name, role, role_other }) => ({ full_name, role, role_other })) },
+        ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Could not register. Please try again.');
-      setDone({ referenceCode: data.referenceCode, total: Number(data.total ?? total), emailed: !!data.emailed });
+      setDone({ referenceCode: data.referenceCode, total: Number(data.total ?? total), emailed: !!data.emailed, merged: !!data.merged });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not register.');
@@ -73,8 +82,15 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
         <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">Registration received</p>
         <p className="mt-2 font-serif text-2xl font-bold">{info.chapter_name}</p>
         <p className="mt-1 text-foreground/70">
-          {named.length} delegate{named.length === 1 ? '' : 's'} · {kindLabel} · <b>{peso(done.total)}</b>
+          {individual ? info.contact_name : `${named.length} delegate${named.length === 1 ? '' : 's'}`} · {kindLabel} · <b>{peso(done.total)}</b>
         </p>
+        {individual ? (
+          <p className="mt-3 rounded-2xl bg-gold/10 p-3 text-sm text-foreground/80 ring-1 ring-gold/25">
+            {done.merged
+              ? `You were added to your chapter's registration. Your chapter shares this reference code; pay your own fee or coordinate with your chapter.`
+              : `You're the first from your chapter. Others from ${info.chapter_name} who sign up individually join this same registration.`}
+          </p>
+        ) : null}
         <p className="mt-5 text-xs uppercase tracking-[0.18em] text-foreground/55">Your reference code</p>
         <p className="mt-1 font-mono text-3xl font-bold tracking-[0.12em] text-gold">{done.referenceCode}</p>
         <p className="mt-2 text-sm text-foreground/60">
@@ -127,7 +143,27 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
 
   return (
     <form onSubmit={submit} className="glass mt-8 grid gap-5 rounded-3xl p-6 md:p-8">
-      <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">Register your chapter · {kindLabel} rate</p>
+      <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-gold/80">Register · {kindLabel} rate</p>
+      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-black/30 p-1 ring-1 ring-white/10" role="radiogroup" aria-label="Who is registering">
+        {(
+          [
+            ['chapter', 'Whole chapter', 'List all your delegates'],
+            ['individual', 'Just me', 'Joins your chapter’s record'],
+          ] as const
+        ).map(([value, label, hint]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={mode === value}
+            onClick={() => setMode(value)}
+            className={`rounded-xl px-3 py-2.5 text-left transition ${mode === value ? 'bg-gold/15 ring-1 ring-gold/50' : 'hover:bg-white/5'}`}
+          >
+            <span className="block text-sm font-semibold">{label}</span>
+            <span className="block text-xs text-foreground/55">{hint}</span>
+          </button>
+        ))}
+      </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden value={info.website} onChange={(e) => setInfo({ ...info, website: e.target.value })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={`${labelClass} sm:col-span-2`}>
@@ -135,7 +171,7 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
           <ChapterInput className={fieldClass} required value={info.chapter_name} onChange={(chapter_name) => setInfo({ ...info, chapter_name })} />
         </label>
         <label className={labelClass}>
-          Contact person *
+          {individual ? 'Your full name *' : 'Contact person *'}
           <input required autoComplete="name" className={fieldClass} value={info.contact_name} onChange={(e) => setInfo({ ...info, contact_name: e.target.value })} />
         </label>
         <label className={labelClass}>
@@ -148,6 +184,12 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
         </label>
       </div>
 
+      {individual ? (
+        <label className={labelClass}>
+          Your role *
+          <ConclaveRoleField className={fieldClass} role={me.role} other={me.role_other} onChange={(role, role_other) => setMe({ role, role_other })} />
+        </label>
+      ) : (
       <div className="grid gap-2">
         <p className="text-xs uppercase tracking-[0.14em] text-foreground/55">Delegates *</p>
         {rows.map((r, i) => (
@@ -159,16 +201,14 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
               value={r.full_name}
               onChange={(e) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, full_name: e.target.value } : x)))}
             />
-            <select
-              aria-label="Role"
-              className={`${fieldClass} max-sm:hidden`}
-              value={r.role}
-              onChange={(e) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, role: e.target.value } : x)))}
-            >
-              <option value="delegate">Delegate</option>
-              <option value="advisor">Advisor</option>
-              <option value="observer">Observer</option>
-            </select>
+            <span className="max-sm:hidden">
+              <ConclaveRoleField
+                className={fieldClass}
+                role={r.role}
+                other={r.role_other}
+                onChange={(role, role_other) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, role, role_other } : x)))}
+              />
+            </span>
             <button
               type="button"
               aria-label="Remove delegate"
@@ -188,6 +228,7 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
           <Plus className="h-4 w-4" /> Add delegate
         </button>
       </div>
+      )}
 
       {error ? <p className="text-sm text-rose-300">{error}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -195,7 +236,7 @@ export function ConclaveSignup({ slug, fee, kindLabel, paymentMethods }: { slug:
           {named.length} × {peso(fee)} = <b className="text-foreground">{peso(total)}</b>
         </p>
         <button type="submit" disabled={sending} className="cta-primary btn-shine min-w-[12rem] text-sm uppercase tracking-[0.18em] disabled:opacity-40">
-          {sending ? 'Registering…' : 'Register chapter'}
+          {sending ? 'Registering…' : individual ? 'Register me' : 'Register chapter'}
         </button>
       </div>
     </form>

@@ -3,7 +3,7 @@ import type { PaymentMethodItem } from '@/components/admin/types';
 export type ConclaveLevel = 'national' | 'luzon_jurisdictional' | 'region_ii';
 export type RegistrationKind = 'early_bird' | 'walk_in';
 export type RegistrationStatus = 'pending' | 'paid' | 'cancelled';
-export type DelegateRole = 'delegate' | 'advisor' | 'observer';
+export type DelegateRole = 'delegate' | 'advisor' | 'observer' | 'other';
 
 export const LEVEL_LABEL: Record<ConclaveLevel, string> = {
   national: 'National Conclave',
@@ -12,7 +12,9 @@ export const LEVEL_LABEL: Record<ConclaveLevel, string> = {
 };
 export const KIND_LABEL: Record<RegistrationKind, string> = { early_bird: 'Early bird', walk_in: 'Walk-in' };
 export const STATUS_LABEL: Record<RegistrationStatus, string> = { pending: 'Unpaid', paid: 'Paid', cancelled: 'Cancelled' };
-export const ROLE_LABEL: Record<DelegateRole, string> = { delegate: 'Delegate', advisor: 'Advisor', observer: 'Observer' };
+export const ROLE_LABEL: Record<DelegateRole, string> = { delegate: 'Delegate', advisor: 'Advisor', observer: 'Observer', other: 'Other' };
+/** What to print for a delegate's role: the typed label for "other". */
+export const roleText = (d: { role: DelegateRole; role_other?: string | null }) => (d.role === 'other' ? d.role_other || 'Other' : ROLE_LABEL[d.role]);
 
 export type ConclaveItem = {
   id: number;
@@ -37,7 +39,15 @@ export type ConclaveItem = {
   collected: number;
 };
 
-export type DelegateItem = { id: number; full_name: string; role: DelegateRole; fee: number; checked_in_at: string | null };
+export type DelegateItem = {
+  id: number;
+  full_name: string;
+  role: DelegateRole;
+  role_other: string | null;
+  email: string | null;
+  fee: number;
+  checked_in_at: string | null;
+};
 
 export type RegistrationItem = {
   id: number;

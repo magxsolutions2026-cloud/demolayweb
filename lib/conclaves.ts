@@ -17,7 +17,7 @@ export const REGISTRATION_KINDS = ['early_bird', 'walk_in'] as const;
 export type RegistrationKind = (typeof REGISTRATION_KINDS)[number];
 export const REGISTRATION_STATUSES = ['pending', 'paid', 'cancelled'] as const;
 export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
-export const DELEGATE_ROLES = ['delegate', 'advisor', 'observer'] as const;
+export const DELEGATE_ROLES = ['delegate', 'advisor', 'observer', 'other'] as const;
 export type DelegateRole = (typeof DELEGATE_ROLES)[number];
 
 const MAX_DELEGATES = 60;
@@ -49,7 +49,15 @@ export type ConclaveSummary = Conclave & {
   collected: number;
 };
 
-export type Delegate = { id: number; full_name: string; role: DelegateRole; fee: number; checked_in_at: string | null };
+export type Delegate = {
+  id: number;
+  full_name: string;
+  role: DelegateRole;
+  role_other: string | null;
+  email: string | null;
+  fee: number;
+  checked_in_at: string | null;
+};
 
 export type Registration = {
   id: number;
@@ -131,7 +139,7 @@ export async function loadRegistrations(conclaveId: number): Promise<Registratio
     [conclaveId],
   );
   const dels = await query(
-    `SELECT d.id, d.registration_id, d.full_name, d.role, d.fee, d.checked_in_at
+    `SELECT d.id, d.registration_id, d.full_name, d.role, d.role_other, d.email, d.fee, d.checked_in_at
      FROM conclave_delegates d JOIN conclave_registrations r ON r.id = d.registration_id
      WHERE r.conclave_id = ? ORDER BY d.id ASC`,
     [conclaveId],
@@ -143,6 +151,8 @@ export async function loadRegistrations(conclaveId: number): Promise<Registratio
       id: Number(d.id),
       full_name: String(d.full_name),
       role: d.role as DelegateRole,
+      role_other: (d.role_other as string | null) ?? null,
+      email: (d.email as string | null) ?? null,
       fee: Number(d.fee ?? 0),
       checked_in_at: d.checked_in_at ? String(d.checked_in_at) : null,
     });
@@ -317,11 +327,11 @@ export function withRegisterUrls<T extends { id: number }>(events: T[], open: Op
   return events.map((e) => (byEvent.has(Number(e.id)) ? { ...e, register_url: byEvent.get(Number(e.id)) } : e));
 }
 
-export type DelegateInput = { full_name: string; role: DelegateRole; fee: number };
+export type DelegateInput = { full_name: string; role: DelegateRole; role_other: string | null; fee: number; email?: string | null };
 
 /**
  * Delegate rows from a form. `defaultFee` applies when a row has no fee or when fees may not be
- * overridden (public sign-up). Blank names are skipped.
+ * overridden (public sign-up). Blank names are skipped. Role "other" needs its own label.
  */
 export function parseDelegates(raw: unknown, defaultFee: number, allowFee: boolean): DelegateInput[] | string {
   if (!Array.isArray(raw)) return 'Add at least one delegate.';
@@ -330,13 +340,15 @@ export function parseDelegates(raw: unknown, defaultFee: number, allowFee: boole
     const fullName = sanitizeTitle(item?.full_name);
     if (!fullName) continue;
     const role = (DELEGATE_ROLES as readonly string[]).includes(String(item?.role)) ? (item.role as DelegateRole) : 'delegate';
+    const roleOther = role === 'other' ? sanitizeTitle(item?.role_other).slice(0, 64) : '';
+    if (role === 'other' && !roleOther) return `Type the role of ${fullName}.`;
     let fee = defaultFee;
     if (allowFee && item?.fee !== undefined && item?.fee !== null && String(item.fee).trim() !== '') {
       const parsed = parseAmount(item.fee);
       if (parsed === null) return `Fee for ${fullName} must be zero or more.`;
       fee = parsed;
     }
-    out.push({ full_name: fullName, role, fee });
+    out.push({ full_name: fullName, role, role_other: roleOther || null, fee });
   }
   if (out.length === 0) return 'Add at least one delegate.';
   if (out.length > MAX_DELEGATES) return `Up to ${MAX_DELEGATES} delegates per chapter.`;
@@ -350,12 +362,16 @@ function conclaveCode() {
   return `CV-${generateReferenceCode().slice(5)}`;
 }
 
-export async function insertRegistration(
-  tx: TxClient,
-  conclaveId: number,
-  info: { chapter_name: string; contact_name: string; email: string | null; phone: string | null; kind: RegistrationKind; admin_note?: string | null },
-  delegates: DelegateInput[],
-) {
+type RegistrationInfo = {
+  chapter_name: string;
+  contact_name: string;
+  email: string | null;
+  phone: string | null;
+  kind: RegistrationKind;
+  admin_note?: string | null;
+};
+
+export async function insertRegistration(tx: TxClient, conclaveId: number, info: RegistrationInfo, delegates: DelegateInput[]) {
   const total = totalOf(delegates);
   let id = 0;
   let referenceCode = '';
@@ -372,32 +388,57 @@ export async function insertRegistration(
   }
   if (!id) throw new Error('Could not allocate a reference code');
   await insertDelegates(tx, id, delegates);
-  return { id, referenceCode, total };
+  return { id, referenceCode, total, merged: false };
+}
+
+/**
+ * One person signs up alone. They join their chapter's unpaid registration for this conclave when there is
+ * one (same reference code, total goes up by their fee); otherwise a new registration starts for the chapter.
+ */
+export async function registerIndividual(tx: TxClient, conclaveId: number, info: RegistrationInfo, delegate: DelegateInput) {
+  const [existing] = await tx.query<{ id: number; reference_code: string }>(
+    `SELECT id, reference_code FROM conclave_registrations
+     WHERE conclave_id = ? AND lower(trim(chapter_name)) = lower(trim(?)) AND status = 'pending'
+     ORDER BY id ASC LIMIT 1 FOR UPDATE`,
+    [conclaveId, info.chapter_name],
+  );
+  if (!existing) return insertRegistration(tx, conclaveId, info, [delegate]);
+  await insertDelegates(tx, Number(existing.id), [delegate]);
+  await tx.execute(
+    `UPDATE conclave_registrations
+     SET total_amount = (SELECT COALESCE(SUM(fee), 0) FROM conclave_delegates WHERE registration_id = ?), updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?`,
+    [existing.id, existing.id],
+  );
+  return { id: Number(existing.id), referenceCode: existing.reference_code, total: delegate.fee, merged: true };
 }
 
 export async function insertDelegates(tx: TxClient, registrationId: number, delegates: DelegateInput[]) {
   for (const d of delegates) {
-    await tx.execute('INSERT INTO conclave_delegates (registration_id, full_name, role, fee) VALUES (?, ?, ?, ?)', [
+    await tx.execute('INSERT INTO conclave_delegates (registration_id, full_name, role, role_other, fee, email) VALUES (?, ?, ?, ?, ?, ?)', [
       registrationId,
       d.full_name,
       d.role,
+      d.role_other,
       d.fee,
+      d.email ?? null,
     ]);
   }
 }
 
-/** Replace a registration's delegates (keeps check-ins of names that stay) and recompute its total. */
+/** Replace a registration's delegates (keeps check-ins and emails of names that stay) and recompute its total. */
 export async function replaceDelegates(tx: TxClient, registrationId: number, delegates: DelegateInput[]) {
-  const before = await tx.query<{ full_name: string; checked_in_at: string | null }>(
-    'SELECT full_name, checked_in_at FROM conclave_delegates WHERE registration_id = ?',
+  const before = await tx.query<{ full_name: string; checked_in_at: string | null; email: string | null }>(
+    'SELECT full_name, checked_in_at, email FROM conclave_delegates WHERE registration_id = ?',
     [registrationId],
   );
-  const checkedIn = new Map(before.filter((d) => d.checked_in_at).map((d) => [d.full_name.toLowerCase(), d.checked_in_at]));
+  const kept = new Map(before.map((d) => [d.full_name.toLowerCase(), d]));
   await tx.execute('DELETE FROM conclave_delegates WHERE registration_id = ?', [registrationId]);
   for (const d of delegates) {
+    const prev = kept.get(d.full_name.toLowerCase());
     await tx.execute(
-      'INSERT INTO conclave_delegates (registration_id, full_name, role, fee, checked_in_at) VALUES (?, ?, ?, ?, ?)',
-      [registrationId, d.full_name, d.role, d.fee, checkedIn.get(d.full_name.toLowerCase()) ?? null],
+      'INSERT INTO conclave_delegates (registration_id, full_name, role, role_other, fee, email, checked_in_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [registrationId, d.full_name, d.role, d.role_other, d.fee, d.email ?? prev?.email ?? null, prev?.checked_in_at ?? null],
     );
   }
   await tx.execute('UPDATE conclave_registrations SET total_amount = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [

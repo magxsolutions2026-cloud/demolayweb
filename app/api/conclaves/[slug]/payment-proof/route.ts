@@ -33,8 +33,10 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   const [reg] = await query<{ id: number; status: string; chapter_name: string }>(
     `SELECT r.id, r.status, r.chapter_name
      FROM conclave_registrations r JOIN conclaves c ON c.id = r.conclave_id
-     WHERE c.slug = ? AND r.reference_code = ? AND lower(r.email) = ? LIMIT 1`,
-    [slug, referenceCode, email],
+     WHERE c.slug = ? AND r.reference_code = ?
+       AND (lower(r.email) = ? OR EXISTS (SELECT 1 FROM conclave_delegates d WHERE d.registration_id = r.id AND lower(d.email) = ?))
+     LIMIT 1`,
+    [slug, referenceCode, email, email],
   );
   if (!reg) return NextResponse.json({ error: 'We could not find that registration.' }, { status: 404 });
   if (reg.status !== 'pending') return NextResponse.json({ error: 'This registration is already settled.' }, { status: 409 });

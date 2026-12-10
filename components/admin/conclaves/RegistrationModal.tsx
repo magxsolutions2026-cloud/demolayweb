@@ -3,17 +3,18 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ChapterInput } from '@/components/ChapterInput';
+import { ConclaveRoleField } from '@/components/ConclaveRoleField';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { sendJson } from '@/components/admin/AdminDataProvider';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { peso } from '@/components/admin/funds/orderExports';
-import { KIND_LABEL, ROLE_LABEL, type ConclaveItem, type DelegateRole, type RegistrationItem, type RegistrationKind } from './types';
+import { KIND_LABEL, type ConclaveItem, type DelegateRole, type RegistrationItem, type RegistrationKind } from './types';
 
-type Row = { key: number; full_name: string; role: DelegateRole; fee: string };
+type Row = { key: number; full_name: string; role: DelegateRole; role_other: string; fee: string };
 let seq = 0;
-const row = (fee: number, p?: Partial<Row>): Row => ({ key: (seq += 1), full_name: '', role: 'delegate', fee: String(fee), ...p });
+const row = (fee: number, p?: Partial<Row>): Row => ({ key: (seq += 1), full_name: '', role: 'delegate', role_other: '', fee: String(fee), ...p });
 
 /** Add a walk-in (or any) registration at the desk, or edit one: chapter, contact and the delegate list. */
 export function RegistrationModal({
@@ -39,7 +40,7 @@ export function RegistrationModal({
   });
   const [rows, setRows] = useState<Row[]>(() =>
     registration?.delegates.length
-      ? registration.delegates.map((d) => row(d.fee, { full_name: d.full_name, role: d.role }))
+      ? registration.delegates.map((d) => row(d.fee, { full_name: d.full_name, role: d.role, role_other: d.role_other ?? '' }))
       : [row(feeOf(kind))],
   );
   const [paidNow, setPaidNow] = useState(false);
@@ -58,7 +59,7 @@ export function RegistrationModal({
   const submit = async () => {
     setSaving(true);
     try {
-      const payload = { ...info, kind, delegates: rows.map(({ full_name, role, fee }) => ({ full_name, role, fee })) };
+      const payload = { ...info, kind, delegates: rows.map(({ full_name, role, role_other, fee }) => ({ full_name, role, role_other, fee })) };
       if (registration) {
         await sendJson(`/api/admin/conclaves/registrations/${registration.id}`, 'PATCH', { action: 'edit', ...payload }, 'Could not save.');
         toast('success', 'Registration saved.');
@@ -135,13 +136,14 @@ export function RegistrationModal({
                 }
               }}
             />
-            <select aria-label="Role" className={`${adminInputClass()} max-sm:hidden`} value={r.role} onChange={(e) => patchRow(r.key, { role: e.target.value as DelegateRole })}>
-              {(Object.keys(ROLE_LABEL) as DelegateRole[]).map((x) => (
-                <option key={x} value={x}>
-                  {ROLE_LABEL[x]}
-                </option>
-              ))}
-            </select>
+            <span className="max-sm:hidden">
+              <ConclaveRoleField
+                className={adminInputClass()}
+                role={r.role}
+                other={r.role_other}
+                onChange={(role, role_other) => patchRow(r.key, { role, role_other })}
+              />
+            </span>
             <input aria-label="Fee" type="number" min="0" step="0.01" className={`${adminInputClass()} max-sm:hidden`} value={r.fee} onChange={(e) => patchRow(r.key, { fee: e.target.value })} />
             <button
               type="button"

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
-import { feeFor, insertRegistration, isRegistrationOpen, kindForToday, loadConclave, parseDelegates } from '@/lib/conclaves';
+import { feeFor, insertRegistration, isRegistrationOpen, kindForToday, loadConclave, parseDelegates, registerIndividual } from '@/lib/conclaves';
 import { withTransaction } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { looksLikeEmail, sanitizeEmail, sanitizePhone, sanitizeTitle } from '@/lib/fundsValidation';
@@ -35,14 +35,25 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   if (!email || !looksLikeEmail(email)) return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
 
   const kind = kindForToday(conclave);
-  const delegates = parseDelegates(body.delegates, feeFor(conclave, kind), false);
+  const individual = body.mode === 'individual';
+  // An individual is one delegate row: the contact person themself, with their own role.
+  const rawDelegates = individual ? [{ full_name: body.contact_name, role: body.role, role_other: body.role_other }] : body.delegates;
+  const delegates = parseDelegates(rawDelegates, feeFor(conclave, kind), false);
   if (typeof delegates === 'string') return NextResponse.json({ error: delegates }, { status: 400 });
+  const info = { chapter_name: chapter, contact_name: contact, email, phone: sanitizePhone(body.phone) || null, kind };
 
   const result = await withTransaction((tx) =>
-    insertRegistration(tx, conclave.id, { chapter_name: chapter, contact_name: contact, email, phone: sanitizePhone(body.phone) || null, kind }, delegates),
+    individual
+      ? registerIndividual(tx, conclave.id, info, { ...delegates[0], email })
+      : insertRegistration(tx, conclave.id, info, delegates),
   );
 
-  await logFundActivity('conclave', `New conclave registration ${result.referenceCode} for ${conclave.name}: ${chapter}, ${delegates.length} delegate(s)`);
+  await logFundActivity(
+    'conclave',
+    individual
+      ? `${contact} (${chapter}) signed up for ${conclave.name}${result.merged ? `, added to ${result.referenceCode}` : `, new ${result.referenceCode}`}`
+      : `New conclave registration ${result.referenceCode} for ${conclave.name}: ${chapter}, ${delegates.length} delegate(s)`,
+  );
   publishAdminRealtime('orders');
   const emailed = await sendConclaveEmail({
     to: email,
@@ -54,5 +65,5 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
     total: result.total,
   });
 
-  return NextResponse.json({ ok: true, referenceCode: result.referenceCode, total: result.total, kind, emailed });
+  return NextResponse.json({ ok: true, referenceCode: result.referenceCode, total: result.total, kind, emailed, merged: result.merged });
 }

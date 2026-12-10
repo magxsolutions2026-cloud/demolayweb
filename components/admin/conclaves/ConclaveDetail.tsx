@@ -20,7 +20,7 @@ import {
   fmtDay,
   KIND_LABEL,
   LEVEL_LABEL,
-  ROLE_LABEL,
+  roleText,
   STATUS_LABEL,
   type ConclaveItem,
   type RegistrationItem,
@@ -48,7 +48,7 @@ function printList(conclave: ConclaveItem, regs: RegistrationItem[]) {
     .map(
       (r) => `<h3>${esc(r.chapter_name)} <small>${esc(r.reference_code)} · ${KIND_LABEL[r.kind]} · ${STATUS_LABEL[r.status]} · ${peso(r.total_amount)}</small></h3>
       <table><tr><th>#</th><th>Name</th><th>Role</th><th>Signature</th></tr>
-      ${r.delegates.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.full_name)}</td><td>${ROLE_LABEL[d.role]}</td><td></td></tr>`).join('')}</table>`,
+      ${r.delegates.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.full_name)}</td><td>${esc(roleText(d))}</td><td></td></tr>`).join('')}</table>`,
     )
     .join('');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(conclave.name)} delegates</title>
@@ -65,7 +65,7 @@ function exportCsv(conclave: ConclaveItem, regs: RegistrationItem[]) {
   const header = ['Reference', 'Chapter', 'Type', 'Status', 'Delegate', 'Role', 'Fee', 'Checked in', 'Contact', 'Email', 'Phone', 'Payment ref', 'Paid'];
   const lines = regs.flatMap((r) =>
     r.delegates.map((d) =>
-      [r.reference_code, r.chapter_name, KIND_LABEL[r.kind], STATUS_LABEL[r.status], d.full_name, ROLE_LABEL[d.role], d.fee.toFixed(2), d.checked_in_at ? 'Yes' : '', r.contact_name, r.email, r.phone, r.payment_ref, r.paid_at?.slice(0, 10)]
+      [r.reference_code, r.chapter_name, KIND_LABEL[r.kind], STATUS_LABEL[r.status], d.full_name, roleText(d), d.fee.toFixed(2), d.checked_in_at ? 'Yes' : '', r.contact_name, r.email, r.phone, r.payment_ref, r.paid_at?.slice(0, 10)]
         .map(csvCell)
         .join(','),
     ),
@@ -362,7 +362,10 @@ export function ConclaveDetail({ id }: { id: number }) {
                       <input type="checkbox" checked={!!d.checked_in_at} onChange={(e) => void toggleCheckIn(viewing, d.id, e.target.checked)} aria-label={`Check in ${d.full_name}`} />
                       <span className="flex-1">
                         {d.full_name}
-                        <span className="block text-xs text-white/45">{ROLE_LABEL[d.role]}</span>
+                        <span className="block text-xs text-white/45">
+                          {roleText(d)}
+                          {d.email ? ` · ${d.email}` : ''}
+                        </span>
                       </span>
                     </label>
                     {d.checked_in_at ? <UserCheck className="h-4 w-4 text-emerald-300" aria-label="Checked in" /> : null}

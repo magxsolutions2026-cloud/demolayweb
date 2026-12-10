@@ -58,3 +58,9 @@ ALTER TABLE conclaves ADD COLUMN IF NOT EXISTS event_id INTEGER REFERENCES event
 
 -- Poster and photos shown on the sign-up page, the Events page and the home page.
 ALTER TABLE conclaves ADD COLUMN IF NOT EXISTS image_urls JSONB;
+
+-- Individual sign-ups and custom roles: "other" role with its own label, and the delegate's own email.
+ALTER TABLE conclave_delegates DROP CONSTRAINT IF EXISTS conclave_delegates_role_check;
+ALTER TABLE conclave_delegates ADD CONSTRAINT conclave_delegates_role_check CHECK (role IN ('delegate', 'advisor', 'observer', 'other'));
+ALTER TABLE conclave_delegates ADD COLUMN IF NOT EXISTS role_other VARCHAR(64);
+ALTER TABLE conclave_delegates ADD COLUMN IF NOT EXISTS email VARCHAR(255);
