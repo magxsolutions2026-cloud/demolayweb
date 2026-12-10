@@ -45,7 +45,11 @@ function ColumnHead({ label, count, href, linkLabel }: { label: string; count: n
 
 /** "What's happening": one board with upcoming events (featured next event + timeline). */
 export default function HomeHappenings({ events, conclaves = [] }: { events: HomeEvent[]; conclaves?: OpenConclaveLink[] }) {
-  const [next, ...later] = events;
+  // Conclaves already have their own card above, so their calendar entries would only repeat it here.
+  const conclaveEventIds = new Set(conclaves.map((c) => c.event_id).filter(Boolean));
+  const listed = events.filter((e) => !conclaveEventIds.has(e.id));
+  const showEvents = listed.length > 0 || conclaves.length === 0;
+  const [next, ...later] = listed;
   const targetFor = (url?: string) => {
     const c = url ? conclaves.find((x) => `/conclave/${x.slug}` === url) : undefined;
     return c ? registerTarget(c) : null;
@@ -70,10 +74,11 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
           </div>
         ))}
 
-        <div className="reveal showcase-panel mt-12">
+        {showEvents ? (
+          <div className="reveal showcase-panel mt-12">
           {/* Upcoming events */}
           <div className="flex flex-col p-6 md:p-8">
-            <ColumnHead label="Upcoming events" count={events.length} href="/events" linkLabel="All events" />
+            <ColumnHead label="Upcoming events" count={listed.length} href="/events" linkLabel="All events" />
 
             {next && nextDate ? (
               <>
@@ -152,7 +157,8 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
               </div>
             )}
           </div>
-        </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );
