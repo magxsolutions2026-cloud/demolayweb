@@ -139,6 +139,7 @@ export function ConclaveFormModal({ conclave, onClose, onSaved }: { conclave: Co
       <div className="mt-6">
         <PhotoPicker
           max={6}
+          framing
           label="Poster & photos (the first one is the cover)"
           value={form.image_urls}
           onChange={(next) => setForm((f) => ({ ...f, image_urls: typeof next === 'function' ? next(f.image_urls) : next }))}

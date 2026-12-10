@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { peso } from '@/components/site/fundraising/format';
 import type { RegisterTarget } from '@/lib/conclaveTarget';
+import { framedBackgroundStyle } from '@/lib/imageFraming';
 import { ConclaveSignup } from './ConclaveSignup';
 
 /** "Register now" button that opens the conclave sign-up form in a popup, like the fundraiser order popup. */
@@ -72,8 +73,10 @@ export function ConclaveRegisterButton({
                   >
                     <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
                       {target.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded poster from storage
-                        <img src={target.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-white/10" />
+                        <span
+                          className="h-12 w-12 shrink-0 rounded-xl bg-black/40 bg-cover bg-center ring-1 ring-white/10"
+                          style={framedBackgroundStyle(target.imageUrl)}
+                        />
                       ) : null}
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-serif font-bold text-foreground">{target.name}</p>

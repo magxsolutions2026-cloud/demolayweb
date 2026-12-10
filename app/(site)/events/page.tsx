@@ -7,6 +7,7 @@ import { LEVEL_LABEL, loadOpenConclaves, registerTarget, withRegisterUrls, type 
 import { query } from '@/lib/db';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_STYLES, normalizeEventCategory, type EventCategory } from '@/lib/eventCategory';
 import { formatSqlDate } from '@/lib/formatDb';
+import { framedBackgroundStyle } from '@/lib/imageFraming';
 
 /** Cached and refreshed in the background at most once a minute, so navigation is instant. */
 export const revalidate = 60;
@@ -182,8 +183,11 @@ function ConclaveRegistrations({ conclaves }: { conclaves: OpenConclaveLink[] })
           className="glass flex flex-col gap-4 rounded-3xl border border-gold/30 p-6 transition hover:border-gold/60 sm:flex-row sm:items-center md:p-8"
         >
           {c.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded poster from storage
-            <img src={c.image_url} alt="" className="h-40 w-full shrink-0 rounded-2xl object-cover ring-1 ring-gold/40 sm:h-28 sm:w-40" />
+            <span
+              className="block h-40 w-full shrink-0 rounded-2xl bg-black/40 bg-cover bg-center ring-1 ring-gold/40 sm:h-28 sm:w-40"
+              style={framedBackgroundStyle(c.image_url)}
+              aria-hidden
+            />
           ) : (
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-maroon/60 ring-1 ring-gold/40">
               <Landmark className="h-7 w-7 text-gold" aria-hidden />

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { framedBackgroundStyle, parseFramedImage } from '@/lib/imageFraming';
 import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
 import { isRegistrationOpen, kindForToday, LEVEL_LABEL, loadConclave, registerTarget } from '@/lib/conclaves';
 
@@ -63,14 +64,19 @@ export default async function ConclavePage({ params, searchParams }: Props) {
         {conclave.image_urls.length ? (
           <div className="mt-8 grid gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded poster from storage */}
-            <img src={conclave.image_urls[0]} alt={`${conclave.name} poster`} className="w-full rounded-3xl object-cover ring-1 ring-gold/25" />
+            <img src={parseFramedImage(conclave.image_urls[0]).src} alt={`${conclave.name} poster`} className="w-full rounded-3xl object-cover ring-1 ring-gold/25" />
             {conclave.image_urls.length > 1 ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {conclave.image_urls.slice(1).map((url, i) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl ring-1 ring-white/10">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded photo from storage */}
-                    <img src={url} alt={`${conclave.name} photo ${i + 2}`} className="aspect-[4/3] w-full object-cover transition hover:scale-105" loading="lazy" />
-                  </a>
+                  <a
+                    key={url}
+                    href={parseFramedImage(url).src}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`${conclave.name} photo ${i + 2}`}
+                    className="block aspect-[4/3] overflow-hidden rounded-2xl bg-black/40 bg-cover bg-center ring-1 ring-white/10"
+                    style={framedBackgroundStyle(url)}
+                  />
                 ))}
               </div>
             ) : null}
