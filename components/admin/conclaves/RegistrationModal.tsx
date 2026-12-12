@@ -3,7 +3,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ChapterInput } from '@/components/ChapterInput';
-import { ConclaveRoleField } from '@/components/ConclaveRoleField';
 import { AdminGhostButton, AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { sendJson } from '@/components/admin/AdminDataProvider';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
@@ -122,7 +121,7 @@ export function RegistrationModal({
       <p className="mb-2 mt-6 text-xs font-medium uppercase tracking-wider text-white/70">Delegates ({rows.filter((r) => r.full_name.trim()).length})</p>
       <div className="grid gap-2">
         {rows.map((r, i) => (
-          <div key={r.key} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_130px_110px_auto]">
+          <div key={r.key} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_110px_auto]">
             <input
               aria-label={`Delegate ${i + 1} name`}
               className={adminInputClass()}
@@ -136,14 +135,6 @@ export function RegistrationModal({
                 }
               }}
             />
-            <span className="max-sm:hidden">
-              <ConclaveRoleField
-                className={adminInputClass()}
-                role={r.role}
-                other={r.role_other}
-                onChange={(role, role_other) => patchRow(r.key, { role, role_other })}
-              />
-            </span>
             <input aria-label="Fee" type="number" min="0" step="0.01" className={`${adminInputClass()} max-sm:hidden`} value={r.fee} onChange={(e) => patchRow(r.key, { fee: e.target.value })} />
             <button
               type="button"

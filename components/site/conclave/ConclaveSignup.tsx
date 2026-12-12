@@ -3,7 +3,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ChapterInput } from '@/components/ChapterInput';
-import { ConclaveRoleField, type ConclaveRole } from '@/components/ConclaveRoleField';
 
 type PaymentMethod = { label: string; account_name: string | null; account_number: string | null; qr_url: string | null };
 
@@ -13,7 +12,7 @@ const labelClass = 'grid gap-1.5 text-xs uppercase tracking-[0.14em] text-foregr
 const peso = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 let seq = 0;
-const newRow = () => ({ key: (seq += 1), full_name: '', role: 'delegate' as ConclaveRole, role_other: '' });
+const newRow = () => ({ key: (seq += 1), full_name: '' });
 
 /** Public chapter sign-up: contact, delegate list, then payment details and proof upload. */
 export function ConclaveSignup({
@@ -38,14 +37,13 @@ export function ConclaveSignup({
   const [rows, setRows] = useState([newRow()]);
   // "chapter" registers a group; "individual" signs up one person, who joins their chapter's record.
   const [mode, setMode] = useState<'chapter' | 'individual'>('chapter');
-  const [me, setMe] = useState({ role: 'delegate' as ConclaveRole, role_other: '' });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ referenceCode: string; total: number; emailed: boolean; merged: boolean } | null>(null);
   const [proof, setProof] = useState({ payment_ref: '', file: null as File | null, sending: false, sent: false, error: '' });
 
   const individual = mode === 'individual';
-  const named = individual ? [{ key: 0, full_name: info.contact_name, ...me }] : rows.filter((r) => r.full_name.trim());
+  const named = individual ? [{ key: 0, full_name: info.contact_name }] : rows.filter((r) => r.full_name.trim());
   const total = named.length * fee;
 
   const submit = async (e: React.FormEvent) => {
@@ -59,8 +57,8 @@ export function ConclaveSignup({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           individual
-            ? { ...info, mode, role: me.role, role_other: me.role_other }
-            : { ...info, mode, delegates: named.map(({ full_name, role, role_other }) => ({ full_name, role, role_other })) },
+            ? { ...info, mode, role: 'delegate' }
+            : { ...info, mode, delegates: named.map(({ full_name }) => ({ full_name, role: 'delegate' })) },
         ),
       });
       const data = await res.json().catch(() => ({}));
@@ -206,16 +204,11 @@ export function ConclaveSignup({
         </label>
       </div>
 
-      {individual ? (
-        <label className={labelClass}>
-          Your role *
-          <ConclaveRoleField className={fieldClass} role={me.role} other={me.role_other} onChange={(role, role_other) => setMe({ role, role_other })} />
-        </label>
-      ) : (
+      {individual ? null : (
       <div className="grid gap-2">
         <p className="text-xs uppercase tracking-[0.14em] text-foreground/55">Delegates *</p>
         {rows.map((r, i) => (
-          <div key={r.key} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_140px_auto]">
+          <div key={r.key} className="grid grid-cols-[1fr_auto] gap-2">
             <input
               aria-label={`Delegate ${i + 1} full name`}
               placeholder={`Delegate ${i + 1} full name`}
@@ -223,14 +216,6 @@ export function ConclaveSignup({
               value={r.full_name}
               onChange={(e) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, full_name: e.target.value } : x)))}
             />
-            <span className="max-sm:hidden">
-              <ConclaveRoleField
-                className={fieldClass}
-                role={r.role}
-                other={r.role_other}
-                onChange={(role, role_other) => setRows((list) => list.map((x) => (x.key === r.key ? { ...x, role, role_other } : x)))}
-              />
-            </span>
             <button
               type="button"
               aria-label="Remove delegate"
