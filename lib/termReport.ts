@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { query } from '@/lib/db';
-import { sortOfficersByRank } from '@/lib/officerRank';
 
 export type TermStatus = 'open' | 'closed';
 
@@ -24,8 +23,6 @@ export type TermOfficer = {
   name: string;
   position: string;
   photo_url: string | null;
-  is_outstanding: boolean;
-  citation: string | null;
   sort_order: number;
 };
 
@@ -43,7 +40,6 @@ export type TermFinances = {
 export type TermSummary = TermRow & {
   finances: TermFinances;
   officerCount: number;
-  outstandingCount: number;
   masterCouncilor: string | null;
   officerNames: string[];
 };
@@ -173,9 +169,8 @@ export async function termLedger(term: Pick<TermRow, 'start_date' | 'end_date'>)
 
 export async function listTermSummaries(): Promise<TermSummary[]> {
   const rows = await query(`SELECT ${TERM_COLUMNS} FROM officer_terms ORDER BY start_date DESC, id DESC`);
-  const counts = await query<{ term_id: number; total: number; outstanding: number }>(
-    `SELECT term_id, COUNT(*) AS total, COUNT(*) FILTER (WHERE is_outstanding) AS outstanding
-     FROM term_officers GROUP BY term_id`,
+  const counts = await query<{ term_id: number; total: number }>(
+    'SELECT term_id, COUNT(*) AS total FROM term_officers GROUP BY term_id',
   );
   const countMap = new Map(counts.map((c) => [Number(c.term_id), c]));
   const masters = await query<{ term_id: number; name: string }>(
@@ -194,7 +189,6 @@ export async function listTermSummaries(): Promise<TermSummary[]> {
         ...term,
         finances: await termFinances(term),
         officerCount: Number(c?.total ?? 0),
-        outstandingCount: Number(c?.outstanding ?? 0),
         masterCouncilor: masterMap.get(term.id) ?? null,
         officerNames: namesMap.get(term.id) ?? [],
       };
@@ -211,7 +205,7 @@ export async function getTermReport(id: number): Promise<TermReport | null> {
   const term = await getTermRow(id);
   if (!term) return null;
   const officers = await query<TermOfficer>(
-    `SELECT id, term_id, name, position, photo_url, is_outstanding, citation, sort_order
+    `SELECT id, term_id, name, position, photo_url, sort_order
      FROM term_officers WHERE term_id = ? ORDER BY sort_order, id`,
     [id],
   );
@@ -224,23 +218,4 @@ export async function lastTurnover(): Promise<number> {
     "SELECT turnover_amount FROM officer_terms WHERE status = 'closed' ORDER BY end_date DESC, id DESC LIMIT 1",
   );
   return money(rows[0]?.turnover_amount);
-}
-
-export type OutstandingOfficer = { name: string; position: string; photo_url: string | null; citation: string | null; term: string };
-
-/** Outstanding officers of closed terms, newest term first, for the public officers page. */
-export async function listOutstandingOfficers(): Promise<OutstandingOfficer[]> {
-  const rows = await query<OutstandingOfficer & { end_date: string }>(
-    `SELECT o.name, o.position, o.photo_url, o.citation, t.title AS term, t.end_date
-     FROM term_officers o JOIN officer_terms t ON t.id = o.term_id
-     WHERE o.is_outstanding AND t.status = 'closed'
-     ORDER BY t.end_date DESC, o.sort_order, o.id`,
-  );
-  const byTerm = new Map<string, OutstandingOfficer[]>();
-  for (const row of rows) {
-    const list = byTerm.get(row.term) ?? [];
-    list.push({ name: row.name, position: row.position, photo_url: row.photo_url, citation: row.citation, term: row.term });
-    byTerm.set(row.term, list);
-  }
-  return [...byTerm.values()].flatMap((list) => sortOfficersByRank(list));
 }

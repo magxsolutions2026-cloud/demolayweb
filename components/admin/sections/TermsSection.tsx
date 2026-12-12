@@ -1,6 +1,6 @@
 'use client';
 
-import { Crown, Plus, Search, Star, X } from 'lucide-react';
+import { Crown, Plus, Search, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -164,8 +164,8 @@ export function TermsSection() {
                         </div>
                       </dl>
                       <p className="mt-4 flex items-center gap-1.5 text-xs text-[var(--cs-dim)]">
-                        <Star className="h-3.5 w-3.5 text-gold" aria-hidden />
-                        {t.outstandingCount} outstanding of {t.officerCount} officers
+                        <Users className="h-3.5 w-3.5 text-gold" aria-hidden />
+                        {t.officerCount} officer{t.officerCount === 1 ? '' : 's'}
                       </p>
                     </Link>
                   </li>

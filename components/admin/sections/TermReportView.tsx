@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Lock, Plus, Printer, Star, Trash2, Unlock } from 'lucide-react';
+import { ArrowLeft, Lock, Plus, Printer, Trash2, Unlock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -31,10 +31,10 @@ const toDraft = (r: TermReportDto): Draft => ({
   end_date: r.end_date.slice(0, 10),
   opening_balance: String(r.opening_balance),
   highlights: r.highlights ?? '',
-  officers: r.officers.map((o) => ({ ...o, citation: o.citation ?? '' })),
+  officers: r.officers,
 });
 
-/** Full report for one officers' term: money, roster with outstanding officers, highlights, turnover. */
+/** Full report for one officers' term: money, officer roster, highlights, turnover. */
 export function TermReportView({ id }: { id: number }) {
   const router = useRouter();
   const { toast } = useAdminToast();
@@ -94,8 +94,6 @@ export function TermReportView({ id }: { id: number }) {
   const setOfficer = (index: number, changes: Partial<TermOfficerDto>) =>
     setDraft((d) => d && { ...d, officers: d.officers.map((o, i) => (i === index ? { ...o, ...changes } : o)) });
 
-  const outstanding = draft.officers.filter((o) => o.is_outstanding).length;
-
   return (
     <>
       <Link href={`${ADMIN_BASE}/terms`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--cs-dim)] hover:text-gold">
@@ -106,12 +104,7 @@ export function TermReportView({ id }: { id: number }) {
         kicker="Term report"
         title={report.title}
         lead={formatTermDates(report.start_date, report.end_date)}
-        meta={
-          <>
-            <StatusChip tone={closed ? 'muted' : 'green'}>{closed ? 'Closed' : 'Current term'}</StatusChip>
-            <StatusChip>{outstanding} outstanding</StatusChip>
-          </>
-        }
+        meta={<StatusChip tone={closed ? 'muted' : 'green'}>{closed ? 'Closed' : 'Current term'}</StatusChip>}
         actions={
           <>
             <button type="button" className="cs-btn" onClick={() => setPrinting(true)}>
@@ -157,15 +150,12 @@ export function TermReportView({ id }: { id: number }) {
       {/* Roster */}
       <section className="cs-tile mt-[14px] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold">Officers this term</h2>
-            <p className="text-xs text-[var(--cs-dim)]">Star the outstanding officers and say why. Closed terms show them on the public officers page.</p>
-          </div>
+          <h2 className="text-base font-semibold">Officers this term</h2>
           <button
             type="button"
             className="cs-btn"
             onClick={() =>
-              setDraft((d) => d && { ...d, officers: [...d.officers, { name: '', position: '', photo_url: null, is_outstanding: false, citation: '' }] })
+              setDraft((d) => d && { ...d, officers: [...d.officers, { name: '', position: '', photo_url: null }] })
             }
           >
             <Plus /> Add officer
@@ -177,19 +167,7 @@ export function TermReportView({ id }: { id: number }) {
         ) : (
           <ul className="mt-4 divide-y divide-white/5">
             {draft.officers.map((o, index) => (
-              <li key={o.id ?? `new-${index}`} className="grid gap-3 py-3 md:grid-cols-[auto_1fr_1fr_2fr_auto] md:items-start">
-                <button
-                  type="button"
-                  aria-pressed={o.is_outstanding}
-                  title={o.is_outstanding ? 'Outstanding officer' : 'Mark as outstanding'}
-                  onClick={() => setOfficer(index, { is_outstanding: !o.is_outstanding })}
-                  className={`grid h-10 w-10 place-items-center rounded-lg border transition ${
-                    o.is_outstanding ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/10 text-white/30 hover:text-gold/70'
-                  }`}
-                >
-                  <Star className={`h-5 w-5 ${o.is_outstanding ? 'fill-current' : ''}`} />
-                  <span className="sr-only">Outstanding</span>
-                </button>
+              <li key={o.id ?? `new-${index}`} className="grid gap-3 py-3 md:grid-cols-[1fr_1fr_auto] md:items-start">
                 <input
                   aria-label="Name"
                   placeholder="Name"
@@ -203,14 +181,6 @@ export function TermReportView({ id }: { id: number }) {
                   className={adminInputClass()}
                   value={o.position}
                   onChange={(e) => setOfficer(index, { position: e.target.value })}
-                />
-                <input
-                  aria-label="Why outstanding"
-                  placeholder={o.is_outstanding ? 'Why outstanding (e.g. led 3 service projects)' : 'Mark the star to add a citation'}
-                  disabled={!o.is_outstanding}
-                  className={adminInputClass()}
-                  value={o.citation ?? ''}
-                  onChange={(e) => setOfficer(index, { citation: e.target.value })}
                 />
                 <button
                   type="button"

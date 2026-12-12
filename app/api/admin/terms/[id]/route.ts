@@ -3,7 +3,7 @@ import { requireAdmin, forbidStandard, requireAdminSession } from '@/lib/auth';
 import { logActivity } from '@/lib/activityLog';
 import { query, withTransaction } from '@/lib/db';
 import { getTermReport, getTermRow, termFinances, termLedger } from '@/lib/termReport';
-import { cleanBoolean, cleanLongText, cleanNumber, cleanText } from '@/lib/validation';
+import { cleanLongText, cleanNumber, cleanText } from '@/lib/validation';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,7 +26,7 @@ export async function GET(request: Request, context: Params) {
   return NextResponse.json({ report });
 }
 
-type OfficerInput = { name?: unknown; position?: unknown; photo_url?: unknown; is_outstanding?: unknown; citation?: unknown };
+type OfficerInput = { name?: unknown; position?: unknown; photo_url?: unknown };
 
 /**
  * Update a term. Accepts any of: title, start_date, end_date, opening_balance, highlights,
@@ -81,8 +81,8 @@ export async function PATCH(request: Request, context: Params) {
         const position = cleanText(o.position, 255);
         if (!name || !position) continue;
         await tx.execute(
-          'INSERT INTO term_officers (term_id, name, position, photo_url, is_outstanding, citation, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, name, position, cleanText(o.photo_url, 512) || null, cleanBoolean(o.is_outstanding), cleanLongText(o.citation, 1000) || null, index],
+          'INSERT INTO term_officers (term_id, name, position, photo_url, sort_order) VALUES (?, ?, ?, ?, ?)',
+          [id, name, position, cleanText(o.photo_url, 512) || null, index],
         );
       }
     }

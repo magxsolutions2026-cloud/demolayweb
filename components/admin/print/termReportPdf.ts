@@ -13,7 +13,7 @@ const shortDay = (key: string) => {
 };
 
 /**
- * Term report on the chapter letterhead: finances, officers, outstanding officers, highlights, signatures.
+ * Term report on the chapter letterhead: finances, officers, highlights, signatures.
  * With `ledger` it is the detailed version: annexes itemize income, fundraiser orders by drive and
  * disbursements, each on a new page, with totals that match the financial summary.
  */
@@ -22,7 +22,6 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
   const center = W / 2;
   const f = report.finances;
   const officers = sortOfficersByRank(report.officers);
-  const outstanding = officers.filter((o) => o.is_outstanding);
   const closed = report.status === 'closed';
   const turnover = closed ? report.turnover_amount ?? f.ending : f.ending;
   const signer = (position: string) => officers.find((o) => o.position.trim().toLowerCase() === position)?.name ?? '';
@@ -91,24 +90,9 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
   });
   y = lastY();
 
-  // III. Outstanding officers
+  // III. Highlights
   y = room(y + 30, 40);
-  y = sectionLabel(doc, 'III. Outstanding Officers', y) + 14;
-  doc.setTextColor(25).setFontSize(10.5);
-  if (!outstanding.length) {
-    doc.setFont('times', 'italic').text('None recorded.', M, y);
-    y += 14;
-  }
-  for (const o of outstanding) {
-    const lines = doc.splitTextToSize(`${o.name}, ${o.position}${o.citation ? ` — ${o.citation}` : ''}`, textWidth);
-    y = room(y, lines.length * 13 + 6);
-    doc.setFont('times', 'normal').text(lines, M, y);
-    y += lines.length * 13 + 6;
-  }
-
-  // IV. Highlights
-  y = room(y + 20, 40);
-  y = sectionLabel(doc, 'IV. Highlights and Accomplishments', y) + 14;
+  y = sectionLabel(doc, 'III. Highlights and Accomplishments', y) + 14;
   const highlights = report.highlights?.trim();
   doc.setTextColor(25).setFont('times', highlights ? 'normal' : 'italic').setFontSize(10.5);
   for (const line of doc.splitTextToSize(highlights || 'None recorded.', textWidth) as string[]) {

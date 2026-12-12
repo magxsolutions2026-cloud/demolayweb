@@ -25,17 +25,13 @@ export type TermBaseDto = {
   finances: TermFinancesDto;
 };
 
-export type TermSummaryDto = TermBaseDto & { officerCount: number; outstandingCount: number; masterCouncilor: string | null;
-  officerNames: string[];
-};
+export type TermSummaryDto = TermBaseDto & { officerCount: number; masterCouncilor: string | null; officerNames: string[] };
 
 export type TermOfficerDto = {
   id?: number;
   name: string;
   position: string;
   photo_url: string | null;
-  is_outstanding: boolean;
-  citation: string | null;
 };
 
 export type TermReportDto = TermBaseDto & { officers: TermOfficerDto[] };
