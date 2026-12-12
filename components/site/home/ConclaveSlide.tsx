@@ -43,29 +43,40 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
         <div className="mt-4 flex items-end gap-3">
           <p className="font-serif text-4xl font-bold leading-none text-gold [text-shadow:0_0_24px_rgba(212,175,55,0.35)] md:text-5xl">{peso(fee)}</p>
           <p className="pb-1 font-mono text-[0.6rem] uppercase leading-tight tracking-[0.2em] text-foreground/45">
-            {earlyBird ? 'Early bird' : 'Regular'}
-            <br />
-            per delegate
+            {earlyBird && c.early_bird_until ? (
+              <>
+                Early bird
+                <br />
+                until {fmt(c.early_bird_until)}
+              </>
+            ) : (
+              <>
+                Regular
+                <br />
+                per delegate
+              </>
+            )}
           </p>
         </div>
-        {earlyBird && c.walk_in_fee !== c.early_bird_fee ? (
-          <p className="mt-2 text-xs text-foreground/50">Walk-in / regular fee: {peso(c.walk_in_fee)} per delegate</p>
+        {earlyBird && c.early_bird_until ? (
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground/50">
+            {c.walk_in_fee !== c.early_bird_fee ? <span>Regular fee after that: {peso(c.walk_in_fee)} per delegate ·</span> : null}
+            <Countdown endDate={c.early_bird_until} className="text-gold/80" />
+          </p>
+        ) : c.early_bird_until ? (
+          <p className="mt-2 text-xs text-foreground/50">Early bird ended {fmt(c.early_bird_until)}</p>
         ) : null}
 
         <div className="showcase-divider mt-6" aria-hidden />
 
-        <ul className="mt-5 flex flex-wrap gap-2 text-xs text-foreground/70">
-          <li className="event-chip">
-            <CalendarClock className="h-3.5 w-3.5 text-gold/80" aria-hidden />
-            {dates}
-          </li>
-          {c.venue ? (
-            <li className="event-chip">
+        {c.venue ? (
+          <p className="mt-5 flex">
+            <span className="event-chip text-xs text-foreground/70">
               <MapPin className="h-3.5 w-3.5 text-gold/80" aria-hidden />
               {c.venue}
-            </li>
-          ) : null}
-        </ul>
+            </span>
+          </p>
+        ) : null}
         {c.notes ? <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-foreground/65">{c.notes}</p> : null}
 
         {c.registration_open ? (
@@ -86,12 +97,11 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
                 </p>
               </div>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+            <div className="mt-4 border-t border-white/[0.06] pt-4">
               <p className="inline-flex items-center gap-2 text-sm text-foreground/60">
                 <CalendarClock className="h-4 w-4 text-gold/80" aria-hidden />
-                {earlyBird && c.early_bird_until ? `Early bird ends ${fmt(c.early_bird_until)}` : `Starts ${fmt(c.start_date)}`}
+                {dates}
               </p>
-              {earlyBird && c.early_bird_until ? <Countdown endDate={c.early_bird_until} variant="blocks" /> : null}
             </div>
           </div>
         </div>
