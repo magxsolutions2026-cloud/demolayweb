@@ -8,6 +8,12 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
   const wb = await newWorkbook();
   const active = orders.filter((o) => o.status !== 'cancelled');
   const multi = new Set(orders.map((o) => o.campaign_name)).size > 1;
+  // One product on the sheet: the title already names it, so the column shows just the choice (e.g. Size "S × 1").
+  const lines = orders.flatMap((o) => o.items);
+  const oneItem = lines.length > 0 && lines.every((it) => it.product_name === lines[0].product_name);
+  const itemsHead = oneItem ? lines.find((it) => it.option_label)?.option_label?.trim() || 'Qty' : 'Items';
+  const itemsText = (o: CampaignOrderItem) =>
+    oneItem ? o.items.map((it) => (it.option_value ? `${it.option_value} × ${it.quantity}` : `× ${it.quantity}`)).join(', ') : itemsSummary(o);
   const subtitle = `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · totals leave out cancelled orders · exported ${new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`;
 
   const sheet = new XSheet(
@@ -21,7 +27,7 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
       { header: 'Email' },
       { header: 'Phone' },
       ...(multi ? [{ header: 'Fundraiser' }] : []),
-      { header: 'Items', width: 44 },
+      { header: itemsHead, width: oneItem ? 16 : 44 },
       { header: 'Total', type: 'money' },
       { header: 'Payment ref' },
       { header: 'Ordered', type: 'date' },
@@ -41,7 +47,7 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
       o.email,
       o.phone,
       ...(multi ? [o.campaign_name] : []),
-      itemsSummary(o),
+      itemsText(o),
       o.total_amount,
       o.payment_ref,
       o.created_at,
@@ -59,12 +65,13 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
     const pick = new XSheet(
       wb,
       'Items to prepare',
-      [{ header: 'Item' }, { header: 'Choice' }, { header: 'Qty', type: 'int' }, { header: 'Amount', type: 'money' }],
+      [...(oneItem ? [] : [{ header: 'Item' }]), { header: oneItem && itemsHead !== 'Qty' ? itemsHead : 'Choice' }, { header: 'Qty', type: 'int' }, { header: 'Amount', type: 'money' }],
       { title: `${title} — Items to prepare`, subtitle: 'Cancelled orders left out' },
     );
     pick.header();
-    items.forEach((r) => pick.row([r.product, r.option, r.quantity, r.amount]));
-    pick.total('Total', { 2: items.reduce((n, r) => n + r.quantity, 0), 3: items.reduce((n, r) => n + r.amount, 0) }, { strong: true });
+    items.forEach((r) => pick.row([...(oneItem ? [] : [r.product]), r.option, r.quantity, r.amount]));
+    const q = oneItem ? 1 : 2;
+    pick.total('Total', { [q]: items.reduce((n, r) => n + r.quantity, 0), [q + 1]: items.reduce((n, r) => n + r.amount, 0) }, { strong: true });
     pick.fit();
   }
 
