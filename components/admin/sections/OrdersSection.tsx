@@ -9,7 +9,8 @@ import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { NewOrderModal } from '@/components/admin/funds/NewOrderModal';
 import { OrderPrintPreview } from '@/components/admin/funds/OrderPrintPreview';
-import { exportOrdersCsv, itemLabel, ORDER_STATUS_TEXT, peso, pickupSummary } from '@/components/admin/funds/orderExports';
+import { itemLabel, ORDER_STATUS_TEXT, peso, pickupSummary } from '@/components/admin/funds/orderExports';
+import { exportOrdersXlsx } from '@/components/admin/excel/ordersXlsx';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import type { CampaignOrderItem, CampaignProductItem, OrderStatus } from '@/components/admin/types';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
@@ -374,8 +375,8 @@ export function OrdersSection() {
                 <ArrowLeftRight /> Change fundraiser
               </button>
             ) : null}
-            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportOrdersCsv(rows, exportTitle)} disabled={!rows.length}>
-              <Download /> CSV
+            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => void exportOrdersXlsx(rows, exportTitle).catch(() => toast('error', 'Could not build the Excel file.'))} disabled={!rows.length}>
+              <Download /> Excel
             </button>
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => setPrintOpen(true)} disabled={!orders.length}>
               <Printer /> Print preview

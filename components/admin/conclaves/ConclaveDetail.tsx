@@ -7,7 +7,8 @@ import { sendJson, useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminIconButton } from '@/components/admin/AdminIconButton';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
-import { csvCell, download, peso } from '@/components/admin/funds/orderExports';
+import { exportConclaveXlsx } from '@/components/admin/excel/conclaveXlsx';
+import { peso } from '@/components/admin/funds/orderExports';
 import { ConclaveDelegatesPrintPreview } from '@/components/admin/print/ConclaveDelegatesPrintPreview';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
@@ -37,18 +38,6 @@ function matches(r: RegistrationItem, tab: Tab) {
   if (tab === 'all') return r.status !== 'cancelled';
   if (tab === 'early_bird' || tab === 'walk_in') return r.kind === tab && r.status !== 'cancelled';
   return r.status === tab;
-}
-
-function exportCsv(conclave: ConclaveItem, regs: RegistrationItem[]) {
-  const header = ['Reference', 'Chapter', 'Type', 'Status', 'Delegate', 'Role', 'Fee', 'Checked in', 'Contact', 'Email', 'Phone', 'Payment ref', 'Paid'];
-  const lines = regs.flatMap((r) =>
-    r.delegates.map((d) =>
-      [r.reference_code, r.chapter_name, KIND_LABEL[r.kind], STATUS_LABEL[r.status], d.full_name, roleText(d), d.fee.toFixed(2), d.checked_in_at ? 'Yes' : '', r.contact_name, r.email, r.phone, r.payment_ref, r.paid_at?.slice(0, 10)]
-        .map(csvCell)
-        .join(','),
-    ),
-  );
-  download(new Blob(['﻿' + [header.join(','), ...lines].join('\n')], { type: 'text/csv' }), `${conclave.slug}-delegates.csv`);
 }
 
 export function ConclaveDetail({ id }: { id: number }) {
@@ -245,8 +234,8 @@ export function ConclaveDetail({ id }: { id: number }) {
         activeRowId={viewId}
         toolbarExtra={
           <>
-            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportCsv(conclave, rows)} disabled={!rows.length}>
-              <Download /> CSV
+            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => void exportConclaveXlsx(conclave, rows).catch(() => toast('error', 'Could not build the Excel file.'))} disabled={!rows.length}>
+              <Download /> Excel
             </button>
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => setPrinting(true)} disabled={!rows.length}>
               <Printer /> Print

@@ -23,6 +23,7 @@ import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields'
 import { AdminIconButton } from '@/components/admin/AdminIconButton';
 import { AdminPagination } from '@/components/admin/AdminPagination';
 import { useAdminToast } from '@/components/admin/ToastContext';
+import { newWorkbook, saveXlsx, XSheet } from '@/components/admin/excel/xlsxKit';
 
 type AdminFormState = {
   id: number;
@@ -61,13 +62,6 @@ function formatCreatedAt(value: string) {
     month: 'short',
     day: 'numeric',
   });
-}
-
-function escapeCsvValue(value: string) {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
 }
 
 export function AdminAccountsWorkspace({
@@ -259,35 +253,26 @@ export function AdminAccountsWorkspace({
     }
   };
 
-  const exportCsv = () => {
+  const exportXlsx = async () => {
     if (filteredAdmins.length === 0) {
       toast('error', 'There are no administrators to export.');
       return;
     }
-
-    const rows = [
-      ['Name', 'Email', 'Status', 'Date Created'],
-      ...filteredAdmins.map((admin) => [
-        admin.name,
-        admin.email,
-        admin.status,
-        formatCreatedAt(admin.created_at),
-      ]),
-    ];
-
-    const csv = rows.map((columns) => columns.map((value) => escapeCsvValue(String(value))).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-
-    anchor.href = url;
-    anchor.download = `admin-accounts-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-
-    toast('success', 'Administrator export downloaded.');
+    try {
+      const wb = await newWorkbook();
+      const sheet = new XSheet(wb, 'Admin accounts', [{ header: '#', type: 'int', width: 5 }, { header: 'Name' }, { header: 'Email' }, { header: 'Role' }, { header: 'Status' }, { header: 'Date created', type: 'date' }], {
+        title: 'Administrator Accounts',
+        subtitle: `${filteredAdmins.length} ${filteredAdmins.length === 1 ? 'account' : 'accounts'} · exported ${new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`,
+      });
+      sheet.header();
+      filteredAdmins.forEach((admin, i) => sheet.row([i + 1, admin.name, admin.email, admin.role, admin.status, admin.created_at]));
+      sheet.filter();
+      sheet.fit();
+      await saveXlsx(wb, `admin-accounts-${new Date().toISOString().slice(0, 10)}`);
+      toast('success', 'Administrator export downloaded.');
+    } catch {
+      toast('error', 'Could not build the Excel file.');
+    }
   };
 
   const rangeStart = filteredAdmins.length === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -347,7 +332,7 @@ export function AdminAccountsWorkspace({
 
             <button
               type="button"
-              onClick={exportCsv}
+              onClick={() => void exportXlsx()}
               className="border-gold/18 text-foreground/85 hover:border-gold/35 hover:text-gold inline-flex items-center justify-center gap-2 rounded-2xl border bg-black/25 px-4 py-3 text-sm font-medium transition duration-200"
             >
               <Download className="h-4 w-4" aria-hidden />

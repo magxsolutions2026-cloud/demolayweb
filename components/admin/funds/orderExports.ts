@@ -53,10 +53,6 @@ export function download(blob: Blob, filename: string) {
   URL.revokeObjectURL(href);
 }
 
-function slug(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'orders';
-}
-
 /** The one name for each order status, used on every admin screen, export and print. */
 export const ORDER_STATUS_TEXT: Record<CampaignOrderItem['status'], string> = {
   pending: 'Unpaid',
@@ -65,33 +61,6 @@ export const ORDER_STATUS_TEXT: Record<CampaignOrderItem['status'], string> = {
   claimed: 'Claimed',
   cancelled: 'Cancelled',
 };
-
-export const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-
-export function exportOrdersCsv(orders: CampaignOrderItem[], title: string) {
-  const header = ['Reference', 'Status', 'Payment ref', 'Name', 'Chapter', 'Email', 'Phone', 'Fundraiser', 'Items', 'Total', 'Ordered', 'Paid', 'Claimed', 'Notes'];
-  const lines = orders.map((o) =>
-    [
-      o.reference_code,
-      ORDER_STATUS_TEXT[o.status],
-      o.payment_ref,
-      o.brother_name,
-      o.buyer_chapter,
-      o.email,
-      o.phone,
-      o.campaign_name,
-      itemsSummary(o),
-      o.total_amount.toFixed(2),
-      o.created_at?.slice(0, 10),
-      o.paid_at?.slice(0, 10),
-      o.claimed_at?.slice(0, 10),
-      o.notes,
-    ]
-      .map(csvCell)
-      .join(','),
-  );
-  download(new Blob(['﻿' + [header.join(','), ...lines].join('\n')], { type: 'text/csv' }), `${slug(title)}.csv`);
-}
 
 export type OrderSheetShow = { contact: boolean; signature: boolean };
 

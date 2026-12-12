@@ -32,6 +32,7 @@ import type { MonthlyPoint, TypeSlice, CategorySlice } from '@/components/admin/
 import { useCountUp } from '@/components/admin/funds/useCountUp';
 import { CategoryBars, SourcesDonut } from '@/components/admin/funds/FundsBreakdown';
 import { Ring } from '@/components/admin/ui/Ring';
+import { newWorkbook, saveXlsx, XSheet } from '@/components/admin/excel/xlsxKit';
 
 const FundsTrendChart = dynamic(
   () => import('@/components/admin/funds/FundsCharts').then((m) => m.FundsTrendChart),
@@ -167,14 +168,6 @@ function fundSourceTypeLabel(row: FundSourceRow): string {
   return SOURCE_TYPE_LABEL[row.source_type] || row.source_type;
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const href = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = href;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(href);
-}
 
 
 type LedgerTerm = { id: number; title: string; start: string; end: string; mc: string | null };
@@ -427,37 +420,64 @@ export function FundsWorkspace({
     }
   };
 
-  const downloadCsv = () => {
+  const downloadXlsx = async () => {
     if (!summary) return;
-    const lines: string[] = [];
-    lines.push('Chapter Funds Report');
-    lines.push(`Generated,${new Date().toISOString()}`);
-    lines.push(`Balance,${summary.balance}`);
-    lines.push(`Total income,${summary.totalRaised}`);
-    lines.push(`Total expenses,${summary.totalDisbursed}`);
-    lines.push('');
-    lines.push('Month,Income,Expenses');
-    summary.monthlySeries.forEach((m) => {
-      lines.push(`${m.month},${m.raised},${m.disbursed}`);
-    });
-    lines.push('');
-    const csvTerm = (date: string) => {
-      const t = termFor(terms, date);
-      return `${JSON.stringify(t?.title ?? '')},${JSON.stringify(t?.mc ?? '')}`;
-    };
-    lines.push('Income (title,amount,type,date,term,master_councilor)');
-    [...sources, ...orderRows].forEach((s) => {
-      const type = s.auto ? 'fundraiser orders' : s.source_type;
-      lines.push(`${JSON.stringify(s.title)},${num(s.amount)},${type},${s.source_date},${csvTerm(s.source_date)}`);
-    });
-    lines.push('');
-    lines.push('Expenses (title,amount,category,date,term,master_councilor)');
-    disbursements.forEach((d) => {
-      lines.push(`${JSON.stringify(d.title)},${num(d.amount)},${d.category},${d.disbursement_date},${csvTerm(d.disbursement_date)}`);
-    });
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    downloadBlob(blob, `chapter-funds-${new Date().toISOString().slice(0, 10)}.csv`);
-    toast('success', 'CSV downloaded.');
+    try {
+      const wb = await newWorkbook();
+      const today = new Date().toISOString().slice(0, 10);
+      const asOf = `As of ${new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+
+      const sum = new XSheet(wb, 'Summary', [{ header: 'Month' }, { header: 'Income', type: 'money' }, { header: 'Expenses', type: 'money' }, { header: 'Net', type: 'money' }], {
+        title: 'Chapter Funds Report',
+        subtitle: asOf,
+      });
+      sum.pair('Balance', summary.balance, 'money', true);
+      sum.pair('Total income', summary.totalRaised);
+      sum.pair('Total expenses', summary.totalDisbursed);
+      sum.blank();
+      sum.header();
+      summary.monthlySeries.forEach((m) => sum.row([m.month, num(m.raised), num(m.disbursed), num(m.raised) - num(m.disbursed)]));
+      const mIn = summary.monthlySeries.reduce((n, m) => n + num(m.raised), 0);
+      const mOut = summary.monthlySeries.reduce((n, m) => n + num(m.disbursed), 0);
+      sum.total('Total', { 1: mIn, 2: mOut, 3: mIn - mOut }, { strong: true });
+      sum.fit();
+      sum.ws.getColumn(1).width = Math.max(sum.ws.getColumn(1).width ?? 0, 18);
+
+      const ledgerCols = (kind: string) => [
+        { header: 'Date', type: 'date' as const },
+        { header: 'Title' },
+        { header: kind },
+        { header: 'Amount', type: 'money' as const },
+        { header: 'Term' },
+        { header: 'Master Councilor' },
+      ];
+      const income = [...sources, ...orderRows].sort((x, y) => String(x.source_date).localeCompare(String(y.source_date)));
+      const inc = new XSheet(wb, 'Income', ledgerCols('Type'), { title: 'Income', subtitle: asOf });
+      inc.header();
+      income.forEach((r) => {
+        const t = termFor(terms, r.source_date);
+        inc.row([r.source_date, r.title, r.auto ? 'Fundraiser orders' : fundSourceTypeLabel(r), num(r.amount), t?.title, t?.mc]);
+      });
+      inc.total(`Total · ${income.length} entries`, { 3: income.reduce((n, r) => n + num(r.amount), 0) }, { strong: true });
+      inc.filter();
+      inc.fit();
+
+      const spent = [...disbursements].sort((x, y) => String(x.disbursement_date).localeCompare(String(y.disbursement_date)));
+      const exp = new XSheet(wb, 'Expenses', ledgerCols('Category'), { title: 'Expenses', subtitle: asOf });
+      exp.header();
+      spent.forEach((r) => {
+        const t = termFor(terms, r.disbursement_date);
+        exp.row([r.disbursement_date, r.title, r.category, num(r.amount), t?.title, t?.mc]);
+      });
+      exp.total(`Total · ${spent.length} entries`, { 3: spent.reduce((n, r) => n + num(r.amount), 0) }, { strong: true });
+      exp.filter();
+      exp.fit();
+
+      await saveXlsx(wb, `chapter-funds-${today}`);
+      toast('success', 'Excel file downloaded.');
+    } catch {
+      toast('error', 'Could not build the Excel file.');
+    }
   };
 
 
@@ -923,8 +943,8 @@ export function FundsWorkspace({
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-foreground text-lg font-semibold">Reports &amp; insights</h3>
-              <AdminPrimaryButton type="button" onClick={downloadCsv}>
-                <Download className="mr-2 h-4 w-4" /> Export CSV
+              <AdminPrimaryButton type="button" onClick={() => void downloadXlsx()}>
+                <Download className="mr-2 h-4 w-4" /> Export Excel
               </AdminPrimaryButton>
             </div>
 
