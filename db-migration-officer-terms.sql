@@ -1,4 +1,4 @@
--- Officer terms + term reports (outstanding officers, fund turnover to the next term).
+-- Officer terms + term reports (fund turnover to the next term).
 -- Postgres (Supabase). Apply by hand once; safe to re-run.
 BEGIN;
 
@@ -26,8 +26,6 @@ CREATE TABLE IF NOT EXISTS term_officers (
   name VARCHAR(255) NOT NULL,
   position VARCHAR(255) NOT NULL,
   photo_url VARCHAR(512),
-  is_outstanding BOOLEAN NOT NULL DEFAULT FALSE,
-  citation TEXT,
   sort_order INT NOT NULL DEFAULT 0
 );
 
