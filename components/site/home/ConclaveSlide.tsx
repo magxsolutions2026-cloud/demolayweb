@@ -63,8 +63,12 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
             {c.walk_in_fee !== c.early_bird_fee ? <span>Regular fee after that: {peso(c.walk_in_fee)} per delegate ·</span> : null}
             <Countdown endDate={c.early_bird_until} className="text-gold/80" />
           </p>
-        ) : c.early_bird_until ? (
-          <p className="mt-2 text-xs text-foreground/50">Early bird ended {fmt(c.early_bird_until)}</p>
+        ) : c.early_bird_until && c.early_bird_fee > 0 && c.early_bird_fee !== c.walk_in_fee ? (
+          // Early bird is over: keep its price visible, crossed out, so the current price stays the clear one.
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-foreground/50">
+            <span className="font-serif text-base font-semibold text-foreground/40 line-through decoration-gold/60">{peso(c.early_bird_fee)}</span>
+            <span>Early bird · ended {fmt(c.early_bird_until)}</span>
+          </p>
         ) : null}
 
         <div className="showcase-divider mt-6" aria-hidden />
