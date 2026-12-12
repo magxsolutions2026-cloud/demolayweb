@@ -5,6 +5,13 @@ import { cleanText } from '@/lib/validation';
 import { findAdminAccountByLogin } from '@/lib/adminAccounts';
 import { ADMIN_SESSION_SECONDS, createSessionValue } from '@/lib/adminSession';
 import { logActivity } from '@/lib/activityLog';
+import { clientIp, isLimited, rateLimit, recordHit } from '@/lib/rateLimit';
+
+/** Failed sign-ins allowed per account in the window, and attempts per IP. */
+const FAIL_WINDOW = 15 * 60 * 1000;
+const MAX_FAILS_PER_ACCOUNT = 5;
+const MAX_TRIES_PER_IP = 20;
+const TOO_MANY = { error: 'Too many sign-in attempts. Please wait 15 minutes and try again.' };
 
 function getSafeErrorDetails(error: unknown) {
   if (!(error instanceof Error)) {
@@ -53,10 +60,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Email or username and password are required' }, { status: 400 });
     }
 
+    // Slow down password guessing: per IP, and per account no matter which IP tries.
+    const failKey = `login-fail:${identifier.toLowerCase()}`;
+    if (rateLimit(`login-ip:${clientIp(request)}`, MAX_TRIES_PER_IP, FAIL_WINDOW) || isLimited(failKey, MAX_FAILS_PER_ACCOUNT, FAIL_WINDOW)) {
+      return NextResponse.json(TOO_MANY, { status: 429 });
+    }
+
     stage = 'database_lookup';
     const admin = await findAdminAccountByLogin(identifier);
 
     if (!admin) {
+      recordHit(failKey);
       await logActivity(request, null, { action: 'login_failed', entity: 'session', summary: `Failed sign-in for unknown user “${identifier.slice(0, 80)}”` });
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
@@ -64,6 +78,7 @@ export async function POST(request: Request) {
     stage = 'password_verification';
     const validPassword = await bcrypt.compare(password, admin.password_hash);
     if (!validPassword) {
+      recordHit(failKey);
       await logActivity(request, admin, { action: 'login_failed', entity: 'session', entityId: admin.id, summary: `Failed sign-in (wrong password) for @${admin.username}` });
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }

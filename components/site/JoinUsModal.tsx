@@ -40,6 +40,8 @@ export default function JoinUsModal() {
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  // Hidden field people never see; bots that fill every input give themselves away.
+  const [trap, setTrap] = useState('');
 
   const reset = useCallback(() => {
     setValues({
@@ -96,6 +98,7 @@ export default function JoinUsModal() {
           age: Number(values.age),
           school: values.school.trim(),
           reason: values.reason.trim(),
+          website: trap,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -167,6 +170,7 @@ export default function JoinUsModal() {
 
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
                 <form className="space-y-5" onSubmit={onSubmit} noValidate>
+                    <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden value={trap} onChange={(e) => setTrap(e.target.value)} />
                     <FloatingField
                       id={`${baseId}-name`}
                       label="Full name"

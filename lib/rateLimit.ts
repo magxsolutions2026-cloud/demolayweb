@@ -20,3 +20,14 @@ export function rateLimit(key: string, max: number, windowMs: number): boolean {
 export function clientIp(request: Request): string {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
 }
+
+/** True when `key` already has `max` hits inside the window (checks without counting a new hit). */
+export function isLimited(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  return (buckets.get(key) ?? []).filter((t) => now - t < windowMs).length >= max;
+}
+
+/** Counts one hit for `key` (e.g. a failed sign-in) without checking the limit. */
+export function recordHit(key: string): void {
+  buckets.set(key, [...(buckets.get(key) ?? []), Date.now()]);
+}

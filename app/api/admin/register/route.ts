@@ -1,9 +1,23 @@
 import { NextResponse } from 'next/server';
 import { createAdminAccount, isAdminAccountError } from '@/lib/adminAccounts';
 import { logActivity } from '@/lib/activityLog';
+import { timingSafeEqual } from 'node:crypto';
+import { clientIp, rateLimit } from '@/lib/rateLimit';
 import { cleanEmail, cleanText, isValidEmail } from '@/lib/validation';
 
+/** Compares the setup key in constant time; false when no key is configured. */
+function setupKeyMatches(given: string) {
+  const expected = process.env.ADMIN_SETUP_KEY;
+  if (!expected) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function POST(request: Request) {
+  if (rateLimit(`admin-register:${clientIp(request)}`, 5, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many attempts. Please wait an hour.' }, { status: 429 });
+  }
   try {
     const body = await request.json();
     const username = cleanText(body.username, 100);
@@ -23,7 +37,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'username, password, setupKey required' }, { status: 400 });
     }
 
-    if (setupKey !== process.env.ADMIN_SETUP_KEY) {
+    if (!setupKeyMatches(setupKey)) {
       return NextResponse.json({ error: 'Invalid setup key' }, { status: 403 });
     }
 

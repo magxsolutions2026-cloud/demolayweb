@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { query } from '@/lib/db';
+import { clientIp, rateLimit } from '@/lib/rateLimit';
 import { cleanEmail, cleanLongText, cleanText, isValidEmail } from '@/lib/validation';
 
 export async function POST(request: Request) {
+  if (rateLimit(`petition:${clientIp(request)}`, 5, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many submissions. Please try again later.' }, { status: 429 });
+  }
   const contentType = request.headers.get('content-type') || '';
   let payload: Record<string, FormDataEntryValue | string> = {};
 
@@ -14,14 +18,17 @@ export async function POST(request: Request) {
     payload = Object.fromEntries(formData.entries());
   }
 
-  const { name, age, email, phone, address, school, reason } = payload;
+  const { name, age, email, phone, address, school, reason, website } = payload;
+  // Honeypot filled in: a bot. Pretend it worked and save nothing.
+  if (String(website ?? '').trim()) return NextResponse.json({ success: true });
   const safeName = cleanText(name, 255);
   const safeEmail = cleanEmail(email, 255);
   const safeReason = cleanLongText(reason, 2000);
   const safePhone = cleanText(phone, 80);
   const safeAddress = cleanLongText(address, 500);
   const safeSchool = cleanText(school, 255);
-  const safeAge = age ? Number(age) : null;
+  const parsedAge = Number(age);
+  const safeAge = age && Number.isInteger(parsedAge) && parsedAge > 0 && parsedAge < 120 ? parsedAge : null;
 
   if (!safeName || !safeEmail || !safeReason) {
     return NextResponse.json({ error: 'name, email and reason are required' }, { status: 400 });
