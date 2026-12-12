@@ -77,7 +77,7 @@ export async function buildFundraiserReportPdf(
     startY: sectionLabel(doc, 'I. Summary', y),
     body: [
       ...(isSale
-        ? [[`Income from paid orders (${data.paidOrderCount} ${data.paidOrderCount === 1 ? 'order' : 'orders'}, ${itemsSold} ${itemsSold === 1 ? 'item' : 'items'})`, pdfMoney(salesTotal)]]
+        ? [[`Income from paid orders (${data.paidOrderCount} ${data.paidOrderCount === 1 ? 'order' : 'orders'})`, pdfMoney(salesTotal)]]
         : []),
       [isSale ? 'Other income' : 'Donations and other income', pdfMoney(otherIncome)],
       bold('Total income', pdfMoney(income)),

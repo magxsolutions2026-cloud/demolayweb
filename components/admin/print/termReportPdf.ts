@@ -43,11 +43,6 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
   doc.setFont('times', 'normal').setFontSize(11.5).text(`${report.title} · ${day(report.start_date)} – ${day(report.end_date)}`, center, y, {
     align: 'center',
   });
-  const mc = signer('master councilor');
-  if (mc) {
-    y += 15;
-    doc.setTextColor(70).setFont('times', 'italic').setFontSize(10.5).text(`Term of ${mc}, Master Councilor`, center, y, { align: 'center' });
-  }
   if (opts.ledger) {
     y += 15;
     doc.setTextColor(...GOLD_DARK).setFont('times', 'bold').setFontSize(9.5).text('DETAILED REPORT · WITH ANNEXES A–C', center, y, { align: 'center' });
@@ -70,7 +65,8 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
       ['Less: Expenses during the term', `(${pdfMoney(f.expenses)})`],
       ...f.expensesByCategory.map((r) => indent(r.label, r.total)),
       bold('Ending balance', pdfMoney(f.ending)),
-      bold(closed ? 'Fund turned over to the next term' : 'Fund to be turned over (term still open)', pdfMoney(turnover)),
+      // Only when the amount actually turned over differs from the ending balance.
+      ...(closed && turnover !== f.ending ? [bold('Fund turned over to the next term', pdfMoney(turnover))] : []),
     ],
     didParseCell: rightAlign([1]),
     columnStyles: { 1: { cellWidth: 130 } },
@@ -90,7 +86,7 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
     ...base,
     startY: sectionLabel(doc, 'II. Officers of the Term', y),
     head: [['Position', 'Name']],
-    body: officers.length ? officers.map((o) => [o.position, `${o.name}${o.is_outstanding ? '  (Outstanding)' : ''}`]) : [['None recorded.', '']],
+    body: officers.length ? officers.map((o) => [o.position, o.name]) : [['None recorded.', '']],
     columnStyles: { 0: { cellWidth: 170 }, 1: { fontStyle: 'bold' } },
   });
   y = lastY();
@@ -139,7 +135,7 @@ export async function buildTermReportPdf(report: TermReportDto, opts: { ledger?:
   y = room(y + 50, 16);
   doc.setTextColor(120).setFont('times', 'normal').setFontSize(9);
   doc.text(
-    `Prepared ${day(new Date().toISOString())} · Amounts from the chapter Funds ledger.${opts.ledger ? ' Itemized in Annexes A–C.' : ''}`,
+    `Prepared ${day(new Date().toISOString())} · Amounts from the chapter Funds ledger.`,
     center,
     y,
     { align: 'center' },

@@ -105,10 +105,15 @@ export async function buildOrdersPdf(opts: OrderSheetOptions): Promise<BuiltPdf>
   const itemsHead = oneItem ? choiceLabel || 'Qty' : 'Items';
   const itemText = (it: (typeof lines)[number]) =>
     oneItem ? (it.option_value ? `${it.option_value} × ${it.quantity}` : `× ${it.quantity}`) : `${it.quantity}× ${itemLabel(it)}`;
+  // One status on the sheet (a filtered list): the summary line already says it, so skip the column.
+  const statuses = new Set(opts.orders.map((o) => o.status));
+  const summaryStatus = opts.details.find(([label]) => label === 'Status')?.[1];
+  const showStatus = !(statuses.size === 1 && summaryStatus === ORDER_STATUS_TEXT[[...statuses][0]]);
+  const sigCol = showStatus ? 6 : 5;
   autoTable(doc, {
     ...base,
     startY: sectionLabel(doc, 'Orders', y),
-    head: [['#', 'Ref', 'Name', itemsHead, 'Total', 'Status', ...(sig ? ['Received by'] : [])]],
+    head: [['#', 'Ref', 'Name', itemsHead, 'Total', ...(showStatus ? ['Status'] : []), ...(sig ? ['Received by'] : [])]],
     body: opts.orders.length
       ? opts.orders.map((o, i) => [
           String(i + 1),
@@ -116,10 +121,10 @@ export async function buildOrdersPdf(opts: OrderSheetOptions): Promise<BuiltPdf>
           [o.brother_name, opts.show.contact ? [o.buyer_chapter, o.phone].filter(Boolean).join(' · ') : ''].filter(Boolean).join('\n'),
           o.items.map(itemText).join('\n'),
           pdfMoney(o.total_amount),
-          ORDER_STATUS_TEXT[o.status],
+          ...(showStatus ? [ORDER_STATUS_TEXT[o.status]] : []),
           ...(sig ? [''] : []),
         ])
-      : [['', '', 'No orders match these filters.', '', '', '', ...(sig ? [''] : [])]],
+      : [['', '', 'No orders match these filters.', '', '', ...(showStatus ? [''] : []), ...(sig ? [''] : [])]],
     styles: { ...base.styles, fontSize: 8.5, valign: 'top' },
     didParseCell: rightAlign([0, 4]),
     columnStyles: {
@@ -127,8 +132,8 @@ export async function buildOrdersPdf(opts: OrderSheetOptions): Promise<BuiltPdf>
       1: { cellWidth: 58 },
       3: { cellWidth: 'auto' },
       4: { halign: 'right', cellWidth: 62 },
-      5: { cellWidth: 66, cellPadding: { top: 4, bottom: 4, left: 10, right: 3 } },
-      ...(sig ? { 6: { cellWidth: 70, minCellHeight: 24 } } : {}),
+      ...(showStatus ? { 5: { cellWidth: 66, cellPadding: { top: 4, bottom: 4, left: 10, right: 3 } } } : {}),
+      ...(sig ? { [sigCol]: { cellWidth: 76, minCellHeight: 24, cellPadding: { top: 4, bottom: 4, left: 12, right: 3 } } } : {}),
     },
   });
   const amount = opts.orders.reduce((s, o) => s + (o.status === 'cancelled' ? 0 : o.total_amount), 0);
