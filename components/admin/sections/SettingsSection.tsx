@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, RefreshCw, UserRound } from 'lucide-react';
+import { DatabaseBackup, Download, KeyRound, RefreshCw, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { AdminPrimaryButton } from '@/components/admin/AdminButtons';
 import { useAdminData } from '@/components/admin/AdminDataProvider';
@@ -113,12 +113,12 @@ function ProfileForm({ me, onSaved }: { me: AdminUserItem; onSaved: () => Promis
 }
 
 export function SettingsSection() {
-  const { admins, currentAdminId, username, refresh, fetchAll, refreshing } = useAdminData();
+  const { admins, currentAdminId, username, refresh, fetchAll, refreshing, canDelete } = useAdminData();
   const me = admins.find((a) => a.id === currentAdminId);
 
   return (
     <>
-      <PageHeader kicker="System" title="Settings" lead="Your admin profile, password and console shortcuts." />
+      <PageHeader kicker="System" title="Settings" lead="Your admin profile, password, database backup and console shortcuts." />
 
       <div className="grid gap-[14px] xl:grid-cols-12">
         <section className="cs-tile p-5 xl:col-span-8">
@@ -131,6 +131,25 @@ export function SettingsSection() {
         </section>
 
         <div className="grid content-start gap-[14px] xl:col-span-4">
+          <section className="cs-tile p-5">
+            <TileTitle icon={DatabaseBackup} title="Database backup" sub="A copy of every record: members, orders, funds, conclaves, events and accounts." />
+            {canDelete ? (
+              <>
+                <a href="/api/admin/backup" download className="cs-btn cs-btn-ghost cs-btn-sm w-fit">
+                  <Download /> Download backup (.sql)
+                </a>
+                <ul className="mt-4 grid gap-1.5 text-xs text-white/55">
+                  <li>Keep it private: it holds members&apos; details and admin password hashes.</li>
+                  <li>Uploaded photos, IDs and receipts stay in Supabase Storage and are not in this file.</li>
+                  <li>To restore, create the tables from the project&apos;s SQL files, then run this file in the Supabase SQL Editor.</li>
+                  <li>Every download is recorded in Activity.</li>
+                </ul>
+              </>
+            ) : (
+              <p className="text-sm text-white/50">Only an Admin can download a backup.</p>
+            )}
+          </section>
+
           <section className="cs-tile p-5">
             <TileTitle icon={RefreshCw} title="Data" sub="The console updates itself when petitions or orders arrive." />
             <div className="flex flex-wrap items-center gap-3">

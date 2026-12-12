@@ -2,7 +2,7 @@ import 'server-only';
 
 import { query } from '@/lib/db';
 
-export type ActivityAction = 'create' | 'update' | 'delete' | 'status' | 'email' | 'login' | 'login_failed' | 'logout';
+export type ActivityAction = 'create' | 'update' | 'delete' | 'status' | 'email' | 'login' | 'login_failed' | 'logout' | 'export';
 
 export type ActivityEntity =
   | 'event'
@@ -17,7 +17,8 @@ export type ActivityEntity =
   | 'term'
   | 'account'
   | 'site_content'
-  | 'session';
+  | 'session'
+  | 'backup';
 
 type Actor = { id: number; name?: string | null; username?: string | null } | null;
 

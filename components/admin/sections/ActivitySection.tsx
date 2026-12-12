@@ -29,6 +29,7 @@ const ACTION: Record<string, { label: string; tone: ChipTone }> = {
   login: { label: 'Signed in', tone: 'green' },
   login_failed: { label: 'Failed sign-in', tone: 'red' },
   logout: { label: 'Signed out', tone: 'muted' },
+  export: { label: 'Downloaded', tone: 'amber' },
 };
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -45,6 +46,7 @@ const ENTITY_LABEL: Record<string, string> = {
   account: 'Account',
   site_content: 'Site content',
   session: 'Sign-in',
+  backup: 'Database backup',
 };
 
 /** Filter areas match the sidebar groups. */
@@ -60,7 +62,7 @@ const TAB_LABEL: Record<Tab, string> = {
 const TAB_ENTITIES: Record<Exclude<Tab, 'all'>, string[]> = {
   chapter: ['petition', 'officer', 'event', 'term', 'news', 'site_content'],
   finance: ['drive', 'order', 'fund_source', 'disbursement'],
-  accounts: ['account'],
+  accounts: ['account', 'backup'],
   sessions: ['session'],
 };
 
