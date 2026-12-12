@@ -1,7 +1,6 @@
 import { KIND_LABEL, LEVEL_LABEL, STATUS_LABEL, type ConclaveItem, type RegistrationItem } from '@/components/admin/conclaves/types';
 import { newWorkbook, saveXlsx, XSheet } from './xlsxKit';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (v: string) =>
   new Date(`${v.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
@@ -53,12 +52,11 @@ export async function exportConclaveXlsx(conclave: ConclaveItem, regs: Registrat
   );
   del.header();
   regs.forEach((r) => {
-    del.band(`${r.chapter_name}   ·   ${r.reference_code} · ${KIND_LABEL[r.kind]} · ${STATUS_LABEL[r.status]} · ${peso(r.total_amount)}`);
+    del.band(`${r.chapter_name}   ·   ${r.reference_code} · ${STATUS_LABEL[r.status]}`);
     r.delegates.forEach((d, i) => del.row([i + 1, d.full_name, d.fee, d.checked_in_at ? 'Yes' : '']));
-    del.total(`${r.delegates.length} ${r.delegates.length === 1 ? 'delegate' : 'delegates'}`, { 2: r.delegates.reduce((n, d) => n + d.fee, 0) });
     del.blank();
   });
-  del.total(`Grand total · ${delegates} delegates`, { 2: total }, { strong: true });
+  del.total(`Grand total · ${delegates} ${delegates === 1 ? 'delegate' : 'delegates'}`, { 2: total }, { strong: true });
   del.fit();
   del.ws.getColumn(2).width = Math.max(del.ws.getColumn(2).width ?? 0, 34);
 

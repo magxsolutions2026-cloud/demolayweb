@@ -7,7 +7,8 @@ import { newWorkbook, saveXlsx, XSheet } from './xlsxKit';
 export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: string) {
   const wb = await newWorkbook();
   const active = orders.filter((o) => o.status !== 'cancelled');
-  const subtitle = `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · exported ${new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+  const multi = new Set(orders.map((o) => o.campaign_name)).size > 1;
+  const subtitle = `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · totals leave out cancelled orders · exported ${new Date().toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}`;
 
   const sheet = new XSheet(
     wb,
@@ -19,7 +20,7 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
       { header: 'Chapter' },
       { header: 'Email' },
       { header: 'Phone' },
-      { header: 'Fundraiser' },
+      ...(multi ? [{ header: 'Fundraiser' }] : []),
       { header: 'Items', width: 44 },
       { header: 'Total', type: 'money' },
       { header: 'Payment ref' },
@@ -39,7 +40,7 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
       o.buyer_chapter,
       o.email,
       o.phone,
-      o.campaign_name,
+      ...(multi ? [o.campaign_name] : []),
       itemsSummary(o),
       o.total_amount,
       o.payment_ref,
@@ -49,7 +50,7 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
       o.notes,
     ]),
   );
-  sheet.total(`Total · ${active.length} orders (cancelled not counted)`, { 8: active.reduce((n, o) => n + o.total_amount, 0) }, { strong: true });
+  sheet.total(`Total · ${active.length} ${active.length === 1 ? 'order' : 'orders'}`, { [multi ? 8 : 7]: active.reduce((n, o) => n + o.total_amount, 0) }, { strong: true });
   sheet.filter();
   sheet.fit();
 
@@ -59,7 +60,7 @@ export async function exportOrdersXlsx(orders: CampaignOrderItem[], title: strin
       wb,
       'Items to prepare',
       [{ header: 'Item' }, { header: 'Choice' }, { header: 'Qty', type: 'int' }, { header: 'Amount', type: 'money' }],
-      { title: `${title} — Items to prepare`, subtitle: 'All orders except cancelled' },
+      { title: `${title} — Items to prepare`, subtitle: 'Cancelled orders left out' },
     );
     pick.header();
     items.forEach((r) => pick.row([r.product, r.option, r.quantity, r.amount]));

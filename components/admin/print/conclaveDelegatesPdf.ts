@@ -77,7 +77,7 @@ export async function buildConclaveDelegatesPdf(
         .setTextColor(100)
         .setFont('times', 'italic')
         .setFontSize(9.5)
-        .text(`${r.reference_code} · ${KIND_LABEL[r.kind]} · ${STATUS_LABEL[r.status]} · ${pdfMoney(r.total_amount)}`, W - M, y, { align: 'right' });
+        .text(r.reference_code, W - M, y, { align: 'right' });
       autoTable(doc, {
         ...base,
         startY: y + 6,
@@ -112,7 +112,7 @@ export async function buildConclaveDelegatesPdf(
     .setTextColor(120)
     .setFont('times', 'normal')
     .setFontSize(9)
-    .text(`Prepared ${day(new Date().toISOString())} · ${regs.length} chapters · ${delegates} delegates`, center, y, { align: 'center' });
+    .text(`Prepared ${day(new Date().toISOString())}`, center, y, { align: 'center' });
 
   return finishPdf(doc, `${conclave.slug}-delegates`);
 }

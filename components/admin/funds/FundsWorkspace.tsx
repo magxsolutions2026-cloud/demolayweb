@@ -432,8 +432,6 @@ export function FundsWorkspace({
         subtitle: asOf,
       });
       sum.pair('Balance', summary.balance, 'money', true);
-      sum.pair('Total income', summary.totalRaised);
-      sum.pair('Total expenses', summary.totalDisbursed);
       sum.blank();
       sum.header();
       summary.monthlySeries.forEach((m) => sum.row([m.month, num(m.raised), num(m.disbursed), num(m.raised) - num(m.disbursed)]));
