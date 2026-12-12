@@ -8,6 +8,7 @@ import { AdminIconButton } from '@/components/admin/AdminIconButton';
 import { ConfirmModal } from '@/components/admin/ConfirmModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
 import { csvCell, download, peso } from '@/components/admin/funds/orderExports';
+import { ConclaveDelegatesPrintPreview } from '@/components/admin/print/ConclaveDelegatesPrintPreview';
 import { ADMIN_BASE } from '@/components/admin/shell/nav';
 import { DataList, type DataColumn } from '@/components/admin/ui/DataList';
 import { DetailsDrawer } from '@/components/admin/ui/DetailsDrawer';
@@ -38,29 +39,6 @@ function matches(r: RegistrationItem, tab: Tab) {
   return r.status === tab;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
-/** Printable delegate list per chapter, with a signature column for the registration desk. */
-function printList(conclave: ConclaveItem, regs: RegistrationItem[]) {
-  const w = window.open('', '_blank');
-  if (!w) return;
-  const body = regs
-    .map(
-      (r) => `<h3>${esc(r.chapter_name)} <small>${esc(r.reference_code)} · ${KIND_LABEL[r.kind]} · ${STATUS_LABEL[r.status]} · ${peso(r.total_amount)}</small></h3>
-      <table><tr><th>#</th><th>Name</th><th>Role</th><th>Signature</th></tr>
-      ${r.delegates.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.full_name)}</td><td>${esc(roleText(d))}</td><td></td></tr>`).join('')}</table>`,
-    )
-    .join('');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(conclave.name)} delegates</title>
-  <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{color:#730e1b;margin:0}h3{margin:22px 0 6px}small{color:#666;font-weight:normal}
-  table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:13px}th{background:#f4efe0}td:last-child{width:35%}</style>
-  </head><body><h1>${esc(conclave.name)}</h1><p>${esc(conclave.venue ?? '')} · ${fmtDay(conclave.start_date)} · ${regs.length} chapters ·
-  ${regs.reduce((n, r) => n + r.delegates.length, 0)} delegates</p>${body}</body></html>`);
-  w.document.close();
-  w.focus();
-  w.print();
-}
-
 function exportCsv(conclave: ConclaveItem, regs: RegistrationItem[]) {
   const header = ['Reference', 'Chapter', 'Type', 'Status', 'Delegate', 'Role', 'Fee', 'Checked in', 'Contact', 'Email', 'Phone', 'Payment ref', 'Paid'];
   const lines = regs.flatMap((r) =>
@@ -84,6 +62,7 @@ export function ConclaveDetail({ id }: { id: number }) {
   const [regModal, setRegModal] = useState<RegistrationItem | 'new' | null>(null);
   const [pendingDelete, setPendingDelete] = useState<RegistrationItem | null>(null);
   const [busy, setBusy] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -269,7 +248,7 @@ export function ConclaveDetail({ id }: { id: number }) {
             <button type="button" className="cs-btn cs-btn-ghost" onClick={() => exportCsv(conclave, rows)} disabled={!rows.length}>
               <Download /> CSV
             </button>
-            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => printList(conclave, rows)} disabled={!rows.length}>
+            <button type="button" className="cs-btn cs-btn-ghost" onClick={() => setPrinting(true)} disabled={!rows.length}>
               <Printer /> Print
             </button>
           </>
@@ -379,6 +358,7 @@ export function ConclaveDetail({ id }: { id: number }) {
         ) : null}
       </DetailsDrawer>
 
+      {printing ? <ConclaveDelegatesPrintPreview conclave={conclave} registrations={rows} onClose={() => setPrinting(false)} /> : null}
       {editingConclave ? <ConclaveFormModal conclave={conclave} onClose={() => setEditingConclave(false)} onSaved={() => void load()} /> : null}
       {regModal ? (
         <RegistrationModal
