@@ -35,7 +35,7 @@ export const areaFill = (rgb: string) => (ctx: ScriptableContext<'line'>) => {
   return g;
 };
 
-/** A smooth area series styled like the Overview chart. */
+/** A smooth area series used by the admin charts. */
 export function areaSeries(label: string, data: number[], hex: string, rgb: string) {
   return {
     label,

@@ -2,7 +2,6 @@ import {
   CalendarDays,
   History,
   Landmark,
-  LayoutDashboard,
   ReceiptText,
   ScrollText,
   Settings2,
@@ -30,19 +29,10 @@ export type ConsoleNavItem = {
 export type ConsoleNavGroup = { title: string; items: ConsoleNavItem[] };
 
 export const ADMIN_NAV: ConsoleNavGroup[] = [
-  { title: 'Overview', items: [{ href: ADMIN_BASE, label: 'Dashboard', icon: LayoutDashboard }] },
-  {
-    title: 'Chapter',
-    items: [
-      { href: `${ADMIN_BASE}/members`, label: 'Members', icon: ShieldCheck, badge: 'petitions' },
-      { href: `${ADMIN_BASE}/officers`, label: 'Officers', icon: UsersRound },
-      { href: `${ADMIN_BASE}/events`, label: 'Events', icon: CalendarDays },
-      { href: `${ADMIN_BASE}/terms`, label: 'Term reports', icon: ScrollText },
-    ],
-  },
   {
     title: 'Finance',
     items: [
+      { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
       // Orders are reached from each fundraiser row, so the unpaid badge lives on Fundraisers.
       {
         href: `${ADMIN_BASE}/fundraisers`,
@@ -52,7 +42,15 @@ export const ADMIN_NAV: ConsoleNavGroup[] = [
         alsoActive: [`${ADMIN_BASE}/orders`],
       },
       { href: `${ADMIN_BASE}/conclaves`, label: 'Conclaves', icon: Landmark, badge: 'conclaves' },
-      { href: `${ADMIN_BASE}/funds`, label: 'Funds ledger', icon: Wallet },
+    ],
+  },
+  {
+    title: 'Chapter',
+    items: [
+      { href: `${ADMIN_BASE}/members`, label: 'Members', icon: ShieldCheck, badge: 'petitions' },
+      { href: `${ADMIN_BASE}/officers`, label: 'Officers', icon: UsersRound },
+      { href: `${ADMIN_BASE}/events`, label: 'Events', icon: CalendarDays },
+      { href: `${ADMIN_BASE}/terms`, label: 'Term reports', icon: ScrollText },
     ],
   },
   {

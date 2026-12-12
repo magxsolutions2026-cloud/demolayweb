@@ -146,7 +146,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       <aside className="cs-sidebar" aria-label="Admin navigation">
-        <Link href={ADMIN_BASE} className="cs-brand" data-label="Dashboard">
+        <Link href={`${ADMIN_BASE}/funds`} className="cs-brand" data-label="Funds ledger">
           <span className="cs-seal">
             {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded logo URL from storage */}
             <img src={logo} alt="" />
