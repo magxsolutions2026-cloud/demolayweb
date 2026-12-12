@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ChapterInput } from '@/components/ChapterInput';
+import { useTurnstile } from '@/components/Turnstile';
 
 type PaymentMethod = { label: string; account_name: string | null; account_number: string | null; qr_url: string | null };
 
@@ -38,6 +39,8 @@ export function ConclaveSignup({
   // "chapter" registers a group; "individual" signs up one person, who joins their chapter's record.
   const [mode, setMode] = useState<'chapter' | 'individual'>('chapter');
   const [sending, setSending] = useState(false);
+  // One bot check at a time: the sign-up form, then (fresh token) the payment-proof form.
+  const captcha = useTurnstile();
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ referenceCode: string; total: number; emailed: boolean; merged: boolean } | null>(null);
   const [proof, setProof] = useState({ payment_ref: '', file: null as File | null, sending: false, sent: false, error: '' });
@@ -57,15 +60,17 @@ export function ConclaveSignup({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           individual
-            ? { ...info, mode, role: 'delegate' }
-            : { ...info, mode, delegates: named.map(({ full_name }) => ({ full_name, role: 'delegate' })) },
+            ? { ...info, mode, role: 'delegate', turnstileToken: captcha.token }
+            : { ...info, mode, delegates: named.map(({ full_name }) => ({ full_name, role: 'delegate' })), turnstileToken: captcha.token },
         ),
       });
+      captcha.reset();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Could not register. Please try again.');
       setDone({ referenceCode: data.referenceCode, total: Number(data.total ?? total), emailed: !!data.emailed, merged: !!data.merged });
       if (!bare) window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
+      captcha.reset();
       setError(err instanceof Error ? err.message : 'Could not register.');
     } finally {
       setSending(false);
@@ -82,11 +87,14 @@ export function ConclaveSignup({
       body.append('email', info.email);
       body.append('payment_ref', proof.payment_ref);
       if (proof.file) body.append('file', proof.file);
+      if (captcha.token) body.append('turnstileToken', captcha.token);
       const res = await fetch(`/api/conclaves/${slug}/payment-proof`, { method: 'POST', body });
+      captcha.reset();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Could not send the proof.');
       setProof((p) => ({ ...p, sending: false, sent: true }));
     } catch (err) {
+      captcha.reset();
       setProof((p) => ({ ...p, sending: false, error: err instanceof Error ? err.message : 'Could not send the proof.' }));
     }
   };
@@ -147,7 +155,8 @@ export function ConclaveSignup({
               <input type="file" accept="image/*" className={fieldClass} onChange={(e) => setProof((p) => ({ ...p, file: e.target.files?.[0] ?? null }))} />
             </label>
             {proof.error ? <p className="text-sm text-rose-300">{proof.error}</p> : null}
-            <button type="submit" disabled={proof.sending || (!proof.payment_ref.trim() && !proof.file)} className="cta-primary btn-shine text-sm uppercase tracking-[0.18em] disabled:opacity-40 sm:w-fit">
+            {captcha.widget}
+            <button type="submit" disabled={proof.sending || !captcha.ready || (!proof.payment_ref.trim() && !proof.file)} className="cta-primary btn-shine text-sm uppercase tracking-[0.18em] disabled:opacity-40 sm:w-fit">
               {proof.sending ? 'Sending…' : 'Send proof of payment'}
             </button>
           </form>
@@ -237,12 +246,13 @@ export function ConclaveSignup({
       </div>
       )}
 
+      {captcha.widget}
       {error ? <p className="text-sm text-rose-300">{error}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-foreground/70">
           {named.length} × {peso(fee)} = <b className="text-foreground">{peso(total)}</b>
         </p>
-        <button type="submit" disabled={sending} className="cta-primary btn-shine min-w-[12rem] text-sm uppercase tracking-[0.18em] disabled:opacity-40">
+        <button type="submit" disabled={sending || !captcha.ready} className="cta-primary btn-shine min-w-[12rem] text-sm uppercase tracking-[0.18em] disabled:opacity-40">
           {sending ? 'Registering…' : individual ? 'Register me' : 'Register chapter'}
         </button>
       </div>

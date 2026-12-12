@@ -7,6 +7,7 @@ import { logFundActivity } from '@/lib/fundActivityLog';
 import { query } from '@/lib/db';
 import { looksLikeEmail, sanitizeEmail, sanitizePhone, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
+import { TURNSTILE_FAILED, verifyTurnstile } from '@/lib/turnstile';
 
 type CampaignRow = {
   id: number;
@@ -36,6 +37,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   if (rateLimit(`order:${clientIp(request)}`, 8, 10 * 60 * 1000)) {
     return NextResponse.json({ error: 'Too many orders from this device. Please wait a few minutes.' }, { status: 429 });
   }
+  if (!(await verifyTurnstile(request, payload.turnstileToken))) return NextResponse.json({ error: TURNSTILE_FAILED }, { status: 400 });
 
   const [campaign] = await query<CampaignRow>(
     `SELECT id, name, slug, campaign_type, status, start_date, end_date, payment_methods

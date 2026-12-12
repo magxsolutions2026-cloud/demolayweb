@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, CheckCircle2, Copy, Download, IdCard, ImagePlus, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useTurnstile } from '@/components/Turnstile';
 import { createPortal } from 'react-dom';
 import type { CampaignProduct, PaymentMethod, PublicCampaign } from '@/lib/campaigns';
 import { ChapterInput } from '@/components/ChapterInput';
@@ -52,6 +53,7 @@ function ProofForm({ slug, referenceCode, email }: { slug: string; referenceCode
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const captcha = useTurnstile();
 
   const send = async () => {
     if (!paymentRef.trim() && !file) {
@@ -66,11 +68,14 @@ function ProofForm({ slug, referenceCode, email }: { slug: string; referenceCode
       body.append('email', email);
       body.append('payment_ref', paymentRef);
       if (file) body.append('file', await shrinkImage(file));
+      if (captcha.token) body.append('turnstileToken', captcha.token);
       const res = await fetch(`/api/campaigns/${slug}/payment-proof`, { method: 'POST', body });
+      captcha.reset();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not send your proof.');
       setSent(true);
     } catch (err) {
+      captcha.reset();
       setError(err instanceof Error ? err.message : 'Could not send your proof.');
     } finally {
       setSending(false);
@@ -118,10 +123,11 @@ function ProofForm({ slug, referenceCode, email }: { slug: string; referenceCode
         </label>
       )}
       {error ? <p className="mt-2 text-xs text-rose-300">{error}</p> : null}
+      {captcha.widget ? <div className="mt-3">{captcha.widget}</div> : null}
       <button
         type="button"
         onClick={() => void send()}
-        disabled={sending}
+        disabled={sending || !captcha.ready}
         className="mt-3 w-full rounded-full bg-white/10 py-2.5 text-sm font-semibold text-foreground ring-1 ring-gold/40 transition hover:bg-gold/15 disabled:opacity-50"
       >
         {sending ? 'Sending…' : 'Send proof'}
@@ -308,6 +314,7 @@ function OrderModal({
   const [sending, setSending] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [idFile, setIdFile] = useState<File | null>(null);
+  const captcha = useTurnstile();
   const total = product.price * selection.quantity;
   const summary = `${selection.option ? `${selection.option} × ` : '× '}${selection.quantity}`;
 
@@ -346,13 +353,16 @@ function OrderModal({
           ...form,
           id_photo_path: idPhotoPath,
           items: [{ productId: product.id, option: selection.option, quantity: selection.quantity }],
+          turnstileToken: captcha.token,
         }),
       });
+      captcha.reset();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not place the order.');
       setPlaced(data);
       onPlaced();
     } catch (err) {
+      captcha.reset();
       setError(err instanceof Error ? err.message : 'Could not place the order.');
     } finally {
       setSending(false);
@@ -456,6 +466,7 @@ function OrderModal({
                 />
               </label>
               <IdPhotoField file={idFile} onChange={setIdFile} />
+              {captcha.widget}
               {error ? <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p> : null}
             </form>
           )}
@@ -466,7 +477,7 @@ function OrderModal({
             <button
               type="submit"
               form="quick-order-form"
-              disabled={sending}
+              disabled={sending || !captcha.ready}
               className="cta-primary w-full text-sm uppercase tracking-[0.18em] disabled:opacity-50"
             >
               {sending ? 'Placing order…' : `Place order · ${peso(total)}`}

@@ -28,7 +28,7 @@ Website and admin dashboard for DeMolay T. De Leon Chapter No. 47. Next.js 16.2 
 
 ## Env vars (names only)
 
-DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SMTP_HOST, SMTP_USER, SMTP_PASS, NEWSLETTER_FROM, NEWSLETTER_REPLY_TO, PETITIONER_CONSENT_FROM, PETITIONER_CONSENT_REPLY_TO, SITE_URL, NEXT_PUBLIC_SITE_URL, ADMIN_SETUP_KEY, ADMIN_SESSION_SECRET (32+ random characters; signs the `admin_session` cookie, admin login fails without it)
+DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SMTP_HOST, SMTP_USER, SMTP_PASS, NEWSLETTER_FROM, NEWSLETTER_REPLY_TO, PETITIONER_CONSENT_FROM, PETITIONER_CONSENT_REPLY_TO, SITE_URL, NEXT_PUBLIC_SITE_URL, ADMIN_SETUP_KEY, ADMIN_SESSION_SECRET (32+ random characters; signs the `admin_session` cookie, admin login fails without it), NEXT_PUBLIC_TURNSTILE_SITE_KEY + TURNSTILE_SECRET_KEY (Cloudflare Turnstile bot check on login and public forms; off until both are set, set them together)
 
 ## Design
 

@@ -6,6 +6,7 @@ import { findAdminAccountByLogin } from '@/lib/adminAccounts';
 import { ADMIN_SESSION_SECONDS, createSessionValue } from '@/lib/adminSession';
 import { logActivity } from '@/lib/activityLog';
 import { clientIp, isLimited, rateLimit, recordHit } from '@/lib/rateLimit';
+import { TURNSTILE_FAILED, verifyTurnstile } from '@/lib/turnstile';
 
 /** Failed sign-ins allowed per account in the window, and attempts per IP. */
 const FAIL_WINDOW = 15 * 60 * 1000;
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
   const requestId = randomUUID();
   let stage = 'read_request';
   try {
-    let body: { username?: unknown; email?: unknown; identifier?: unknown; password?: unknown };
+    let body: { username?: unknown; email?: unknown; identifier?: unknown; password?: unknown; turnstileToken?: unknown };
     try {
       body = await request.json();
     } catch {
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
     if (rateLimit(`login-ip:${clientIp(request)}`, MAX_TRIES_PER_IP, FAIL_WINDOW) || isLimited(failKey, MAX_FAILS_PER_ACCOUNT, FAIL_WINDOW)) {
       return NextResponse.json(TOO_MANY, { status: 429 });
     }
+    if (!(await verifyTurnstile(request, body.turnstileToken))) return NextResponse.json({ error: TURNSTILE_FAILED }, { status: 400 });
 
     stage = 'database_lookup';
     const admin = await findAdminAccountByLogin(identifier);

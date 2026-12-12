@@ -14,6 +14,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { useTurnstile } from '@/components/Turnstile';
 
 const noopSubscribe = () => () => {};
 
@@ -27,6 +28,7 @@ export default function AdminModal({ variant = 'text' }: { variant?: 'text' | 'a
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const captcha = useTurnstile();
 
   // Prevent background scroll when modal is open
   useEffect(() => {
@@ -59,8 +61,9 @@ export default function AdminModal({ variant = 'text' }: { variant?: 'text' | 'a
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, turnstileToken: captcha.token }),
       });
+      captcha.reset();
 
       if (!res.ok) {
         const body = await res.json();
@@ -74,6 +77,7 @@ export default function AdminModal({ variant = 'text' }: { variant?: 'text' | 'a
       router.replace('/admin/dashboard');
     } catch {
       setError('Unable to connect to the authentication server.');
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -195,11 +199,13 @@ export default function AdminModal({ variant = 'text' }: { variant?: 'text' | 'a
                 </div>
               </div>
 
+              {captcha.widget}
+
               {/* Submit Button */}
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !captcha.ready}
                   className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-gold/45 bg-[linear-gradient(135deg,#d4af37_0%,#a8742a_45%,#730e1b_100%)] py-3 text-xs font-bold uppercase tracking-[0.22em] text-[#0b090d] shadow-[0_12px_28px_rgba(212,175,55,0.3)] transition duration-300 hover:scale-[1.01] hover:shadow-[0_16px_36px_rgba(212,175,55,0.45)] disabled:opacity-60"
                 >
                   {loading ? (

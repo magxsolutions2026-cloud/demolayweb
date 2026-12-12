@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
 import { query } from '@/lib/db';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
+import { TURNSTILE_FAILED, verifyTurnstile } from '@/lib/turnstile';
 import { cleanEmail, cleanLongText, cleanText, isValidEmail } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
   const { name, age, email, phone, address, school, reason, website } = payload;
   // Honeypot filled in: a bot. Pretend it worked and save nothing.
   if (String(website ?? '').trim()) return NextResponse.json({ success: true });
+  if (!(await verifyTurnstile(request, payload.turnstileToken))) return NextResponse.json({ error: TURNSTILE_FAILED }, { status: 400 });
   const safeName = cleanText(name, 255);
   const safeEmail = cleanEmail(email, 255);
   const safeReason = cleanLongText(reason, 2000);

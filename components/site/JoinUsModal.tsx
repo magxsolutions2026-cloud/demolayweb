@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useState } from 'react';
+import { useTurnstile } from '@/components/Turnstile';
 import { useJoinUsModal } from './JoinUsModalContext';
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'phone' | 'address' | 'age' | 'school' | 'reason', string>>;
@@ -42,6 +43,7 @@ export default function JoinUsModal() {
   const [submitting, setSubmitting] = useState(false);
   // Hidden field people never see; bots that fill every input give themselves away.
   const [trap, setTrap] = useState('');
+  const captcha = useTurnstile();
 
   const reset = useCallback(() => {
     setValues({
@@ -99,16 +101,19 @@ export default function JoinUsModal() {
           school: values.school.trim(),
           reason: values.reason.trim(),
           website: trap,
+          turnstileToken: captcha.token,
         }),
       });
+      captcha.reset();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(typeof data.error === 'string' ? data.error : 'Submission failed');
       }
       close();
       showToast('Application received. The chapter will review your petition and contact you soon.');
-    } catch {
-      setErrors({ reason: 'Could not submit. Try again later.' });
+    } catch (err) {
+      captcha.reset();
+      setErrors({ reason: err instanceof Error && err.message !== 'Submission failed' ? err.message : 'Could not submit. Try again later.' });
     } finally {
       setSubmitting(false);
     }
@@ -218,9 +223,11 @@ export default function JoinUsModal() {
                       textareaProps={{ ...field('reason'), rows: 4 }}
                     />
 
+                    {captcha.widget}
+
                     <button
                       type="submit"
-                      disabled={submitting}
+                      disabled={submitting || !captcha.ready}
                       className="cta-primary relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl py-3.5 text-sm font-bold shadow-lg transition hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
                     >
                       {submitting ? (

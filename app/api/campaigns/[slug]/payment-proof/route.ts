@@ -4,6 +4,7 @@ import { execute, query } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { sanitizeEmail } from '@/lib/fundsValidation';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
+import { TURNSTILE_FAILED, verifyTurnstile } from '@/lib/turnstile';
 import {
   checkImageFile,
   describeStorageError,
@@ -25,6 +26,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   }
 
   const form = await request.formData();
+  if (!(await verifyTurnstile(request, form.get('turnstileToken')))) return NextResponse.json({ error: TURNSTILE_FAILED }, { status: 400 });
   const referenceCode = String(form.get('reference_code') ?? '').trim().toUpperCase().slice(0, 16);
   const email = sanitizeEmail(form.get('email'));
   const paymentRef = String(form.get('payment_ref') ?? '').replace(/\s+/g, ' ').trim().slice(0, 64) || null;

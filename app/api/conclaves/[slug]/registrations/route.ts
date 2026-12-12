@@ -6,6 +6,7 @@ import { logFundActivity } from '@/lib/fundActivityLog';
 import { looksLikeEmail, sanitizeEmail, sanitizePhone, sanitizeTitle } from '@/lib/fundsValidation';
 import { sendConclaveEmail } from '@/lib/orderEmail';
 import { clientIp, rateLimit } from '@/lib/rateLimit';
+import { TURNSTILE_FAILED, verifyTurnstile } from '@/lib/turnstile';
 
 /** A visiting chapter signs up its delegates. The fee (early bird or regular) is set here, never by the browser. */
 export async function POST(request: Request, ctx: { params: Promise<{ slug: string }> }) {
@@ -22,6 +23,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   if (rateLimit(`conclave:${clientIp(request)}`, 6, 10 * 60 * 1000)) {
     return NextResponse.json({ error: 'Too many sign-ups from this device. Please wait a few minutes.' }, { status: 429 });
   }
+  if (!(await verifyTurnstile(request, body.turnstileToken))) return NextResponse.json({ error: TURNSTILE_FAILED }, { status: 400 });
 
   const conclave = await loadConclave({ slug });
   if (!conclave) return NextResponse.json({ error: 'Conclave not found.' }, { status: 404 });
