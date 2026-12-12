@@ -1,5 +1,5 @@
 import type { Workbook, Worksheet } from 'exceljs';
-import { CHAPTER_NAME } from '@/lib/brand';
+import { BRAND_TITLE } from '@/lib/brand';
 
 /**
  * Shared Excel building blocks for every admin export, so all sheets look alike:
@@ -39,7 +39,7 @@ function cellValue(v: XValue, type: XType = 'text') {
 export async function newWorkbook(): Promise<Workbook> {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = CHAPTER_NAME;
+  wb.creator = BRAND_TITLE;
   wb.created = new Date();
   return wb;
 }
@@ -58,7 +58,7 @@ export class XSheet {
   ) {
     this.ws = wb.addWorksheet(name.slice(0, 31), { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
     const n = cols.length;
-    const brand = this.ws.addRow([CHAPTER_NAME]);
+    const brand = this.ws.addRow([BRAND_TITLE]);
     brand.font = { size: 10, italic: true, color: { argb: 'FF7A7A7A' } };
     brand.alignment = { horizontal: 'left' };
     const title = this.ws.addRow([opts.title]);

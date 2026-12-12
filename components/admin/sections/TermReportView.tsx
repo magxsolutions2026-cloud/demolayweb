@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Lock, Plus, Printer, Star, Trash2, Unlock } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { sendJson, useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
@@ -35,6 +36,7 @@ const toDraft = (r: TermReportDto): Draft => ({
 
 /** Full report for one officers' term: money, roster with outstanding officers, highlights, turnover. */
 export function TermReportView({ id }: { id: number }) {
+  const router = useRouter();
   const { toast } = useAdminToast();
   const { canDelete } = useAdminData();
   const [report, setReport] = useState<TermReportDto | null>(null);
@@ -302,7 +304,7 @@ export function TermReportView({ id }: { id: number }) {
           try {
             const res = await fetch(`/api/admin/terms/${id}`, { method: 'DELETE', credentials: 'include' });
             if (!res.ok) throw new Error('Could not delete the term.');
-            window.location.href = `${ADMIN_BASE}/terms`;
+            router.push(`${ADMIN_BASE}/terms`);
           } catch (e) {
             toast('error', e instanceof Error ? e.message : 'Could not delete the term.');
             setSaving(false);

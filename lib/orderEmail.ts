@@ -2,7 +2,7 @@ import 'server-only';
 
 import nodemailer from 'nodemailer';
 
-import { emailHeaderHtml } from '@/lib/emailBrand';
+import { BRAND_TITLE, emailHeaderHtml } from '@/lib/emailBrand';
 import { cleanEmail, cleanText } from '@/lib/validation';
 
 const DEFAULT_CHAPTER_EMAIL = 'tdlpscdemolay@gmail.com';
@@ -24,7 +24,7 @@ function getTransport() {
   const from =
     cleanText(process.env.ORDER_FROM, 255) ||
     cleanText(process.env.NEWSLETTER_FROM, 255) ||
-    `T. De Leon Chapter 47 <${user}>`;
+    `T. De Leon Chapter No. 47 <${user}>`;
 
   return { transporter: nodemailer.createTransport({ host, port, secure, auth: { user, pass } }), from, replyTo };
 }
@@ -73,7 +73,7 @@ export async function sendOrderUpdateEmail(input: {
     '',
     `Order: ${input.referenceCode} (${input.campaignName})`,
     '',
-    'T. De Leon Chapter 47, Order of DeMolay',
+    BRAND_TITLE,
   ].join('\n');
 
   const html = `
@@ -89,7 +89,7 @@ export async function sendOrderUpdateEmail(input: {
       ${message ? `<p style="background:#faf6e8;border-left:3px solid #d4af37;padding:12px;white-space:pre-line">${escapeHtml(message)}</p>` : ''}
       <p style="margin:16px 0 4px;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:1px">Reference code</p>
       <p style="margin:0;font-size:22px;font-weight:bold;letter-spacing:2px;color:#730e1b">${escapeHtml(input.referenceCode)}</p>
-      <p style="font-size:12px;color:#888;margin-top:20px">T. De Leon Chapter 47, Order of DeMolay</p>
+      <p style="font-size:12px;color:#888;margin-top:20px">${BRAND_TITLE}</p>
     </div>
   </div>`;
 
@@ -143,7 +143,7 @@ export async function sendConclaveEmail(input: {
     ...(delegates.length ? ['', 'Delegates:', ...delegates.map((d) => `- ${d}`)] : []),
     ...(total ? ['', `Total: ${total}`] : []),
     '',
-    'T. De Leon Chapter 47, Order of DeMolay',
+    BRAND_TITLE,
   ].join('\n');
 
   const html = `
@@ -160,7 +160,7 @@ export async function sendConclaveEmail(input: {
       ${total ? `<p style="margin-top:12px"><b>Total:</b> ${escapeHtml(total)}</p>` : ''}
       <p style="margin:16px 0 4px;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:1px">Reference code</p>
       <p style="margin:0;font-size:22px;font-weight:bold;letter-spacing:2px;color:#730e1b">${escapeHtml(input.referenceCode)}</p>
-      <p style="font-size:12px;color:#888;margin-top:20px">T. De Leon Chapter 47, Order of DeMolay</p>
+      <p style="font-size:12px;color:#888;margin-top:20px">${BRAND_TITLE}</p>
     </div>
   </div>`;
 

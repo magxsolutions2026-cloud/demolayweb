@@ -67,7 +67,7 @@ export async function drawLetterhead(doc: PdfDoc) {
   };
   logo(demolay, M);
   logo(lodge, W - M - size);
-  doc.setTextColor(...MAROON).setFont('times', 'bold').setFontSize(17).text(BRAND_TITLE, center, top + 26, { align: 'center' });
+  doc.setTextColor(...MAROON).setFont('times', 'bold').setFontSize(16).text(BRAND_TITLE, center, top + 26, { align: 'center' });
   doc.setTextColor(40).setFont('times', 'italic').setFontSize(10.5);
   doc.text(doc.splitTextToSize(BRAND_SPONSOR, W - 2 * M - size * 2 - 24), center, top + 44, { align: 'center' });
 

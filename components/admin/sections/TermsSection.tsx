@@ -2,6 +2,7 @@
 
 import { Crown, Plus, Search, Star, X } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sendJson } from '@/components/admin/AdminDataProvider';
 import { AdminEmptyState } from '@/components/admin/AdminEmptyState';
@@ -16,6 +17,7 @@ import { formatTermDates, peso, type TermSummaryDto } from './termTypes';
 
 /** Officer terms, newest first. Each opens a full term report. */
 export function TermsSection() {
+  const router = useRouter();
   const { toast } = useAdminToast();
   const [terms, setTerms] = useState<TermSummaryDto[] | null>(null);
   const [suggestedOpening, setSuggestedOpening] = useState(0);
@@ -181,7 +183,7 @@ export function TermsSection() {
           onClose={() => setCreating(false)}
           onCreated={(id) => {
             toast('success', 'Term created.');
-            window.location.href = `${ADMIN_BASE}/terms/${id}`;
+            router.push(`${ADMIN_BASE}/terms/${id}`);
           }}
         />
       ) : null}

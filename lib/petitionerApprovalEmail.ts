@@ -66,7 +66,7 @@ function getMailConfig() {
   const pass = String(process.env.SMTP_PASS ?? '').replace(/\s+/g, '');
   const replyTo = cleanEmail(process.env.PETITIONER_CONSENT_REPLY_TO || user || DEFAULT_CHAPTER_EMAIL, 255);
   const from =
-    cleanText(process.env.PETITIONER_CONSENT_FROM, 255) || `T. De Leon Chapter 47 <${replyTo}>`;
+    cleanText(process.env.PETITIONER_CONSENT_FROM, 255) || `T. De Leon Chapter No. 47 <${replyTo}>`;
 
   if (!user || !pass) {
     throw new PetitionerApprovalMailError(
@@ -104,7 +104,7 @@ export function buildParentConsentPdf(recipient: PetitionerApprovalRecipient, co
 
   doc.setTextColor(...MAROON);
   doc.setFont('times', 'bold');
-  doc.setFontSize(17);
+  doc.setFontSize(16);
   doc.text(BRAND_TITLE, center, logoTop + 26, { align: 'center' });
 
   doc.setTextColor(40, 40, 40);
@@ -255,11 +255,11 @@ export async function sendPetitionerApprovalEmail(recipient: PetitionerApprovalR
       from: config.from,
       replyTo: config.replyTo,
       to: safeEmail,
-      subject: 'T. De Leon Chapter 47 parent consent form',
+      subject: 'T. De Leon Chapter No. 47 parent consent form',
       text: [
         `Hello ${petitionerName},`,
         '',
-        'Thank you for submitting your membership petition to T. De Leon Chapter 47.',
+        'Thank you for submitting your membership petition to T. De Leon Chapter No. 47.',
         'We reviewed your petition and attached the parent / guardian consent form needed for the next step.',
         '',
         'Please print the form, ask your parent or guardian to sign it, and send the signed copy back to the chapter.',
@@ -277,7 +277,7 @@ export async function sendPetitionerApprovalEmail(recipient: PetitionerApprovalR
         emailHeaderHtml(),
         '<div style="border:1px solid #eee;border-top:0;padding:24px;border-radius:0 0 12px 12px;font-size:14px;line-height:1.5">',
         `<p>Hello ${safeName},</p>`,
-        '<p>Thank you for submitting your membership petition to T. De Leon Chapter 47.</p>',
+        '<p>Thank you for submitting your membership petition to T. De Leon Chapter No. 47.</p>',
         '<p>We reviewed your petition and attached the <strong>parent / guardian consent form</strong> needed for the next step.</p>',
         '<p>Please print the form, ask your parent or guardian to sign it, and send the signed copy back to the chapter.</p>',
         '<p>If the attachment does not open or you need another copy, just reply to this email.</p>',

@@ -12,7 +12,7 @@ interface ParticleSpec {
   delay: number;
 }
 
-const MagneticButton = ({ children, className, ...props }: any) => {
+const MagneticButton = ({ children }: { children: React.ReactNode }) => {
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -32,7 +32,6 @@ const MagneticButton = ({ children, className, ...props }: any) => {
       animate={{ x: position.x, y: position.y }}
       transition={{ type: 'spring', stiffness: 200, damping: 15 }}
       className="relative inline-block"
-      {...props}
     >
       {children}
     </motion.div>

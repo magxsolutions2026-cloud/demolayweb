@@ -12,22 +12,21 @@ import {
   X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+
+const noopSubscribe = () => () => {};
 
 export default function AdminModal({ variant = 'text' }: { variant?: 'text' | 'avatar' }) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  // True only in the browser, so the portal never renders on the server.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Prevent background scroll when modal is open
   useEffect(() => {
@@ -109,7 +108,7 @@ export default function AdminModal({ variant = 'text' }: { variant?: 'text' | 'a
                   <ShieldCheck className="h-3.5 w-3.5" />
                 </span>
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-gold/90">
-                  Officer Gateway · Chapter 47
+                  Officer Gateway · Chapter No. 47
                 </span>
               </div>
               <button
