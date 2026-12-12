@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publishAdminRealtime } from '@/lib/adminRealtime';
-import { feeFor, insertRegistration, isRegistrationOpen, kindForToday, loadConclave, parseDelegates, registerIndividual } from '@/lib/conclaves';
+import { insertRegistration, isRegistrationOpen, loadConclave, onlineRate, parseDelegates, registerIndividual } from '@/lib/conclaves';
 import { withTransaction } from '@/lib/db';
 import { logFundActivity } from '@/lib/fundActivityLog';
 import { looksLikeEmail, sanitizeEmail, sanitizePhone, sanitizeTitle } from '@/lib/fundsValidation';
@@ -27,7 +27,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
 
   const conclave = await loadConclave({ slug });
   if (!conclave) return NextResponse.json({ error: 'Conclave not found.' }, { status: 404 });
-  if (!isRegistrationOpen(conclave)) return NextResponse.json({ error: 'Registration for this conclave is closed.' }, { status: 409 });
+  if (!isRegistrationOpen(conclave)) {
+    return NextResponse.json({ error: 'Online registration is closed. You can still register and pay at the venue.' }, { status: 409 });
+  }
 
   const chapter = sanitizeTitle(body.chapter_name);
   const contact = sanitizeTitle(body.contact_name);
@@ -36,11 +38,12 @@ export async function POST(request: Request, ctx: { params: Promise<{ slug: stri
   if (!contact) return NextResponse.json({ error: 'Please enter the contact person.' }, { status: 400 });
   if (!email || !looksLikeEmail(email)) return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
 
-  const kind = kindForToday(conclave);
+  // Online sign-up is always the early bird rate; walk-in is paid at the venue.
+  const { kind, fee } = onlineRate(conclave);
   const individual = body.mode === 'individual';
   // An individual is one delegate row: the contact person themself, with their own role.
   const rawDelegates = individual ? [{ full_name: body.contact_name, role: body.role, role_other: body.role_other }] : body.delegates;
-  const delegates = parseDelegates(rawDelegates, feeFor(conclave, kind), false);
+  const delegates = parseDelegates(rawDelegates, fee, false);
   if (typeof delegates === 'string') return NextResponse.json({ error: delegates }, { status: 400 });
   const info = { chapter_name: chapter, contact_name: contact, email, phone: sanitizePhone(body.phone) || null, kind };
 

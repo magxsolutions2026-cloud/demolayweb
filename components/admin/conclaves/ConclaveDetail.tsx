@@ -28,6 +28,7 @@ import {
   type RegistrationItem,
   type RegistrationStatus,
 } from './types';
+import { onlineDeadlinePassed } from '@/lib/conclaveTarget';
 
 const TABS = ['all', 'pending', 'paid', 'early_bird', 'walk_in', 'cancelled'] as const;
 type Tab = (typeof TABS)[number];
@@ -135,6 +136,8 @@ export function ConclaveDetail({ id }: { id: number }) {
   if (!conclave) {
     return <p className="p-8 text-center text-white/60">{loading ? 'Loading conclave…' : 'Conclave not found.'}</p>;
   }
+  // The early bird date is the online deadline; after it only walk-ins (added here) remain.
+  const onlineOver = conclave.registration_open && onlineDeadlinePassed(conclave);
 
   const columns: DataColumn<RegistrationItem>[] = [
     {
@@ -182,10 +185,16 @@ export function ConclaveDetail({ id }: { id: number }) {
         kicker="Conclave"
         title={conclave.name}
         lead={`${LEVEL_LABEL[conclave.level]} · ${conclave.venue ? `${conclave.venue} · ` : ''}${fmtDay(conclave.start_date)}. Early bird ${peso(conclave.early_bird_fee)}${conclave.early_bird_until ? ` until ${fmtDay(conclave.early_bird_until)}` : ''}, walk-in ${peso(conclave.walk_in_fee)} per delegate.`}
-        meta={<StatusChip tone={conclave.registration_open ? 'green' : 'muted'}>{conclave.registration_open ? 'Sign-up open' : 'Sign-up closed'}</StatusChip>}
+        meta={
+          onlineOver ? (
+            <StatusChip tone="muted">Online closed · walk-in only</StatusChip>
+          ) : (
+            <StatusChip tone={conclave.registration_open ? 'green' : 'muted'}>{conclave.registration_open ? 'Sign-up open' : 'Sign-up closed'}</StatusChip>
+          )
+        }
         actions={
           <>
-            {conclave.registration_open ? (
+            {conclave.registration_open && !onlineOver ? (
               <a href={`/conclave/${conclave.slug}`} target="_blank" rel="noreferrer" className="cs-btn cs-btn-ghost">
                 <ExternalLink /> Sign-up page
               </a>

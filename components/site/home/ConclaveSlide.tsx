@@ -4,7 +4,7 @@ import { CalendarClock, MapPin } from 'lucide-react';
 import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
 import Countdown from '@/components/site/fundraising/Countdown';
 import { peso } from '@/components/site/fundraising/format';
-import { registerTarget } from '@/lib/conclaveTarget';
+import { onlineRate, registerTarget } from '@/lib/conclaveTarget';
 import type { OpenConclaveLink } from '@/lib/conclaves';
 import ProductVitrine from './ProductVitrine';
 
@@ -16,19 +16,19 @@ const LEVEL_LABEL: Record<OpenConclaveLink['level'], string> = {
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const fmt = (ymd: string) => dateFmt.format(new Date(`${ymd.slice(0, 10)}T00:00:00Z`));
-const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
 
 /**
  * One hosted conclave, the fundraiser card mirrored: details and the Register button on the left,
  * the framed poster on the right (on top on phones).
  */
 export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveLink }) {
-  const today = manilaToday();
-  const earlyBird = !!c.early_bird_until && today <= c.early_bird_until;
-  const fee = earlyBird ? c.early_bird_fee : c.walk_in_fee;
+  // Online sign-up is the early bird; once its date passes, only walk-in at the venue remains.
+  const rate = onlineRate(c);
+  const onlineOver = c.online_closed;
   const photos = c.image_urls.length ? c.image_urls : ['/logo.png'];
   const dates = c.end_date !== c.start_date ? `${fmt(c.start_date)} – ${fmt(c.end_date)}` : fmt(c.start_date);
-  const status = c.registration_open ? (earlyBird ? 'Early bird open' : 'Registration open') : 'Opens soon';
+  const status = c.registration_open ? (rate.kind === 'early_bird' ? 'Early bird open' : 'Registration open') : onlineOver ? 'Walk-in only' : 'Opens soon';
+  const fee = onlineOver ? c.walk_in_fee : rate.fee;
 
   return (
     <article className="showcase-panel grid overflow-hidden md:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
@@ -43,11 +43,17 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
         <div className="mt-4 flex items-end gap-3">
           <p className="font-serif text-4xl font-bold leading-none text-gold [text-shadow:0_0_24px_rgba(212,175,55,0.35)] md:text-5xl">{peso(fee)}</p>
           <p className="pb-1 font-mono text-[0.6rem] uppercase leading-tight tracking-[0.2em] text-foreground/45">
-            {earlyBird && c.early_bird_until ? (
+            {onlineOver ? (
+              <>
+                Walk-in
+                <br />
+                at the venue
+              </>
+            ) : rate.kind === 'early_bird' ? (
               <>
                 Early bird
                 <br />
-                until {fmt(c.early_bird_until)}
+                {c.early_bird_until ? `until ${fmt(c.early_bird_until)}` : 'online sign-up'}
               </>
             ) : (
               <>
@@ -58,16 +64,18 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
             )}
           </p>
         </div>
-        {earlyBird && c.early_bird_until ? (
+        {onlineOver ? (
+          c.early_bird_fee !== c.walk_in_fee ? (
+            // Online early bird is over: keep its price visible, crossed out, so the walk-in price stays the clear one.
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-foreground/50">
+              <span className="font-serif text-base font-semibold text-foreground/40 line-through decoration-gold/60">{peso(c.early_bird_fee)}</span>
+              <span>Online early bird · ended {fmt(c.early_bird_until ?? '')}</span>
+            </p>
+          ) : null
+        ) : rate.kind === 'early_bird' ? (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground/50">
-            {c.walk_in_fee !== c.early_bird_fee ? <span>Regular fee after that: {peso(c.walk_in_fee)} per delegate ·</span> : null}
-            <Countdown endDate={c.early_bird_until} className="text-gold/80" />
-          </p>
-        ) : c.early_bird_until && c.early_bird_fee > 0 && c.early_bird_fee !== c.walk_in_fee ? (
-          // Early bird is over: keep its price visible, crossed out, so the current price stays the clear one.
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-foreground/50">
-            <span className="font-serif text-base font-semibold text-foreground/40 line-through decoration-gold/60">{peso(c.early_bird_fee)}</span>
-            <span>Early bird · ended {fmt(c.early_bird_until)}</span>
+            {c.walk_in_fee !== c.early_bird_fee ? <span>Walk-in at the venue: {peso(c.walk_in_fee)} per delegate{c.early_bird_until ? ' ·' : ''}</span> : null}
+            {c.early_bird_until ? <Countdown endDate={c.early_bird_until} className="text-gold/80" /> : null}
           </p>
         ) : null}
 
@@ -87,6 +95,8 @@ export default function ConclaveSlide({ conclave: c }: { conclave: OpenConclaveL
           <div className="mt-6">
             <ConclaveRegisterButton target={registerTarget(c)} />
           </div>
+        ) : onlineOver ? (
+          <p className="mt-6 text-sm text-foreground/60">Online registration is closed. Walk-in delegates can still register and pay at the venue.</p>
         ) : (
           <p className="mt-6 text-sm text-foreground/60">Online registration opens soon. Watch this page.</p>
         )}

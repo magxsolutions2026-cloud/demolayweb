@@ -15,6 +15,7 @@ import { StatusChip } from '@/components/admin/ui/StatusChip';
 import { useQueryState } from '@/components/admin/ui/useQueryState';
 import { ConclaveFormModal } from './ConclaveFormModal';
 import { fmtDay, LEVEL_LABEL, type ConclaveItem, type ConclaveLevel } from './types';
+import { onlineDeadlinePassed } from '@/lib/conclaveTarget';
 
 type Tab = 'all' | ConclaveLevel;
 const TABS: Tab[] = ['all', 'national', 'luzon_jurisdictional', 'region_ii'];
@@ -144,7 +145,11 @@ export function ConclavesSection() {
         c.pending > 0 ? (
           <StatusChip tone="amber">{c.pending} unpaid</StatusChip>
         ) : (
+          c.registration_open && onlineDeadlinePassed(c) ? (
+          <StatusChip tone="muted">Walk-in only</StatusChip>
+        ) : (
           <StatusChip tone={c.registration_open ? 'green' : 'muted'}>{c.registration_open ? 'Open' : 'Closed'}</StatusChip>
+        )
         ),
     },
   ];

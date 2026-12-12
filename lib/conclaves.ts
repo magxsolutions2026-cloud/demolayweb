@@ -3,7 +3,8 @@ import 'server-only';
 import { generateReferenceCode, parsePaymentMethods, todayIsoDate, type PaymentMethod } from '@/lib/campaigns';
 import { query, type TxClient } from '@/lib/db';
 import { cleanImageUrls, parseImageUrls } from '@/lib/imageUrls';
-export { registerTarget, type RegisterTarget } from '@/lib/conclaveTarget';
+import { onlineDeadlinePassed } from '@/lib/conclaveTarget';
+export { onlineDeadlinePassed, onlineRate, registerTarget, type RegisterTarget } from '@/lib/conclaveTarget';
 import { parseAmount, parseDateOnly, sanitizeSlug, sanitizeText, sanitizeTitle } from '@/lib/fundsValidation';
 
 export const CONCLAVE_LEVELS = ['national', 'luzon_jurisdictional', 'region_ii'] as const;
@@ -180,18 +181,16 @@ export async function loadRegistrations(conclaveId: number): Promise<Registratio
   }));
 }
 
-/** Early bird while today is on or before the cut-off date; walk-in after. */
-export function kindForToday(c: Conclave, today = todayIsoDate()): RegistrationKind {
-  return c.early_bird_until && today <= c.early_bird_until ? 'early_bird' : 'walk_in';
-}
-
 export function feeFor(c: Conclave, kind: RegistrationKind) {
   return kind === 'early_bird' ? c.early_bird_fee : c.walk_in_fee;
 }
 
-/** Public sign-up is allowed while registration is open and the conclave has not ended. */
+/**
+ * Public (online) sign-up is allowed while registration is switched on, the conclave has not ended and
+ * the early bird date (the online deadline) has not passed. After that, delegates register at the venue.
+ */
 export function isRegistrationOpen(c: Conclave, today = todayIsoDate()) {
-  return c.registration_open && today <= c.end_date;
+  return c.registration_open && today <= c.end_date && !onlineDeadlinePassed(c, today);
 }
 
 export type ConclaveInput = Omit<Conclave, 'id' | 'payment_methods' | 'event_id'> & {
@@ -279,7 +278,10 @@ export type OpenConclaveLink = {
   early_bird_fee: number;
   early_bird_until: string | null;
   walk_in_fee: number;
+  /** Online sign-up is open now (switched on and the early bird date not yet passed). */
   registration_open: boolean;
+  /** Sign-up was switched on but the early bird date has passed: walk-in at the venue only. */
+  online_closed: boolean;
   /** Chapters registered so far (not cancelled). */
   chapters: number;
   notes: string | null;
@@ -315,7 +317,8 @@ export async function loadOpenConclaves(): Promise<OpenConclaveLink[]> {
       early_bird_fee: Number(r.early_bird_fee ?? 0),
       early_bird_until: (r.early_bird_until as string | null) ?? null,
       walk_in_fee: Number(r.walk_in_fee ?? 0),
-      registration_open: !!r.registration_open,
+      registration_open: !!r.registration_open && !onlineDeadlinePassed({ early_bird_until: (r.early_bird_until as string | null) ?? null }),
+      online_closed: !!r.registration_open && onlineDeadlinePassed({ early_bird_until: (r.early_bird_until as string | null) ?? null }),
       chapters: Number(r.chapters ?? 0),
       notes: (r.notes as string | null) ?? null,
       payment_methods: parsePaymentMethods(r.payment_methods),

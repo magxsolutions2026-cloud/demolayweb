@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { framedBackgroundStyle, parseFramedImage } from '@/lib/imageFraming';
 import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
-import { isRegistrationOpen, kindForToday, LEVEL_LABEL, loadConclave, registerTarget } from '@/lib/conclaves';
+import { isRegistrationOpen, LEVEL_LABEL, loadConclave, onlineDeadlinePassed, registerTarget } from '@/lib/conclaves';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +32,8 @@ export default async function ConclavePage({ params, searchParams }: Props) {
   if (!conclave) notFound();
 
   const open = isRegistrationOpen(conclave);
-  const kind = kindForToday(conclave);
+  // Online sign-up is the early bird; after its date only walk-in at the venue remains.
+  const onlineOver = onlineDeadlinePassed(conclave);
   const dates = conclave.end_date !== conclave.start_date ? `${longDay(conclave.start_date)} – ${longDay(conclave.end_date)}` : longDay(conclave.start_date);
 
   return (
@@ -47,17 +48,18 @@ export default async function ConclavePage({ params, searchParams }: Props) {
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <div className={`glass rounded-2xl p-4 ${kind === 'early_bird' && open ? 'ring-1 ring-gold/60' : 'opacity-80'}`}>
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/80">Early bird</p>
-            <p className="mt-1 text-2xl font-bold">₱{conclave.early_bird_fee.toLocaleString('en-PH')}</p>
+          <div className={`glass rounded-2xl p-4 ${onlineOver ? 'opacity-60' : 'ring-1 ring-gold/60'}`}>
+            <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/80">Early bird · online sign-up</p>
+            <p className={`mt-1 text-2xl font-bold ${onlineOver ? 'line-through decoration-gold/60' : ''}`}>₱{conclave.early_bird_fee.toLocaleString('en-PH')}</p>
             <p className="text-xs text-foreground/60">
-              per delegate{conclave.early_bird_until ? `, until ${longDay(conclave.early_bird_until)}` : ''}
+              per delegate
+              {conclave.early_bird_until ? (onlineOver ? `, ended ${longDay(conclave.early_bird_until)}` : `, until ${longDay(conclave.early_bird_until)}`) : ''}
             </p>
           </div>
-          <div className={`glass rounded-2xl p-4 ${kind === 'walk_in' && open ? 'ring-1 ring-gold/60' : 'opacity-80'}`}>
-            <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/80">Regular / walk-in</p>
+          <div className={`glass rounded-2xl p-4 ${onlineOver ? 'ring-1 ring-gold/60' : 'opacity-80'}`}>
+            <p className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-gold/80">Walk-in · at the venue</p>
             <p className="mt-1 text-2xl font-bold">₱{conclave.walk_in_fee.toLocaleString('en-PH')}</p>
-            <p className="text-xs text-foreground/60">per delegate</p>
+            <p className="text-xs text-foreground/60">per delegate, register and pay on the day</p>
           </div>
         </div>
 
@@ -88,8 +90,11 @@ export default async function ConclavePage({ params, searchParams }: Props) {
         {open ? (
           <div className="glass mt-8 flex flex-col items-start gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
             <div>
-              <p className="font-serif text-2xl font-bold">Registration is open.</p>
-              <p className="mt-1 text-sm text-foreground/60">Register your whole chapter or just yourself.</p>
+              <p className="font-serif text-2xl font-bold">Online registration is open.</p>
+              <p className="mt-1 text-sm text-foreground/60">
+                Register your whole chapter or just yourself at the early bird rate
+                {conclave.early_bird_until ? `, until ${longDay(conclave.early_bird_until)}` : ''}.
+              </p>
             </div>
             <ConclaveRegisterButton target={registerTarget(conclave)} autoOpen={autoOpen} />
           </div>
