@@ -79,8 +79,10 @@ export async function buildFundraiserReportPdf(
       ...(isSale
         ? [[`Income from paid orders (${data.paidOrderCount} ${data.paidOrderCount === 1 ? 'order' : 'orders'})`, pdfMoney(salesTotal)]]
         : []),
-      [isSale ? 'Other income' : 'Donations and other income', pdfMoney(otherIncome)],
-      bold('Total income', pdfMoney(income)),
+      // A sale with no other income: the paid-orders line already is the total.
+      ...(isSale && otherIncome === 0
+        ? []
+        : [[isSale ? 'Other income' : 'Donations and other income', pdfMoney(otherIncome)], bold('Total income', pdfMoney(income))]),
       ['Less: Expenses', `(${pdfMoney(spent)})`],
       bold(profit >= 0 ? 'PROFIT' : 'LOSS', pdfMoney(Math.abs(profit)), profit >= 0 ? [20, 110, 50] : [160, 30, 40]),
       ...(goal > 0 ? [['Goal', `${pdfMoney(goal)} (${Math.round((income / goal) * 100)}% reached)`]] : []),
