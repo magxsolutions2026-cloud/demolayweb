@@ -6,6 +6,7 @@ import { useAdminData } from '@/components/admin/AdminDataProvider';
 import { AdminField, adminInputClass } from '@/components/admin/AdminFormFields';
 import { DashboardModal } from '@/components/admin/DashboardModal';
 import { useAdminToast } from '@/components/admin/ToastContext';
+import { PhotoPicker } from '@/components/admin/ui/PhotoPicker';
 import type { EventCategory, EventItem } from '@/components/admin/types';
 import { formatSqlDate } from '@/lib/formatDb';
 
@@ -17,6 +18,7 @@ const emptyEvent = () => ({
   location: '',
   description: '',
   category: 'activity' as EventCategory,
+  image_urls: [] as string[],
 });
 
 /** Create or edit an event. Remount with a new `key` to load another record. */
@@ -25,15 +27,22 @@ export function EventFormModal({ event, onClose }: { event: EventItem | null; on
   const { toast } = useAdminToast();
   const [form, setForm] = useState(() =>
     event
-      ? { ...event, event_date: formatSqlDate(event.event_date), category: (event.category as EventCategory) || 'activity' }
+      ? {
+          ...event,
+          event_date: formatSqlDate(event.event_date),
+          category: (event.category as EventCategory) || 'activity',
+          image_urls: event.image_urls ?? [],
+        }
       : emptyEvent(),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((p) => ({ ...p, [key]: value }));
 
   const submit = async () => {
+    if (uploading) return;
     const err: Record<string, string> = {};
     if (!form.title.trim()) err.title = 'Required';
     if (!form.event_date) err.event_date = 'Required';
@@ -66,7 +75,7 @@ export function EventFormModal({ event, onClose }: { event: EventItem | null; on
           <AdminGhostButton disabled={saving} onClick={onClose}>
             Cancel
           </AdminGhostButton>
-          <AdminPrimaryButton loading={saving} onClick={() => void submit()}>
+          <AdminPrimaryButton loading={saving} disabled={uploading} onClick={() => void submit()}>
             Save event
           </AdminPrimaryButton>
         </>
@@ -135,6 +144,14 @@ export function EventFormModal({ event, onClose }: { event: EventItem | null; on
             onChange={(e) => set('description', e.target.value)}
           />
         </AdminField>
+        <div className="md:col-span-2">
+          <PhotoPicker
+            label="Photos (poster, pubmat)"
+            value={form.image_urls}
+            onChange={(next) => setForm((p) => ({ ...p, image_urls: typeof next === 'function' ? next(p.image_urls) : next }))}
+            onBusyChange={setUploading}
+          />
+        </div>
         <button type="submit" hidden />
       </form>
     </DashboardModal>

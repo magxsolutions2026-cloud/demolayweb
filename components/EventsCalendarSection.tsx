@@ -19,6 +19,8 @@ import {
   normalizeEventCategory,
   type EventCategory,
 } from '@/lib/eventCategory';
+import ImageLightbox from '@/components/site/ImageLightbox';
+import { parseFramedImage } from '@/lib/imageFraming';
 
 export interface EventsCalendarEvent {
   id: number;
@@ -28,6 +30,8 @@ export interface EventsCalendarEvent {
   location: string;
   description?: string;
   category?: string;
+  /** Uploaded photos (poster, pubmat); may carry framing hints, see lib/imageFraming. */
+  image_urls?: string[];
   /** Conclave sign-up page, when the event is a conclave taking registrations. */
   register_url?: string;
 }
@@ -165,6 +169,8 @@ export default function EventsCalendarSection({
   const [viewMonth, setViewMonth] = useState(initialViewDate.getMonth());
   const [activeDateKey, setActiveDateKey] = useState<string | null>(null);
   const [previewEvent, setPreviewEvent] = useState<EventsCalendarEvent | null>(null);
+  /** Index of the photo open in the lightbox, or null. */
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [tooltip, setTooltip] = useState<{
     x: number;
     y: number;
@@ -261,12 +267,15 @@ export default function EventsCalendarSection({
     if (!previewEvent) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPreviewEvent(null);
+      // The lightbox closes itself on Escape; keep the event preview open behind it.
+      if (event.key === 'Escape' && photoIndex === null) setPreviewEvent(null);
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewEvent]);
+  }, [previewEvent, photoIndex]);
+
+  const previewPhotos = (previewEvent?.image_urls ?? []).map((u) => parseFramedImage(u).src);
 
   return (
     <section id="events" className="relative w-full px-6 pb-20 pt-6 md:px-10 md:pb-24 md:pt-8">
@@ -754,7 +763,7 @@ export default function EventsCalendarSection({
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.24, ease: EASE }}
               onClick={(event) => event.stopPropagation()}
-              className="relative w-full max-w-xl overflow-hidden rounded-[1.75rem] border border-gold/25 bg-[linear-gradient(160deg,rgba(18,14,24,0.96),rgba(8,8,11,0.98))] p-6 shadow-[0_36px_90px_rgba(0,0,0,0.46)] backdrop-blur-2xl md:p-7"
+              className="relative max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overflow-x-hidden rounded-[1.75rem] border border-gold/25 bg-[linear-gradient(160deg,rgba(18,14,24,0.96),rgba(8,8,11,0.98))] p-6 shadow-[0_36px_90px_rgba(0,0,0,0.46)] backdrop-blur-2xl md:p-7"
             >
               <div className="pointer-events-none absolute inset-0" aria-hidden>
                 <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-gold/12 blur-3xl" />
@@ -797,6 +806,36 @@ export default function EventsCalendarSection({
                         <X className="h-4 w-4" />
                       </button>
                     </div>
+
+                    {previewPhotos.length ? (
+                      <div className="mt-6">
+                        <button
+                          type="button"
+                          onClick={() => setPhotoIndex(0)}
+                          className="block w-full overflow-hidden rounded-[1.15rem] border border-white/10 bg-black/40"
+                          aria-label="View photo"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={previewPhotos[0]} alt={`${previewEvent.title} photo`} className="max-h-80 w-full object-contain" />
+                        </button>
+                        {previewPhotos.length > 1 ? (
+                          <div className="mt-2 flex gap-2 overflow-x-auto">
+                            {previewPhotos.slice(1).map((src, i) => (
+                              <button
+                                key={src}
+                                type="button"
+                                onClick={() => setPhotoIndex(i + 1)}
+                                className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 transition hover:border-gold/40"
+                                aria-label={`View photo ${i + 2}`}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={src} alt="" className="h-full w-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
 
                     <div className="mt-6 grid gap-3 sm:grid-cols-2">
                       <div className="rounded-[1.15rem] border border-white/10 bg-black/20 p-4">
@@ -845,6 +884,17 @@ export default function EventsCalendarSection({
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      {previewEvent && photoIndex !== null ? (
+        <ImageLightbox
+          key={`${previewEvent.id}-${photoIndex}`}
+          open
+          images={previewPhotos}
+          initialIndex={photoIndex}
+          title={previewEvent.title}
+          onClose={() => setPhotoIndex(null)}
+        />
+      ) : null}
     </section>
   );
 }

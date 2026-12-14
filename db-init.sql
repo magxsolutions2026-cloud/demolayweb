@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS events (
   location VARCHAR(255) NOT NULL,
   description TEXT,
   category VARCHAR(32) NOT NULL DEFAULT 'activity',
+  image_urls JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

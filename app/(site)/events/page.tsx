@@ -7,6 +7,7 @@ import { LEVEL_LABEL, loadOpenConclaves, registerTarget, withRegisterUrls, type 
 import { query } from '@/lib/db';
 import { EVENT_CATEGORY_LABELS, EVENT_CATEGORY_STYLES, normalizeEventCategory, type EventCategory } from '@/lib/eventCategory';
 import { formatSqlDate } from '@/lib/formatDb';
+import { parseEventImages } from '@/lib/eventImages';
 import { framedBackgroundStyle } from '@/lib/imageFraming';
 
 /** Cached and refreshed in the background at most once a minute, so navigation is instant. */
@@ -20,14 +21,16 @@ interface EventItem {
   location: string;
   description?: string;
   category?: string;
+  image_urls?: string[];
   register_url?: string;
 }
 
 async function fetchEvents() {
   try {
-    return await query<EventItem>(
-      'SELECT id, title, event_date, event_time, location, description, category FROM events ORDER BY event_date ASC, id ASC',
+    const rows = await query<Omit<EventItem, 'image_urls'> & { image_urls: unknown }>(
+      'SELECT id, title, event_date, event_time, location, description, category, image_urls FROM events ORDER BY event_date ASC, id ASC',
     );
+    return rows.map((e) => ({ ...e, image_urls: parseEventImages(e.image_urls) }));
   } catch {
     return [];
   }
@@ -132,10 +135,11 @@ function NextEventCard({ event, todayKey, target }: { event: EventItem; todayKey
   const days = daysUntil(event.event_date, todayKey);
   const when = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
   const category = normalizeEventCategory(event.category);
+  const photo = event.image_urls?.[0];
 
   return (
     <article className="reveal glass mt-12 overflow-hidden rounded-3xl" aria-label="Next event">
-      <div className="grid md:grid-cols-[13rem_1fr]">
+      <div className={`grid ${photo ? 'md:grid-cols-[13rem_1fr_16rem]' : 'md:grid-cols-[13rem_1fr]'}`}>
         <div className="flex flex-row items-center justify-center gap-4 border-b border-gold/20 bg-gradient-to-br from-maroon/70 to-[rgba(10,10,10,0.9)] px-6 py-6 md:flex-col md:gap-1 md:border-b-0 md:border-r md:py-10">
           <span className="font-mono text-sm uppercase tracking-[0.3em] text-gold">{monthLabel}</span>
           <span className="font-serif text-6xl font-bold leading-none text-white md:text-7xl">{day}</span>
@@ -165,6 +169,13 @@ function NextEventCard({ event, todayKey, target }: { event: EventItem; todayKey
           {event.description ? <p className="line-clamp-2 max-w-2xl leading-relaxed text-foreground/60">{event.description}</p> : null}
           {target ? <ConclaveRegisterButton target={target} /> : null}
         </div>
+        {photo ? (
+          <span
+            className="block h-56 border-t border-gold/20 bg-black/40 bg-cover bg-center md:h-auto md:border-l md:border-t-0"
+            style={framedBackgroundStyle(photo)}
+            aria-hidden
+          />
+        ) : null}
       </div>
     </article>
   );

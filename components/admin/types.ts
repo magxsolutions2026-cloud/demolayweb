@@ -10,6 +10,7 @@ export interface EventItem {
   location: string;
   description: string;
   category?: string;
+  image_urls?: string[];
 }
 
 export interface OfficerItem {
