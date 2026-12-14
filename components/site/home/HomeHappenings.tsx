@@ -4,6 +4,7 @@ import type { HomeEvent } from '@/lib/homeData';
 import type { OpenConclaveLink } from '@/lib/conclaves';
 import { ConclaveRegisterButton } from '@/components/site/conclave/ConclaveRegisterButton';
 import { registerTarget } from '@/lib/conclaveTarget';
+import { framedBackgroundStyle } from '@/lib/imageFraming';
 import ConclaveSlide from './ConclaveSlide';
 import SectionHeading from './SectionHeading';
 
@@ -55,6 +56,7 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
     return c ? registerTarget(c) : null;
   };
   const nextDate = next ? calendarDate(next.event_date) : null;
+  const nextPhoto = next?.image_urls[0];
 
   return (
     <section id="feed" className="home-section scroll-mt-24" aria-labelledby="happenings-heading">
@@ -82,7 +84,8 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
 
             {next && nextDate ? (
               <>
-                <article className="mt-6 flex items-start gap-5">
+                <div className={`mt-6 grid gap-5 ${nextPhoto ? 'md:grid-cols-[minmax(0,1fr)_18rem] md:items-start' : ''}`}>
+                <article className="flex items-start gap-5">
                   <div className="countdown-block flex w-[4.75rem] shrink-0 flex-col items-center py-3">
                     <span className="font-mono text-[0.65rem] uppercase tracking-[0.22em] text-gold">{monthFormatter.format(nextDate)}</span>
                     <span className="mt-1 font-serif text-4xl font-bold leading-none text-foreground">{nextDate.getUTCDate()}</span>
@@ -118,6 +121,15 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
                     ) : null}
                   </div>
                 </article>
+                {nextPhoto ? (
+                  <Link
+                    href="/events"
+                    className="block aspect-[4/3] rounded-2xl bg-black/40 bg-cover bg-center ring-1 ring-gold/25 transition hover:ring-gold/50"
+                    style={framedBackgroundStyle(nextPhoto)}
+                    aria-label={`${next.title} on the events page`}
+                  />
+                ) : null}
+                </div>
 
                 {later.length ? (
                   <ol className="event-timeline mt-7">
@@ -128,6 +140,13 @@ export default function HomeHappenings({ events, conclaves = [] }: { events: Hom
                           <span className="w-16 shrink-0 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-gold/80">
                             {date ? `${monthFormatter.format(date)} ${date.getUTCDate()}` : event.event_date}
                           </span>
+                          {event.image_urls[0] ? (
+                            <span
+                              className="h-8 w-8 shrink-0 self-center rounded-lg bg-black/40 bg-cover bg-center ring-1 ring-gold/25"
+                              style={framedBackgroundStyle(event.image_urls[0])}
+                              aria-hidden
+                            />
+                          ) : null}
                           <span className="truncate text-foreground/80">{event.title}</span>
                           {targetFor(event.register_url) ? (
                             <ConclaveRegisterButton
