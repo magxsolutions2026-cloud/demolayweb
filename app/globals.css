@@ -724,6 +724,12 @@ html.site-no-scrollbar body::-webkit-scrollbar {
   }
 }
 
+/* SiteFrame halves: as tall as the viewport with mobile toolbars hidden. */
+.site-frame-piece {
+  height: 100vh;
+  height: 100lvh;
+}
+
 /* Dark band under the nav row so links stay readable over any page; deepens once scrolled. */
 .site-frame-band {
   position: absolute;
