@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, Download, ExternalLink, FileText, LoaderCircle, Printer, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PdfPages } from './PdfPages';
 import type { BuiltPdf } from './pdfKit';
 
 /** Result of one build; it is stale (still loading) while its `key` differs from the current buildKey. */
@@ -32,6 +33,10 @@ export function PrintPreview({
   onClose: () => void;
 }) {
   const reduce = useReducedMotion();
+  // Phones and tablets can't show a PDF in an iframe, so draw the pages ourselves there.
+  const [inlinePdf] = useState(
+    () => typeof window !== 'undefined' && navigator.pdfViewerEnabled !== false && !window.matchMedia('(pointer: coarse)').matches,
+  );
   const [built, setBuilt] = useState<Built | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const buildRef = useRef(build);
@@ -77,6 +82,10 @@ export function PrintPreview({
 
   const print = () => {
     if (!ready) return;
+    if (!inlinePdf) {
+      window.open(ready.url, '_blank', 'noopener');
+      return;
+    }
     try {
       frameRef.current?.contentWindow?.focus();
       frameRef.current?.contentWindow?.print();
@@ -137,7 +146,9 @@ export function PrintPreview({
 
         {controls ? <div className="pp-filters">{controls}</div> : null}
 
-        {ready ? (
+        {ready && !inlinePdf ? (
+          <PdfPages blob={ready.pdf.blob} title={title} />
+        ) : ready ? (
           <iframe ref={frameRef} className="pp-frame" title={title} src={ready.url} />
         ) : (
           <div className="pp-status" role="status">
